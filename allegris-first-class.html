@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Allegris First Class 3D-Kabine</title>
+<meta name="claude:search" content="Interaktives 3D-Modell der First-Class-Kabine der Lufthansa Allegris im Airbus A350-900 mit drei Suiten. Man dreht und zoomt den Kabinenschnitt, fährt die Sitze stufenlos zum Bett aus, schließt die Schiebetüren, klappt den Esstisch aus und wechselt zwischen Außenansicht, Innenansicht und Grundriss. Helles Schnittmodell mit Tag- und Nachtlicht, ähnlich einem Kabinen-Konfigurator oder Seat-Explorer für die Suite Plus.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Plan: oben die Kabine als Schnittmodell im Himmelslicht, unten ein ruhiges Bedienfeld wie das Tablet in der Suite. */
+  --bg:#EEF1F5;--surface:#FFFFFF;--ink:#0F1B2D;--muted:#566376;--line:#D3DAE3;--chip:#E3E8EF;--accent:#2459C4;--on-accent:#FFFFFF;
+  --sky-a:#9CBDE4;--sky-b:#EDF3F9;--night-a:#04070F;--night-b:#1B2743;--day-halo:rgba(255,255,255,.85);--night-halo:rgba(4,7,15,.85);--day-ink:#0F1B2D;--night-ink:#E9EEF5;--day-glass:rgba(255,255,255,.76);--night-glass:rgba(14,21,34,.72);--dim:#1F5FD6;--on-dim:#FFFFFF;
+  --display:"Barlow Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A0F18;--surface:#121A27;--ink:#E9EEF5;--muted:#96A3B7;--line:#263247;--chip:#1C2738;--accent:#8CB1F8;--on-accent:#0A1322;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0A0F18;--surface:#121A27;--ink:#E9EEF5;--muted:#96A3B7;--line:#263247;--chip:#1C2738;--accent:#8CB1F8;--on-accent:#0A1322;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.4 var(--body);-webkit-text-size-adjust:100%;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+
+<style>
+.app{height:100%;display:flex;flex-direction:column}
+.stage{--stage-ink:var(--day-ink);--stage-inv:var(--night-ink);--stage-glass:var(--day-glass);--stage-halo:var(--day-halo);position:relative;flex:1 1 300px;min-height:240px;overflow:hidden;isolation:isolate;color:var(--stage-ink);transition:color .6s ease}
+.stage[data-night="true"]{--stage-ink:var(--night-ink);--stage-inv:var(--day-ink);--stage-glass:var(--night-glass);--stage-halo:var(--night-halo)}
+.stage::before,.stage::after{content:"";position:absolute;inset:0;z-index:-1}
+.stage::before{background:linear-gradient(var(--sky-a),var(--sky-b) 72%)}
+.stage::after{opacity:0;transition:opacity .9s ease;background:
+  radial-gradient(1.2px 1.2px at 14% 16%,var(--night-ink) 55%,transparent 60%),radial-gradient(1px 1px at 31% 9%,var(--night-ink) 55%,transparent 60%),
+  radial-gradient(1.4px 1.4px at 58% 13%,var(--night-ink) 55%,transparent 60%),radial-gradient(1px 1px at 77% 22%,var(--night-ink) 55%,transparent 60%),
+  radial-gradient(1px 1px at 89% 8%,var(--night-ink) 55%,transparent 60%),radial-gradient(1.2px 1.2px at 44% 27%,var(--night-ink) 55%,transparent 60%),
+  linear-gradient(var(--night-a),var(--night-b) 78%)}
+.stage[data-night="true"]::after{opacity:1}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+.masthead{position:absolute;left:16px;top:12px;right:16px;pointer-events:none;text-shadow:0 0 2px var(--stage-halo),0 0 7px var(--stage-halo),0 0 14px var(--stage-halo)}
+.eyebrow{margin:0;font:500 12px/1.2 var(--display);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.masthead h1{margin:2px 0 0;font:600 27px/1.05 var(--display);letter-spacing:.01em;text-wrap:balance}
+.hint{margin:4px 0 0;font-size:12.5px}
+.hint .mouse{display:none}
+.stage.compact .eyebrow,.stage.compact .hint{display:none}
+.stage.compact .masthead h1{font-size:22px}
+@media (hover:hover) and (pointer:fine){.hint .touch{display:none}.hint .mouse{display:inline}}
+.viewbar{position:absolute;left:12px;bottom:12px;display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--stage-glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.viewbar button{min-height:34px;padding:0 10px;border-radius:8px;font:600 14px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--stage-ink)}
+.viewbar button[aria-pressed="true"]{background:var(--stage-ink);color:var(--stage-inv)}
+.labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.tag,.dimlbl{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform;transition:opacity .25s ease}
+.tag{pointer-events:auto;padding:6px 10px;border-radius:999px;font:600 13px/1 var(--display);letter-spacing:.07em;text-transform:uppercase;background:var(--stage-glass);color:var(--stage-ink);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tag[aria-pressed="true"]{background:var(--stage-ink);color:var(--stage-inv)}
+.tag.plain{pointer-events:none;padding:5px 9px;font-size:12px;font-weight:500}
+.dimlbl{padding:4px 7px;border-radius:5px;font:600 14px/1 var(--display);letter-spacing:.03em;font-variant-numeric:tabular-nums;background:var(--dim);color:var(--on-dim)}
+.fail{position:absolute;inset:auto 16px 60px 16px;margin:0;padding:12px 14px;border-radius:10px;background:var(--stage-glass);font-size:14px}
+</style>
+<section class="stage" id="stage" aria-label="3D-Ansicht der Kabine">
+  <canvas id="gl" role="img" aria-label="Schnittmodell der First-Class-Kabine mit drei Suiten. Ziehen dreht die Ansicht."></canvas>
+  <div class="labels" id="labels"></div>
+  <header class="masthead">
+    <p class="eyebrow">Airbus A350-900 · Reihe 1 · 1-1-1</p>
+    <h1>Allegris First Class</h1>
+    <p class="hint">Ziehen dreht die Kabine, <span class="touch">zwei Finger zoomen</span><span class="mouse">das Mausrad zoomt</span>.</p>
+  </header>
+  <div class="viewbar" role="group" aria-label="Kameraansicht">
+    <button type="button" data-view="out" aria-pressed="true">Außen</button>
+    <button type="button" data-view="in" aria-pressed="false">Innen</button>
+    <button type="button" data-view="seat" aria-pressed="false">Sitzblick</button>
+    <button type="button" data-view="top" aria-pressed="false">Grundriss</button>
+  </div>
+</section>
+
+<style>
+.panel{flex:0 0 auto;max-height:54%;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px 16px 10px;background:var(--surface);border-top:1px solid var(--line)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:3px;border-radius:11px;background:var(--chip)}
+.seg button{min-height:34px;padding:0 4px;border-radius:8px;font:600 15px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;color:var(--muted)}
+#scope{grid-auto-flow:row;grid-template-columns:1.15fr .7fr 1.45fr .7fr}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(10,20,40,.18)}
+.primary{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 16px;border-radius:12px;overflow:hidden;background:var(--accent);color:var(--on-accent);text-align:left}
+.primary .fill{position:absolute;inset:0;transform-origin:left center;transform:scaleX(var(--p,0));background:var(--on-accent);opacity:.2}
+.primary .lbl{position:relative;font:600 21px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+.primary .state{position:relative;font:500 14px/1 var(--body);font-variant-numeric:tabular-nums;opacity:.92}
+.scrub{display:flex;flex-direction:column;gap:0}
+#pos{width:100%;height:28px;margin:0;accent-color:var(--accent)}
+.ticks{display:flex;justify-content:space-between}
+.ticks button{min-height:24px;padding:0 2px;font:600 13px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ticks button[aria-pressed="true"]{color:var(--accent)}
+.who{display:flex;align-items:center;gap:8px;min-height:30px;font-size:14px}
+.who .k{font:600 12px/1 var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.who .seg{flex:1 1 auto;padding:2px}
+.who .seg button{min-height:26px;font-size:14px}
+.switches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sw{display:flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 6px;border-radius:10px;border:1px solid var(--line);font:500 14px/1.1 var(--body)}
+.sw i{flex:0 0 auto;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--muted)}
+.sw[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.sw[aria-pressed="true"] i{background:var(--accent);border-color:var(--accent)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px;margin:0;padding-top:8px;border-top:1px solid var(--line)}
+.facts div{display:flex;align-items:baseline;gap:6px;min-width:0}
+.facts dt{flex:0 0 54px;font:600 11.5px/1.3 var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.facts dd{margin:0;font-size:13.5px;line-height:1.3;font-variant-numeric:tabular-nums}
+.note{margin:0;font-size:11.5px;line-height:1.3;color:var(--muted)}
+@media (orientation:landscape) and (min-width:600px) and (max-width:859px){
+  .app{flex-direction:row}
+  .panel{flex:0 0 clamp(280px,40%,340px);max-height:none;height:100%;border-top:0;border-left:1px solid var(--line)}
+  .facts{grid-template-columns:1fr}
+}
+@media (min-width:860px){
+  .app{flex-direction:row}
+  .panel{flex:0 0 372px;max-height:none;height:100%;gap:14px;padding:22px 22px 20px;border-top:0;border-left:1px solid var(--line)}
+  .facts{gap:8px 14px;padding-top:14px}.facts dd{font-size:14.5px}.note{font-size:12.5px}
+  .masthead{left:24px;top:20px}.masthead h1{font-size:34px}.viewbar{left:20px;bottom:20px}
+}
+</style>
+<section class="panel" aria-label="Kabinensteuerung">
+  <div class="seg" id="scope" role="group" aria-label="Suite auswählen">
+    <button type="button" data-scope="all" aria-pressed="true">Kabine</button>
+    <button type="button" data-scope="1A" aria-pressed="false">1A</button>
+    <button type="button" data-scope="plus" aria-pressed="false">Suite Plus</button>
+    <button type="button" data-scope="1K" aria-pressed="false">1K</button>
+  </div>
+  <button type="button" class="primary" id="bedBtn">
+    <span class="fill" aria-hidden="true"></span>
+    <span class="lbl" id="bedLbl">Bett ausfahren</span>
+    <span class="state" id="bedState" aria-live="polite">Sitz</span>
+  </button>
+  <div class="scrub">
+    <input type="range" id="pos" min="0" max="100" step="1" value="0" aria-label="Sitzposition von Sitz bis Bett">
+    <div class="ticks" id="ticks">
+      <button type="button" data-pos="0" aria-pressed="true">Sitz</button>
+      <button type="button" data-pos="50" aria-pressed="false">Lounge</button>
+      <button type="button" data-pos="100" aria-pressed="false">Bett</button>
+    </div>
+  </div>
+  <div class="who">
+    <span class="k">Steuert</span>
+    <span id="whoText">alle vier Sitze</span>
+    <div class="seg" id="seatPick" role="group" aria-label="Sitz in der Suite Plus" hidden>
+      <button type="button" data-seat="both" aria-pressed="true">Beide</button>
+      <button type="button" data-seat="1D" aria-pressed="false">1D</button>
+      <button type="button" data-seat="1E" aria-pressed="false">1E</button>
+    </div>
+  </div>
+  <div class="switches">
+    <button type="button" class="sw" id="doorBtn" aria-pressed="false"><i></i>Tür zu</button>
+    <button type="button" class="sw" id="tableBtn" aria-pressed="false"><i></i>Esstisch</button>
+    <button type="button" class="sw" id="nightBtn" aria-pressed="false"><i></i>Nachtlicht</button>
+  </div>
+  <dl class="facts" id="facts">
+    <div><dt>Layout</dt><dd>3 Suiten, 1-&#8288;1-&#8288;1</dd></div>
+    <div><dt>Plätze</dt><dd>bis zu 4 Gäste</dd></div>
+    <div><dt>Wände</dt><dd>rund 1,80 m</dd></div>
+    <div><dt>Türen</dt><dd>eine je Suite</dd></div>
+  </dl>
+  <p class="note">Inoffizielles, vereinfachtes Modell der Lufthansa-Kabine nach öffentlichen Angaben.</p>
+</section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const stage=$('stage'), canvas=$('gl'), labelBox=$('labels');
+function fail(msg){const p=document.createElement('p');p.className='fail';p.textContent=msg;stage.appendChild(p);}
+if(!window.THREE||!THREE.OrbitControls){fail('Die 3D-Bibliothek konnte nicht geladen werden. Bitte die Seite neu laden.');return;}
+
+/* ---------- Zustand ---------- */
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rootTheme=document.documentElement.getAttribute('data-theme');
+const themeDark=rootTheme?rootTheme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+const state={scope:'all',plusSeat:'both',pos:[0,0,0,0],door:[0,0,0],table:[0,0,0],night:themeDark,view:'out'};
+const TABLE_SEAT=[0,2,3];            // Sitz, an dem der Esstisch der Suite hängt
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>({scope:state.scope,plusSeat:state.plusSeat,pos:state.pos.slice(),door:state.door.slice(),table:state.table.slice(),night:state.night,view:state.view}));
+if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
+
+function start(saved){
+saved=saved||{};
+if(['all','1A','plus','1K'].indexOf(saved.scope)>=0)state.scope=saved.scope;
+if(['both','1D','1E'].indexOf(saved.plusSeat)>=0)state.plusSeat=saved.plusSeat;
+if(['out','in','seat','top'].indexOf(saved.view)>=0)state.view=saved.view;
+if(typeof saved.night==='boolean')state.night=saved.night;
+const num=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(v=>typeof v==='number'&&v>=0&&v<=1);
+if(num(saved.pos,4))state.pos=saved.pos.slice();
+if(num(saved.door,3))state.door=saved.door.slice();
+if(num(saved.table,3))state.table=saved.table.slice();
+
+/* ---------- Renderer ---------- */
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:true,powerPreference:'high-performance'});}
+catch(e){fail('Dieses Gerät stellt gerade kein WebGL bereit, deshalb bleibt die 3D-Ansicht leer.');return;}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setClearColor(0x000000,0);
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.0;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(30,1,0.08,90);
+camera.position.set(4,8,-9);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.dampingFactor=0.09;controls.rotateSpeed=0.75;controls.zoomSpeed=0.9;
+controls.minDistance=0.3;controls.maxDistance=40;controls.minPolarAngle=0.02;controls.maxPolarAngle=1.52;
+controls.screenSpacePanning=true;
+
+/* ---------- Maße (Meter) ---------- */
+const R=2.82,RO=2.94,YC=0.72,LEN=2.36;          // Rumpf innen/außen, Mittelpunkt über dem Boden, Länge des Schnitts
+const ZF=-1.15,ZA=1.15,HW=1.80;                // Suite: vordere/hintere Wand, Wandhöhe
+const AX=1.42,PX=0.79;                         // Gangwand der Fenstersuiten, Seitenwand der Suite Plus
+const SEAT_H=0.46,LB=0.78,LP=0.52,LL=0.33;     // Sitzhöhe, Lehne, Sitzfläche, Beinauflage: zusammen mit dem Hocker 2,05 m
+const K_ZH=[0.72,0.43,0.32],K_TH=[15,42,90],K_LG=[85,35,0],K_TL=[4,9,0],K_OS=[0,0.03,0.15];
+const fx=y=>Math.sqrt(R*R-(y-YC)*(y-YC));
+const quad=(k,t)=>{const c=2*(k[2]-2*k[1]+k[0]),b=k[2]-k[0]-c;return k[0]+b*t+c*t*t;};
+const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+const rad=THREE.MathUtils.degToRad;
+
+/* ---------- Texturen ---------- */
+let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+function canvasTex(w,h,draw,repeat){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;if(repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat[0],repeat[1]);}return t;}
+const carpetTex=canvasTex(128,128,(g,n)=>{g.fillStyle='#ececec';g.fillRect(0,0,n,n);for(let i=0;i<3200;i++){const v=196+rnd()*59|0;g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(rnd()*n,rnd()*n,1.6,1.6);}},[16,8]);
+const woodTex=canvasTex(256,256,(g,n)=>{g.fillStyle='#f4f4f4';g.fillRect(0,0,n,n);for(let i=0;i<110;i++){const y=rnd()*n;g.strokeStyle='rgba(50,32,18,'+(0.05+rnd()*0.17)+')';g.lineWidth=0.6+rnd()*2.4;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(n*.3,y+rnd()*10-5,n*.7,y+rnd()*10-5,n,y+rnd()*8-4);g.stroke();}},[1,1]);
+const screenTex=canvasTex(512,288,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#071230');gr.addColorStop(.6,'#1c4c9a');gr.addColorStop(1,'#86b8ea');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.fillStyle='rgba(255,255,255,.16)';g.fillRect(0,h*.82,w,h*.18);
+  g.strokeStyle='rgba(255,255,255,.92)';g.lineWidth=3;g.lineCap='round';g.setLineDash([2,10]);g.beginPath();g.moveTo(66,204);g.quadraticCurveTo(250,30,446,150);g.stroke();g.setLineDash([]);
+  g.fillStyle='#fff';[[66,204],[446,150]].forEach(p=>{g.beginPath();g.arc(p[0],p[1],6,0,7);g.fill();});
+  g.save();g.translate(292,97);g.rotate(0.22);g.beginPath();g.moveTo(18,0);g.lineTo(-10,-9);g.lineTo(-5,0);g.lineTo(-10,9);g.closePath();g.fill();g.restore();});
+
+/* ---------- Materialien ---------- */
+const lin=h=>new THREE.Color(h).convertSRGBToLinear();
+const std=(h,rough,extra)=>new THREE.MeshStandardMaterial(Object.assign({color:lin(h),roughness:rough,metalness:0},extra||{}));
+const M={
+  carpet:std(0x303c5c,1,{map:carpetTex}),arrow:std(0x4b5c86,1),slab:std(0x232b3b,.8),lining:std(0xe6e3dc,.75),
+  ceil:std(0xecebe6,.9,{emissive:lin(0xd8d6cf),emissiveIntensity:.4}),wall:std(0xd9d2c4,.92),door:std(0xb9b0a0,.95),rim:std(0x8a8170,.6),wood:std(0x7e5535,.5,{map:woodTex}),
+  seat:std(0x1b2748,.88),seatHi:std(0x2b3c68,.85),shell:std(0x161c2b,.86),linen:std(0xf4f1ea,.95),duvet:std(0xe8e3d9,1),throwM:std(0x2c3f6c,.95),
+  metal:std(0xb39a72,.32,{metalness:.85}),dark:std(0x0c0f15,.35),curtain:std(0x242f4e,1,{side:THREE.DoubleSide}),winFrame:std(0xbfbcb4,.6),
+  mirror:std(0xe3ebf3,.05,{metalness:1}),vase:std(0xeaf0f4,.12,{metalness:.25}),stem:std(0x3f7a3a,.7),rose:std(0xb3162e,.55),glassOut:std(0x101b2e,.12,{metalness:.6}),
+  glassIn:new THREE.MeshBasicMaterial({color:0xffffff}),lampShade:new THREE.MeshBasicMaterial({color:0xffffff}),strip:new THREE.MeshBasicMaterial({color:0xffffff}),
+  screen:new THREE.MeshBasicMaterial({map:screenTex,toneMapped:false}),tabScreen:new THREE.MeshBasicMaterial({color:lin(0x9cc2ff),toneMapped:false})
+};
+
+/* ---------- Geometrie-Helfer ---------- */
+const cache=new Map();
+function bg(w,h,d){const k='b'+w.toFixed(4)+h.toFixed(4)+d.toFixed(4);let g=cache.get(k);if(!g){g=new THREE.BoxGeometry(w,h,d);cache.set(k,g);}return g;}
+function rrShape(w,d,r){const s=new THREE.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;}
+function rg(w,h,d,r){                           // Polster: w quer, h hoch, d längs, r Kantenradius
+  const k='r'+w.toFixed(4)+h.toFixed(4)+d.toFixed(4)+r.toFixed(4);let g=cache.get(k);if(g)return g;
+  const b=Math.min(r,h/2-0.002),cr=Math.max(0.004,Math.min(r*1.7,Math.min(w,d)/2-b-0.002));
+  g=new THREE.ExtrudeGeometry(rrShape(w-2*b,d-2*b,cr),{depth:h-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:3,curveSegments:5,steps:1});
+  g.translate(0,0,-(h-2*b)/2);g.rotateX(-Math.PI/2);cache.set(k,g);return g;}
+function polyZ(pts,z0,z1){const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));const g=new THREE.ExtrudeGeometry(s,{depth:z1-z0,bevelEnabled:false});g.translate(0,0,z0);return g;}
+function liningPts(s,y1,y0){const ys=[0,.2,.4,.6,.72,.9,1.1,1.3,1.5,1.7,1.8,1.95,2.1,2.2].filter(y=>y<y1-0.01&&y>(y0||0)-0.001);ys.push(y1);return ys.map(y=>[s*(fx(y)-0.004),y]);}
+function kerb(w,d,x,z,parent){return mk(bg(w,0.05,d),M.rim,x,0.025,z,parent,{noCast:true});}
+function mk(geo,mat,x,y,z,parent,o){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=!(o&&o.noCast);m.receiveShadow=!(o&&o.noRecv);(parent||scene).add(m);return m;}
+
+/* ---------- Ausblendgruppen: Wände zwischen Kamera und Innenraum werden durchsichtig ---------- */
+const fades=[];
+function fadeGroup(nx,ny,nz,cx,cy,cz,opt){const g=Object.assign({n:new THREE.Vector3(nx,ny,nz),c:new THREE.Vector3(cx,cy,cz),min:0.06,mats:new Map(),meshes:[],op:-1},opt||{});fades.push(g);return g;}
+function fm(g,geo,base,x,y,z,parent){let m=g.mats.get(base);if(!m){m=base.clone();g.mats.set(base,m);}const mesh=mk(geo,m,x,y,z,parent,{noCast:true,noRecv:true});g.meshes.push(mesh);return mesh;}
+const tmpV=new THREE.Vector3();
+function updateFades(){
+  const p=camera.position;
+  const out=Math.hypot(Math.max(Math.abs(p.x)-2.7,0),Math.max(p.y-2.15,0),Math.max(Math.abs(p.z)-1.16,0));
+  const inK=1-sstep(0.05,0.7,out),nr=Math.max(0.06,(out-0.45)*0.7),fr=out+14;
+  if(Math.abs(nr-camera.near)>0.02*camera.near||Math.abs(fr-camera.far)>0.5){camera.near=nr;camera.far=fr;camera.updateProjectionMatrix();}
+  for(const g of fades){
+    let o;
+    if(g.ceiling)o=inK;else{const d=tmpV.copy(p).sub(g.c).normalize().dot(g.n);o=g.min+(1-g.min)*sstep(-0.06,0.10,d);o+=(1-o)*inK;}
+    if(Math.abs(o-g.op)<0.004)continue;g.op=o;
+    const tr=o<0.995,vis=o>0.015;
+    g.mats.forEach(m=>{m.opacity=o;if(m.transparent!==tr){m.transparent=tr;m.depthWrite=!tr;m.needsUpdate=true;}});
+    for(const me of g.meshes)me.visible=vis;
+  }
+}
+
+/* ---------- Rumpf, Boden, Fenster, Decke, Vorhänge ---------- */
+const A0=Math.asin((0-YC)/R),A1=Math.asin((2.25-YC)/R);
+function arcGeo(a0,a1){const s=new THREE.Shape();s.absarc(0,YC,RO,a0,a1,false);s.absarc(0,YC,R,a1,a0,true);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:LEN,bevelEnabled:false,curveSegments:30});g.translate(0,0,-LEN/2);return g;}
+const gFus={1:fadeGroup(-1,0,0,2.8,1.0,0),'-1':fadeGroup(1,0,0,-2.8,1.0,0)};
+fm(gFus[1],arcGeo(A0,A1),M.lining,0,0,0);
+fm(gFus[-1],arcGeo(Math.PI-A1,Math.PI-A0),M.lining,0,0,0);
+mk(bg(2*fx(0)-0.01,0.02,LEN),M.carpet,0,-0.01,0,scene,{noCast:true});
+mk(bg(2*fx(0)+0.2,0.12,LEN),M.slab,0,-0.08,0,scene,{noCast:true,noRecv:true});
+function slabX(w,h,r,t){const g=new THREE.ExtrudeGeometry(rrShape(w,h,r),{depth:t,bevelEnabled:false,curveSegments:8});g.translate(0,0,-t/2);g.rotateY(Math.PI/2);return g;}
+const AW=Math.asin((1.14-YC)/R),frameGeo=slabX(0.31,0.42,0.12,0.006),paneGeo=slabX(0.235,0.335,0.10,0.006);
+[1,-1].forEach(sd=>{for(let i=-1;i<=1;i++){const put=(geo,mat,r)=>{const m=fm(gFus[sd],geo,mat,sd*r*Math.cos(AW),YC+r*Math.sin(AW),i*0.635);m.rotation.z=sd*AW;};put(frameGeo,M.winFrame,R-0.004);put(paneGeo,M.glassIn,R-0.011);put(paneGeo,M.glassOut,RO+0.003);}});
+const gCeil=fadeGroup(0,-1,0,0,2.25,0,{ceiling:true});
+fm(gCeil,bg(2*fx(2.25)+0.02,0.03,LEN),M.ceil,0,2.265,0);
+[-1.11,1.11].forEach(x=>fm(gCeil,bg(0.10,0.012,LEN-0.3),M.strip,x,2.244,0));
+[1,-1].forEach(sd=>{                              // Kabinenenden: Vorhänge in den Gängen, darüber schließt eine Blende bis zur Decke
+  const zc=sd*(ZA+0.02),g=fadeGroup(0,0,-sd,0,1,zc),gT=fadeGroup(0,0,-sd,0,2,zc,{min:0});
+  [-1.105,1.105].forEach(x=>{const geo=new THREE.PlaneGeometry(0.61,2.2,26,1),pa=geo.attributes.position;for(let i=0;i<pa.count;i++)pa.setZ(i,0.016*Math.sin(pa.getX(i)*46));geo.computeVertexNormals();fm(g,geo,M.curtain,x,1.1,zc);
+    fm(gT,bg(0.64,0.06,0.012),M.lining,x,2.225,zc);});
+  fm(gT,bg(2*PX+0.03,2.25-HW,0.012),M.lining,0,(HW+2.25)/2,zc);
+  [1,-1].forEach(s=>fm(gT,polyZ([[s*AX,HW]].concat(liningPts(s,2.25,HW),[[s*AX,2.25]]),zc-0.006,zc+0.006),M.lining,0,0,0));
+});
+[-1.11,1.11].forEach(x=>{const s=new THREE.Shape();s.moveTo(0,0.26);s.lineTo(-0.12,0.02);s.lineTo(-0.045,0.02);s.lineTo(-0.045,-0.26);s.lineTo(0.045,-0.26);s.lineTo(0.045,0.02);s.lineTo(0.12,0.02);s.closePath();const g=new THREE.ShapeGeometry(s);g.rotateX(-Math.PI/2);mk(g,M.arrow,x,0.004,0.25,scene,{noCast:true});});
+
+/* ---------- Bauteile ---------- */
+const seats=[],ottomans=[],doors=[],tables=[],lamps=[],dims=[];
+function buildSeat(idx,xc,w){
+  const root=new THREE.Group();root.position.set(xc,0,0);scene.add(root);
+  mk(bg(w-0.06,0.31,0.70),M.shell,0,0.155,0.74,root);
+  const car=new THREE.Group();car.position.y=SEAT_H;root.add(car);
+  mk(bg(w-0.10,0.30,0.46),M.shell,0,-0.29,-0.26,car);
+  const panG=new THREE.Group();car.add(panG);
+  mk(rg(w,0.14,LP,0.034),M.seat,0,-0.07,-LP/2,panG);
+  const legG=new THREE.Group();panG.add(legG);
+  mk(rg(w-0.04,0.09,LL,0.03),M.seat,0,-0.045,-LL/2,legG);
+  const backG=new THREE.Group();car.add(backG);
+  mk(rg(w,0.14,LB,0.036),M.seat,0,-0.07,LB/2,backG);
+  mk(rg(w*0.58,0.06,0.24,0.028),M.seatHi,0,0.02,0.63,backG);
+  const topper=mk(rg(w-0.02,0.035,2.03,0.015).clone().translate(0,0,-1.015),M.linen,0,SEAT_H+0.0175,1.09,root);
+  const duvet=mk(rg(w-0.012,0.075,1.30,0.03).clone().translate(0,0,-0.65),M.duvet,0,SEAT_H+0.0725,0.37,root);
+  const fold=mk(rg(w-0.012,0.085,0.17,0.03),M.throwM,0,SEAT_H+0.0775,0.30,root);
+  const pillow=mk(rg(Math.min(0.58,w-0.09),0.11,0.36,0.05),M.linen,0,SEAT_H+0.09,0.90,root);
+  seats[idx]={xc:xc,w:w,update(t){
+    const th=rad(quad(K_TH,t)),lg=rad(Math.max(0,quad(K_LG,t)));
+    car.position.z=quad(K_ZH,t);panG.rotation.x=rad(quad(K_TL,t));
+    backG.rotation.x=-(Math.PI/2-th);legG.rotation.x=-lg;legG.position.set(0,0,-LP-0.09*Math.sin(lg));
+    const k=sstep(0.86,1,t),on=k>0.002;topper.visible=duvet.visible=fold.visible=pillow.visible=on;
+    if(on){topper.scale.z=Math.max(0.01,k);duvet.scale.z=Math.max(0.01,sstep(0.3,1,k));const f=sstep(0.6,1,k);fold.scale.setScalar(Math.max(0.01,f));pillow.scale.setScalar(Math.max(0.01,f));}
+  }};
+}
+function buildOttoman(si,xc,w){
+  const g=new THREE.Group();g.position.set(xc,0,-0.89);scene.add(g);
+  mk(bg(w-0.08,0.30,0.36),M.shell,0,0.15,0,g);mk(rg(w,0.16,0.42,0.036),M.seat,0,0.38,0,g);
+  [-0.3,0.3].forEach(k=>mk(bg(0.03,0.006,0.62),M.metal,xc+k*w,0.003,-0.80,scene,{noCast:true}));
+  ottomans[si]={update(shift){g.position.z=-0.89+shift;}};
+}
+function buildDoor(si,xw,sIn,g){                 // xw Wandebene, sIn zeigt in die Suite
+  const zd0=-0.86,zd1=-0.20,t=0.025;
+  fm(g,bg(t,HW,zd0-ZF),M.wall,xw,HW/2,(ZF+zd0)/2);fm(g,bg(t,HW,ZA-zd1),M.wall,xw,HW/2,(zd1+ZA)/2);
+  fm(g,bg(0.035,0.012,zd0-ZF),M.rim,xw,HW+0.006,(ZF+zd0)/2);fm(g,bg(0.035,0.012,ZA-zd1),M.rim,xw,HW+0.006,(zd1+ZA)/2);
+  kerb(0.036,zd0-ZF,xw,(ZF+zd0)/2);kerb(0.036,ZA-zd1,xw,(zd1+ZA)/2);
+  const d=new THREE.Group();d.position.set(xw-sIn*0.03,0,0);scene.add(d);
+  fm(g,bg(0.02,HW-0.03,0.68),M.door,0,(HW-0.03)/2,0,d);
+  fm(g,bg(0.03,0.16,0.022),M.metal,sIn*0.006,1.02,-0.27,d);
+  fm(g,bg(0.03,0.012,0.68),M.rim,0,HW-0.02,0,d);kerb(0.03,0.68,0,0,d);
+  doors[si]={update(closed){d.position.z=-0.53+(1-closed)*0.70;}};
+}
+function buildTable(si,xh,dir,lw){               // xh Scharnier in der Konsole, dir zeigt zum Sitz
+  const T=new THREE.Group();T.position.set(xh,0.70,-0.07);scene.add(T);
+  const A=new THREE.Group();T.add(A);
+  mk(bg(lw,0.02,0.46),M.wood,dir*lw/2,0.01,0,A);
+  const B=new THREE.Group();B.position.set(dir*lw,0.02,0);A.add(B);
+  mk(bg(lw,0.02,0.46),M.wood,dir*lw/2,-0.01,0,B);
+  tables[si]={update(p){
+    T.visible=p>0.004;if(!T.visible)return;
+    T.position.y=0.70-lw*(1-sstep(0,0.36,p));
+    A.rotation.z=dir*(Math.PI/2)*(1-sstep(0.30,0.72,p));
+    B.rotation.z=dir*Math.PI*(1-sstep(0.66,1,p));
+  }};
+}
+function buildLamp(x,y,z){
+  mk(new THREE.CylinderGeometry(0.03,0.036,0.012,20),M.metal,x,y+0.006,z);mk(new THREE.CylinderGeometry(0.007,0.007,0.11,10),M.metal,x,y+0.065,z);
+  mk(new THREE.CylinderGeometry(0.038,0.052,0.085,24,1,true),M.lampShade,x,y+0.155,z,scene,{noCast:true,noRecv:true}).material.side=THREE.DoubleSide;
+  const l=new THREE.PointLight(0xffc98f,0,3.4,2);l.position.set(x,y+0.2,z);scene.add(l);lamps.push(l);
+}
+function buildRose(x,y,z){
+  mk(new THREE.CylinderGeometry(0.013,0.017,0.11,14),M.vase,x,y+0.055,z);mk(new THREE.CylinderGeometry(0.003,0.003,0.13,6),M.stem,x,y+0.15,z,scene,{noCast:true});
+  const b=mk(new THREE.SphereGeometry(0.022,14,10),M.rose,x,y+0.225,z);b.scale.set(1,1.25,1);
+}
+function buildTablet(x,y,z,sIn){
+  const g=new THREE.Group();g.position.set(x,y,z);g.rotation.z=sIn*0.28;scene.add(g);
+  mk(bg(0.012,0.14,0.22),M.dark,0,0.07,0,g);
+  const sc=mk(new THREE.PlaneGeometry(0.20,0.122),M.tabScreen,sIn*0.0065,0.07,0,g,{noCast:true,noRecv:true});sc.rotation.y=sIn*Math.PI/2;
+}
+function buildMonitor(g,xc,yc,w,h){
+  fm(g,bg(w+0.34,h+0.5,0.012),M.wood,xc,yc-0.06,ZF+0.019);
+  fm(g,bg(w+0.03,h+0.03,0.03),M.dark,xc,yc,ZF+0.04);
+  fm(g,new THREE.PlaneGeometry(w,h),M.screen,xc,yc,ZF+0.0562);
+}
+function buildDims(si){
+  const mat=new THREE.MeshBasicMaterial({color:lin(0x2a6cf0),toneMapped:false,transparent:true,opacity:0});
+  const grp=new THREE.Group();scene.add(grp);
+  const bar=()=>{const m=new THREE.Mesh(bg(1,1,1),mat);grp.add(m);return m;};
+  const o={grp:grp,mat:mat,len:bar(),l0:bar(),l1:bar(),wid:bar(),w0:bar(),w1:bar(),
+    lenEl:document.createElement('div'),widEl:document.createElement('div'),lenP:new THREE.Vector3(),widP:new THREE.Vector3(),k:0};
+  o.lenEl.className=o.widEl.className='dimlbl';labelBox.appendChild(o.lenEl);labelBox.appendChild(o.widEl);dims[si]=o;
+}
+
+/* ---------- Fenstersuiten 1A und 1K ---------- */
+function buildSingle(si,seatIdx,s){
+  const xa=s*AX,X=u=>s*(AX+u),xc=X(0.61),mid=X(0.7);
+  const gF=fadeGroup(0,0,1,mid,0.9,ZF),gB=fadeGroup(0,0,-1,mid,0.9,ZA),gA=fadeGroup(s,0,0,xa,0.9,0);
+  const wallPts=[[xa,0]].concat(liningPts(s,HW),[[xa,HW]]);
+  fm(gF,polyZ(wallPts,ZF-0.0125,ZF+0.0125),M.wall,0,0,0);fm(gB,polyZ(wallPts,ZA-0.0125,ZA+0.0125),M.wall,0,0,0);
+  const rimL=fx(HW)-AX,kerbL=fx(0)-AX;[[ZF,gF],[ZA,gB]].forEach(a=>{fm(a[1],bg(rimL,0.012,0.035),M.rim,s*(AX+rimL/2),HW+0.006,a[0]);kerb(kerbL,0.036,s*(AX+kerbL/2),a[0]);});
+  buildDoor(si,xa,s,gA);
+  mk(bg(0.11,0.62,1.25),M.shell,X(0.07),0.31,0.505);mk(bg(0.118,0.012,1.258),M.wood,X(0.07),0.626,0.505);
+  buildTablet(X(0.045),0.632,0.16,s);
+  const ledge=[[X(1.10),0]].concat(liningPts(s,0.72),[[X(1.10),0.72]]);
+  mk(polyZ(ledge,-0.80,1.135),M.shell,0,0,0);
+  const ledgeTop=[[X(1.094),0.72],[s*(fx(0.72)-0.004),0.72],[s*(fx(0.732)-0.004),0.732],[X(1.094),0.732]];
+  mk(polyZ(ledgeTop,-0.806,1.135),M.wood,0,0,0);
+  const ward=[[X(1.10),0]].concat(liningPts(s,1.70),[[X(1.10),1.70]]);
+  fm(gF,polyZ(ward,-1.135,-0.82),M.wood,0,0,0);
+  fm(gF,bg(0.12,1.0,0.006),M.mirror,X(1.175),1.05,-0.816);
+  buildMonitor(gF,xc,1.20,0.708,0.398);
+  buildSeat(seatIdx,xc,0.94);buildOttoman(si,xc,0.94);
+  buildTable(si,X(1.14),-s,0.40);
+  buildLamp(X(1.235),0.732,0.66);buildRose(X(1.22),0.732,-0.55);
+  buildDims(si);
+}
+/* ---------- Suite Plus (1D / 1E) ---------- */
+function buildPlus(){
+  const gF=fadeGroup(0,0,1,0,0.9,ZF),gB=fadeGroup(0,0,-1,0,0.9,ZA),gL=fadeGroup(1,0,0,-PX,0.9,0),gR=fadeGroup(-1,0,0,PX,0.9,0);
+  const fw=2*PX+0.025;
+  fm(gF,bg(fw,HW,0.025),M.wall,0,HW/2,ZF);fm(gB,bg(fw,HW,0.025),M.wall,0,HW/2,ZA);
+  [[ZF,gF],[ZA,gB]].forEach(a=>{fm(a[1],bg(fw,0.012,0.035),M.rim,0,HW+0.006,a[0]);kerb(fw,0.036,0,a[0]);});
+  buildDoor(1,-PX,1,gL);
+  fm(gR,bg(0.025,HW,ZA-ZF),M.wall,PX,HW/2,0);fm(gR,bg(0.035,0.012,ZA-ZF),M.rim,PX,HW+0.006,0);kerb(0.036,ZA-ZF,PX,0);
+  mk(bg(0.135,0.62,1.25),M.shell,-0.7075,0.31,0.505);mk(bg(0.143,0.012,1.258),M.wood,-0.7075,0.626,0.505);
+  buildTablet(-0.735,0.632,0.16,1);
+  mk(bg(0.135,0.72,1.535),M.shell,0.7075,0.36,0.3675);mk(bg(0.143,0.012,1.543),M.wood,0.7075,0.726,0.3675);
+  fm(gR,bg(0.135,1.72,0.675),M.wood,0.7075,0.86,-0.7975);fm(gR,bg(0.006,1.1,0.42),M.mirror,0.637,1.05,-0.80);
+  buildMonitor(gF,0,1.22,0.952,0.535);
+  buildSeat(1,-0.315,0.63);buildSeat(2,0.315,0.63);buildOttoman(1,0,1.26);
+  buildTable(1,0.68,-1,0.33);
+  buildLamp(0.7075,0.732,0.82);buildRose(0.7075,0.732,0.44);
+  buildDims(1);
+}
+buildSingle(0,0,-1);buildPlus();buildSingle(2,3,1);
+const SU=[{id:'1A',s:-1,cx:-2.05,seats:[0]},{id:'plus',s:0,cx:0,seats:[1,2]},{id:'1K',s:1,cx:2.05,seats:[3]}];
+
+/* ---------- Licht ---------- */
+const hemi=new THREE.HemisphereLight(0xeaf2ff,0x6b6257,0.5);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff3e2,0.9);sun.position.set(-2.6,8,-4.2);sun.target.position.set(0,0,0.2);scene.add(sun);scene.add(sun.target);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.03;sun.shadow.radius=3;
+Object.assign(sun.shadow.camera,{left:-3.8,right:3.8,top:3.2,bottom:-3.2,near:2,far:18});sun.shadow.camera.updateProjectionMatrix();
+try{
+  const es=new THREE.Scene(),bm=(r,g,b,side)=>new THREE.MeshBasicMaterial({color:new THREE.Color(r,g,b),side:side||THREE.FrontSide});
+  es.add(new THREE.Mesh(new THREE.BoxGeometry(12,8,12),bm(.5,.56,.66,THREE.BackSide)));
+  const pl=(w,h,mat,x,y,z,rx,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,0);es.add(m);};
+  pl(9,9,bm(3.0,2.95,2.8),0,3.9,0,Math.PI/2,0);pl(12,12,bm(.14,.15,.19),0,-3.9,0,-Math.PI/2,0);
+  pl(6,3,bm(2.1,2.3,2.7),5.9,0.6,0,0,-Math.PI/2);pl(6,3,bm(2.1,2.3,2.7),-5.9,0.6,0,0,Math.PI/2);
+  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,0.03).texture;pm.dispose();
+}catch(e){hemi.intensity=0.8;}
+const envMats=[];scene.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial&&envMats.indexOf(o.material)<0)envMats.push(o.material);});
+const cDay={glass:lin(0xbfdcff),shade:lin(0xe9dcc4),strip:lin(0xf6f3ea),hs:new THREE.Color(0xeaf2ff),hg:new THREE.Color(0x6b6257),sun:new THREE.Color(0xfff3e2)};
+const cNight={glass:lin(0x0c1736),shade:lin(0xffd79a),strip:lin(0x3a4a78),hs:new THREE.Color(0x8ea4dc),hg:new THREE.Color(0x1b2034),sun:new THREE.Color(0xa7bcff)};
+function applyLight(n){
+  const L=(a,b)=>a+(b-a)*n;
+  hemi.intensity=L(0.5,0.27);hemi.color.copy(cDay.hs).lerp(cNight.hs,n);hemi.groundColor.copy(cDay.hg).lerp(cNight.hg,n);
+  sun.intensity=L(0.9,0.14);sun.color.copy(cDay.sun).lerp(cNight.sun,n);
+  M.glassIn.color.copy(cDay.glass).lerp(cNight.glass,n);M.lampShade.color.copy(cDay.shade).lerp(cNight.shade,n);M.strip.color.copy(cDay.strip).lerp(cNight.strip,n);
+  gFus[1].mats.forEach((m,b)=>{if(b===M.glassIn)m.color.copy(M.glassIn.color);});gFus[-1].mats.forEach((m,b)=>{if(b===M.glassIn)m.color.copy(M.glassIn.color);});
+  gCeil.mats.forEach((m,b)=>{if(b===M.strip)m.color.copy(M.strip.color);else m.emissiveIntensity=L(0.4,0.03);});
+  const e=L(0.72,0.2);for(const m of envMats)m.envMapIntensity=e;
+  for(const l of lamps)l.intensity=L(0,1.25);
+}
+
+/* ---------- Beschriftung ---------- */
+const tags=[];
+const outside=()=>state.view==='out'||state.view==='top';
+function addTag(text,x,y,z,o){const el=document.createElement(o.click?'button':'div');if(o.click){el.type='button';el.setAttribute('aria-pressed','false');el.addEventListener('click',o.click);}el.className='tag'+(o.click?'':' plain');el.textContent=text;labelBox.appendChild(el);tags.push({el:el,p:new THREE.Vector3(x,y,z),show:o.show,on:o.on,seat:o.seat,plain:!o.click});}
+const inCabin=()=>outside()&&state.scope==='all',inPlus=()=>outside()&&state.scope==='plus'&&!compact;
+addTag('1A',-2.05,2.02,0.1,{click:()=>setScope('1A'),show:inCabin});addTag('Suite Plus',0,2.02,0.1,{click:()=>setScope('plus'),show:inCabin});addTag('1K',2.05,2.02,0.1,{click:()=>setScope('1K'),show:inCabin});
+['1D','1E'].forEach((id,k)=>addTag(id,k?0.315:-0.315,1.5,0.86,{click:()=>{state.plusSeat=state.plusSeat===id?'both':id;sync();},show:inPlus,on:()=>state.plusSeat===id,seat:k+1}));
+addTag('Flugrichtung',0,-0.12,-1.44,{show:()=>inCabin()&&camera.position.z<0.2});
+let vw=1,vh=1;
+function placeEl(el,p,show){
+  tmpV.copy(p).project(camera);
+  const ok=show&&tmpV.z>-1&&tmpV.z<1&&Math.abs(tmpV.x)<1.08&&Math.abs(tmpV.y)<1.08;
+  el.style.opacity=ok?'':'0';el.style.pointerEvents=ok?'':'none';
+  if(ok)el.style.transform='translate(-50%,-50%) translate('+((tmpV.x*.5+.5)*vw).toFixed(1)+'px,'+((-tmpV.y*.5+.5)*vh).toFixed(1)+'px)';
+}
+function updateLabels(){
+  for(const t of tags){const show=t.show();placeEl(t.el,t.p,show);if(t.plain&&show&&t.el.style.opacity!=='0'){tmpV.copy(t.p).project(camera);if((-tmpV.y*.5+.5)*vh>vh-padBot-6)t.el.style.opacity='0';}}
+  for(const d of dims){placeEl(d.lenEl,d.lenP,d.k>0.5);placeEl(d.widEl,d.widP,d.k>0.5);}
+}
+
+/* ---------- Animation ---------- */
+const mkA=v=>({cur:v,v:0});
+const anim={pos:state.pos.map(mkA),door:state.door.map(mkA),table:[0,0,0].map(mkA),night:mkA(state.night?1:0)};
+function damp(a,target,smooth,maxSpeed,dt){
+  if(reduce){a.cur=target;a.v=0;return false;}
+  if(Math.abs(a.cur-target)<0.0004&&Math.abs(a.v)<0.002){a.cur=target;a.v=0;return false;}
+  const om=2/smooth,x=om*dt,ex=1/(1+x+0.48*x*x+0.235*x*x*x),mc=maxSpeed*smooth;
+  let ch=Math.max(-mc,Math.min(mc,a.cur-target));const tg=a.cur-ch,tmp=(a.v+om*ch)*dt;
+  a.v=(a.v-om*tmp)*ex;let out=tg+(ch+tmp)*ex;
+  if((target-a.cur>0)===(out>target)){out=target;a.v=0;}
+  a.cur=out;return true;
+}
+const tableTarget=s=>(state.table[s]&&state.pos[TABLE_SEAT[s]]<=0.3)?1:0;
+function stepAnim(dt){
+  let mv=false;
+  for(let i=0;i<4;i++)mv=damp(anim.pos[i],state.pos[i],0.5,0.42,dt)||mv;
+  for(let s=0;s<3;s++){mv=damp(anim.door[s],state.door[s],0.32,1.7,dt)||mv;mv=damp(anim.table[s],tableTarget(s),0.42,0.85,dt)||mv;}
+  mv=damp(anim.night,state.night?1:0,0.5,2.2,dt)||mv;
+  return mv;
+}
+function applyPose(){
+  for(let i=0;i<4;i++)seats[i].update(anim.pos[i].cur);
+  const sh=i=>Math.max(0,quad(K_OS,anim.pos[i].cur));
+  ottomans[0].update(sh(0));ottomans[1].update(Math.max(sh(1),sh(2)));ottomans[2].update(sh(3));
+  for(let s=0;s<3;s++){doors[s].update(anim.door[s].cur);tables[s].update(anim.table[s].cur);}
+  applyLight(anim.night.cur);
+  updateDims();
+  for(const t of tags)if(t.seat)t.p.y=1.5-0.6*anim.pos[t.seat].cur;
+  const act=activeSeats(),avg=act.reduce((a,i)=>a+anim.pos[i].cur,0)/act.length,tAvg=act.reduce((a,i)=>a+state.pos[i],0)/act.length;
+  bedBtn.style.setProperty('--p',avg.toFixed(3));
+  const moving=Math.abs(avg-tAvg)>0.004,mixed=act.some(i=>Math.abs(state.pos[i]-state.pos[act[0]])>0.02);
+  const txt=moving?(tAvg>avg?'fährt aus':'fährt ein'):mixed?'gemischt':posName(tAvg);
+  if(bedState.textContent!==txt)bedState.textContent=txt;
+}
+function posName(v){return v<0.04?'Sitz':Math.abs(v-0.5)<0.04?'Lounge':v>0.96?'Bett':Math.round(v*100)+' %';}
+function updateDims(){
+  SU.forEach((su,si)=>{
+    const d=dims[si],bed=su.seats.filter(i=>anim.pos[i].cur>0.9),sel=state.scope===su.id&&outside();
+    const k=sel&&bed.length?Math.min.apply(null,bed.map(i=>sstep(0.94,1,anim.pos[i].cur))):0;
+    d.k=k;d.mat.opacity=k;d.grp.visible=k>0.01;if(!d.grp.visible)return;
+    const x0=Math.min.apply(null,bed.map(i=>seats[i].xc-seats[i].w/2)),x1=Math.max.apply(null,bed.map(i=>seats[i].xc+seats[i].w/2)),xm=(x0+x1)/2,y=0.635,t=0.009;
+    d.len.scale.set(t,t,2.05);d.len.position.set(xm,y,0.075);
+    d.l0.scale.set(0.12,t,t);d.l0.position.set(xm,y,-0.95);d.l1.scale.set(0.12,t,t);d.l1.position.set(xm,y,1.10);
+    d.wid.scale.set(x1-x0,t,t);d.wid.position.set(xm,y,-0.74);
+    d.w0.scale.set(t,t,0.12);d.w0.position.set(x0,y,-0.74);d.w1.scale.set(t,t,0.12);d.w1.position.set(x1,y,-0.74);
+    d.lenP.set(xm,y+0.05,0.30);d.widP.set(xm,y+0.05,-0.74);
+    const single=su.s!==0,lt=single?'rund 2 m':'2,05 m',wt=single?'knapp 1 m':(bed.length===2?'1,26 m':'0,63 m');
+    if(d.lenEl.textContent!==lt)d.lenEl.textContent=lt;if(d.widEl.textContent!==wt)d.widEl.textContent=wt;
+  });
+}
+
+/* ---------- Kamera ---------- */
+const sph=new THREE.Spherical(),off=new THREE.Vector3();
+let tween=null,userMoved=false,padTop=0,padBot=0,compact=false;
+function halfFov(fov,asp){const tv=Math.tan(rad(fov)/2);return{v:Math.atan(tv*Math.max(0.3,(vh-padTop-padBot)/vh)),h:Math.atan(tv*asp)};}
+function fit(radius,fov,asp){const a=halfFov(fov,asp);return radius/Math.sin(Math.min(a.v,a.h));}
+function viewSpec(){
+  const asp=camera.aspect,su=SU.filter(s=>s.id===state.scope)[0]||null,v=state.view;
+  if(v==='in'||v==='seat'){
+    let c,t;
+    if(v==='seat'){const xs=su&&su.s?su.s*(AX+0.61):0;c=[xs,1.17,0.70];t=[xs,1.14,0.25];}
+    else if(!su){c=[-1.11,1.58,-1.05];t=[-1.11,1.30,0.6];}
+    else if(su.s===0){c=[-0.60,1.55,-0.98];t=[0.12,0.80,0.42];}
+    else{const X=u=>su.s*(AX+u);c=[X(0.22),1.52,-0.90];t=[X(0.68),0.74,0.36];}
+    const tg=new THREE.Vector3(t[0],t[1],t[2]);sph.setFromVector3(off.set(c[0],c[1],c[2]).sub(tg));
+    return{t:tg,r:sph.radius,phi:sph.phi,theta:sph.theta,fov:v==='seat'?(asp<0.8?82:72):(asp<0.8?76:66)};
+  }
+  const tg=su?new THREE.Vector3(su.cx,0.55,0):new THREE.Vector3(0,0.42,0),fov=30;
+  if(v==='top'){const hw=su?1.05:3.05,hd=su?1.32:1.32,a=halfFov(fov,asp);
+    return{t:tg,r:Math.max(hw/Math.tan(a.h),hd/Math.tan(a.v))+1.3,phi:0.03,theta:Math.PI,fov:fov};}
+  return{t:tg,r:fit(su?1.78:2.6,fov,asp),phi:su?0.84:0.90,theta:su?Math.PI-(su.s>0?-0.55:0.5):Math.PI-0.42,fov:fov};
+}
+function camNow(){sph.setFromVector3(off.copy(camera.position).sub(controls.target));return{t:controls.target.clone(),r:sph.radius,phi:sph.phi,theta:sph.theta,fov:camera.fov};}
+function applyTween(k){
+  const e=k*k*(3-2*k),f=tween.from,t=tween.to;
+  controls.target.lerpVectors(f.t,t.t,e);
+  sph.set(f.r+(t.r-f.r)*e,f.phi+(t.phi-f.phi)*e,f.theta+tween.dth*e);
+  camera.position.setFromSpherical(sph).add(controls.target);
+  camera.fov=f.fov+(t.fov-f.fov)*e;camera.updateProjectionMatrix();camera.lookAt(controls.target);
+}
+const turn=(a,b)=>{const d=b-a;return Math.atan2(Math.sin(d),Math.cos(d));};
+function goView(instant){
+  const from=camNow(),to=viewSpec(),dth=turn(from.theta,to.theta);
+  tween={from:from,to:to,dth:dth,k:0,dur:(instant||reduce)?0:1.05};userMoved=false;
+  if(!tween.dur){applyTween(1);tween=null;controls.update();}
+  dirty=true;
+}
+controls.addEventListener('start',()=>{tween=null;userMoved=true;});
+
+/* ---------- Bedienung ---------- */
+const bedBtn=$('bedBtn'),bedLbl=$('bedLbl'),bedState=$('bedState'),posIn=$('pos'),whoText=$('whoText'),seatPick=$('seatPick'),factsEl=$('facts');
+const FACTS={
+  all:[['Layout','3 Suiten, 1-\u20601-\u20601'],['Plätze','bis zu 4 Gäste'],['Wände','rund 1,80 m'],['Türen','eine je Suite']],
+  single:[['Sitz','knapp 1 m breit'],['Bett','rund 2 m lang'],['Monitor','32 Zoll, 4K'],['Fläche','ca. 2,7 m²']],
+  plus:[['Sitze','2, gesamt 1,26 m'],['Bett','2,05 m lang'],['Monitor','43 Zoll, 4K'],['Fläche','bis zu 3,7 m²']]
+};
+function activeSeats(){return state.scope==='all'?[0,1,2,3]:state.scope==='1A'?[0]:state.scope==='1K'?[3]:state.plusSeat==='1D'?[1]:state.plusSeat==='1E'?[2]:[1,2];}
+function activeSuites(){return state.scope==='all'?[0,1,2]:state.scope==='1A'?[0]:state.scope==='plus'?[1]:[2];}
+let dirty=true,scrubbing=false,factsKey='';
+function press(sel,attr,val){document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute(attr)===val)));}
+function sync(){
+  const act=activeSeats(),avg=act.reduce((a,i)=>a+state.pos[i],0)/act.length,su=activeSuites();
+  press('#scope button','data-scope',state.scope);press('.viewbar button','data-view',state.view);press('#seatPick button','data-seat',state.plusSeat);
+  for(const t of tags)if(t.on)t.el.setAttribute('aria-pressed',String(t.on()));
+  bedLbl.textContent=avg<0.98?'Bett ausfahren':'Bett einfahren';
+  if(!scrubbing)posIn.value=Math.round(avg*100);
+  const mixed=act.some(i=>Math.abs(state.pos[i]-state.pos[act[0]])>0.02);
+  document.querySelectorAll('#ticks button').forEach(b=>b.setAttribute('aria-pressed',String(!mixed&&Math.abs(avg*100-(+b.dataset.pos))<4)));
+  const plus=state.scope==='plus';seatPick.hidden=!plus;whoText.hidden=plus;
+  whoText.textContent=state.scope==='all'?'alle vier Sitze':'Sitz '+state.scope;
+  $('doorBtn').setAttribute('aria-pressed',String(su.every(s=>state.door[s]>0.5)));
+  $('tableBtn').setAttribute('aria-pressed',String(su.every(s=>state.table[s]>0.5)));
+  $('nightBtn').setAttribute('aria-pressed',String(state.night));
+  stage.setAttribute('data-night',String(state.night));
+  const fk=state.scope==='all'?'all':plus?'plus':'single';
+  if(fk!==factsKey){factsKey=fk;factsEl.textContent='';FACTS[fk].forEach(f=>{const d=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=f[0];dd.textContent=f[1];d.appendChild(dt);d.appendChild(dd);factsEl.appendChild(d);});}
+  dirty=true;
+}
+function setPos(v){activeSeats().forEach(i=>{state.pos[i]=v;});for(let s=0;s<3;s++)if(state.pos[TABLE_SEAT[s]]>0.3)state.table[s]=0;sync();}
+function setScope(sc){state.scope=sc;sync();goView(false);}
+document.querySelectorAll('#scope button').forEach(b=>b.addEventListener('click',()=>setScope(b.dataset.scope)));
+document.querySelectorAll('.viewbar button').forEach(b=>b.addEventListener('click',()=>{state.view=b.dataset.view;sync();goView(false);}));
+document.querySelectorAll('#seatPick button').forEach(b=>b.addEventListener('click',()=>{state.plusSeat=b.dataset.seat;sync();}));
+document.querySelectorAll('#ticks button').forEach(b=>b.addEventListener('click',()=>setPos(+b.dataset.pos/100)));
+bedBtn.addEventListener('click',()=>{const a=activeSeats();setPos(a.reduce((s,i)=>s+state.pos[i],0)/a.length<0.98?1:0);});
+posIn.addEventListener('input',()=>{scrubbing=true;setPos(+posIn.value/100);});
+['change','pointerup','pointercancel','blur'].forEach(ev=>posIn.addEventListener(ev,()=>{scrubbing=false;}));
+$('doorBtn').addEventListener('click',()=>{const su=activeSuites(),on=!su.every(s=>state.door[s]>0.5);su.forEach(s=>{state.door[s]=on?1:0;});sync();});
+$('tableBtn').addEventListener('click',()=>{const su=activeSuites(),on=!su.every(s=>state.table[s]>0.5);su.forEach(s=>{state.table[s]=on?1:0;if(on&&state.pos[TABLE_SEAT[s]]>0.3)state.pos[TABLE_SEAT[s]]=0;});sync();});
+$('nightBtn').addEventListener('click',()=>{state.night=!state.night;sync();});
+
+/* ---------- Größe und Schleife ---------- */
+function resize(){
+  const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
+  if(w===vw&&h===vh)return;vw=w;vh=h;renderer.setSize(w,h,false);camera.aspect=w/h;
+  const mh=stage.querySelector('.masthead'),vb=stage.querySelector('.viewbar');compact=h<330;stage.classList.toggle('compact',compact);
+  padTop=Math.min(h*0.3,mh.offsetTop+mh.offsetHeight+4);padBot=Math.min(h*(compact?0.12:0.2),h-vb.offsetTop+4);
+  camera.setViewOffset(w,h,0,-(padTop-padBot)/2,w,h);camera.updateProjectionMatrix();
+  if(tween){tween.to=viewSpec();tween.dth=turn(tween.from.theta,tween.to.theta);}else if(!userMoved)goView(true);
+  dirty=true;
+}
+if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else window.addEventListener('resize',resize);
+anim.table.forEach((a,s)=>{a.cur=tableTarget(s);});
+sync();resize();goView(true);applyPose();
+let last=performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(0.25,Math.max(0.001,(now-last)/1000));last=now;
+  let mv=stepAnim(dt);
+  if(tween){tween.k=Math.min(1,tween.k+dt/tween.dur);applyTween(tween.k);if(tween.k>=1){tween=null;controls.update();}mv=true;}
+  else if(controls.update())mv=true;
+  if(mv||dirty){applyPose();updateFades();renderer.render(scene,camera);updateLabels();dirty=false;}
+}
+requestAnimationFrame(frame);
+}
+})();
+</script>
+</body>
+</html>
