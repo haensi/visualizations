@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape-Room Operation Karmel</title>
+<meta name="claude:search" content="Ein Escape-Room-Spiel für den Browser mit Agententhema. Man spielt einen Mossad-Agenten, der nachts in einer Wiener Galerie eingeschlossen ist, und löst unter Zeitdruck Rätsel in drei Räumen: Büro, Tresorraum und Flucht durch die Tiefgarage. Dunkle Nachtszenen zum Antippen, darunter ein Funkprotokoll auf Papier, Inventar, Countdown und Hinweise. Auch bekannt als Point-and-Click-Rätselspiel, Exit-Spiel oder Spionage-Escape-Game.">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* Titelschrift Anton (The Anton Project Authors, SIL Open Font License 1.1), eingebettet, damit die Datei auch ohne Netz richtig aussieht */
+@font-face{font-family:"Anton";font-style:normal;font-weight:400;font-display:swap;src:url(data:font/woff;base64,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) format("woff")}
+:root{
+  /* Plan: oben ein Fenster in die Nachtszene, darunter Papier und Tinte wie in einer Einsatzakte. Einziger lauter Akzent: Stempelrot. */
+  --night:#081218; --petrol:#12252e; --line:#24404c;
+  --brass:#d2a24c; --paper:#d9caa4; --ink:#1b1712; --stamp:#c2362b; --bone:#ece4d0; --uv:#9d7bff;
+  --display:"Anton","Arial Narrow",Impact,Haettenschweiler,sans-serif;
+  --type:"Courier Prime","Courier New",Courier,monospace;
+  --didone:"Bodoni Moda",Didot,"Bodoni 72",Georgia,serif;
+  --hebrew:"Frank Ruhl Libre","Times New Roman","Arial Hebrew",serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#03070a;color:var(--bone);font:15px/1.42 var(--type);-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border-radius:0}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+#app{position:relative;height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;background:var(--night);overflow:hidden;user-select:none;-webkit-user-select:none;container-type:inline-size}
+#hud{display:flex;align-items:center;gap:6px;height:36px;flex:none;padding:0 6px 0 12px;background:#04090c;border-bottom:1px solid var(--line);--claude-color:var(--bone);--claude-background:transparent;--claude-height:28px;--claude-font-family:var(--type)}
+#hudIn{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+#act{flex:1;min-width:0;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pen{font:400 16px/1 var(--display);letter-spacing:.04em;color:var(--stamp);opacity:0;transition:opacity .25s}
+#pen.show{opacity:1}
+#timer{display:flex;font:400 25px/1 var(--display);color:var(--bone)}
+#timer i{font-style:normal;display:inline-block;width:.56em;text-align:center}
+#timer i.c{width:.3em}
+#timer.low{color:var(--stamp)}
+#timer.crit{animation:blink .5s steps(1) infinite}
+#btnSnd{width:28px;height:28px;flex:none;border:0;background:none;padding:4px;color:var(--bone)}
+#btnSnd svg{display:block;width:20px;height:20px}
+#btnSnd[aria-pressed="false"] .wav{display:none}
+#btnSnd[aria-pressed="true"] .mut{display:none}
+</style>
+<claude-header id="hud">
+  <div id="hudIn">
+    <span id="act">Akte 613</span>
+    <span id="pen" aria-live="polite"></span>
+    <span id="timer" role="timer" aria-label="Restzeit"><i>2</i><i>5</i><i class="c">:</i><i>0</i><i>0</i></span>
+    <button id="btnSnd" type="button" aria-label="Ton" aria-pressed="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8v4h3l4 3.5v-11L6 8z" fill="currentColor"/><path class="wav" d="M13 7.5c1.2 1.4 1.2 3.6 0 5M15.3 5.5c2.3 2.6 2.3 6.4 0 9"/><path class="mut" d="M13.5 8l4 4M17.5 8l-4 4"/></svg></button>
+  </div>
+</claude-header>
+
+<div id="body">
+<style>
+#body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+#mid{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+#stage{position:relative;flex:0 1 auto;width:100%;aspect-ratio:1/1;max-height:calc(100% - 124px);background:#020507;overflow:hidden}
+#stage::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 70px 14px #000b}
+#stage.alert::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 70px 16px #c2362bb0;animation:puls .6s infinite alternate}
+@keyframes puls{to{opacity:.3}}
+#stage svg.sc{display:block;width:100%;height:100%}
+.hit{fill:transparent;stroke:none;pointer-events:all;cursor:pointer}
+svg *:focus{outline:none}
+.hit:focus-visible{stroke:var(--brass);stroke-width:2}
+.sc.scan .hit{stroke:var(--brass);stroke-width:1.6;stroke-dasharray:5 4;fill:#d2a24c26}
+.heb{font-family:var(--hebrew);font-weight:700}
+/* Zustände der Szenen */
+.sc .dark{opacity:0;transition:opacity .45s}
+.sc.lamp-off .dark{opacity:.68}
+.sc .lampglow{transition:opacity .3s}
+.sc.lamp-off .lampglow{opacity:0}
+.sc .mond{opacity:0;transition:opacity .45s}
+.sc.lamp-off .mond{opacity:.13}
+.sc .scr{fill:#0d2836}
+.sc.lap-on .scr{fill:#1c6a86}
+.sc .scr-on,.sc .lade-auf,.sc .door-in,.sc .v-auf{display:none}
+.sc.lap-on .scr-on,.sc.lade-open .lade-auf,.sc.door-open .door-in,.sc.vault-open .v-auf{display:block}
+.sc.lade-open .lade-zu,.sc.door-open .door-leaf,.sc.spray-gone .sprueher,.sc.vault-open .v-zu,.sc.cap-gone .cap{display:none}
+.sc .led{fill:#ff4136;animation:blink 1s steps(1) infinite}
+.sc.lock-free .led{fill:#f2b441;animation:none}
+.sc.door-open .led{fill:#4cd964;animation:none}
+@keyframes blink{50%{opacity:.15}}
+.sc .uvtint{opacity:0;pointer-events:none;transition:opacity .3s}
+.sc.uv.lamp-off .uvtint{opacity:.14}
+.sc .aled{fill:#ff4136;animation:blink 1.2s steps(1) infinite}
+.sc.alarm-off .aled{fill:#39444a;animation:none}
+.sc .lz line{stroke:#ff3b30;stroke-width:2.4;opacity:0}
+.sc.mist .lz line{opacity:.9;animation:lz 1.7s steps(1) infinite}
+.sc.mist .lz .l2{animation-duration:1.35s}
+.sc.mist .lz .l3{animation-duration:2.1s}
+.sc.crossed .lz line{opacity:0;animation:none}
+@keyframes lz{0%{opacity:.95}56%{opacity:.07}}
+.sc .nebel circle{opacity:0}
+.sc.mist-go .nebel circle{animation:nb 1.9s ease-out}
+@keyframes nb{25%{opacity:.24}}
+.sc .sig{fill:#ffe9a8;animation:blink .9s steps(1) infinite}
+.sc .lled{fill:#ff4136}
+.sc.lift-open .lled{fill:#4cd964}
+.sc .tl,.sc .tr{transition:transform 1.1s ease-in-out}
+.sc.lift-open .tl{transform:translateX(-50px)}
+.sc.lift-open .tr{transform:translateX(50px)}
+.sc .boom{transform-origin:222.5px 152px;transition:transform 1.6s ease-in-out}
+.sc.gate-open .boom{transform:rotate(-76deg)}
+.sc .kegel{transform-origin:220px 179px;animation:schwenk 3.4s ease-in-out infinite alternate}
+@keyframes schwenk{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.sc .van{opacity:0;transition:opacity 1.4s .9s}
+.sc.gate-open .van{opacity:1}
+.nav{position:absolute;bottom:8px;z-index:3;height:42px;padding:0 12px;border:1px solid var(--brass);background:#04090ce0;color:var(--brass);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+#navL{left:0;border-left:0}
+#navR{right:0;border-right:0}
+#banner{position:absolute;left:0;right:0;top:0;z-index:4;background:var(--stamp);color:#fff;padding:8px 12px 12px;text-align:center}
+#banner b{display:block;font:400 23px/1.05 var(--display);letter-spacing:.06em;text-transform:uppercase}
+#banner span{font-size:13.5px;font-weight:700}
+#banner i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#fff}
+#tools{flex:none;display:flex;gap:6px;padding:6px 8px;background:var(--petrol);border-top:1px solid var(--line)}
+#tools button{flex:1;min-width:0;height:36px;padding:0 4px;border:1px solid var(--line);background:#0a171d;color:var(--bone);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+#tools small{color:var(--brass);font-size:11px;letter-spacing:0;text-transform:none}
+#telex{flex:1 1 0;min-height:64px;overflow-y:auto;color:var(--ink);padding:13px 14px 12px;font-size:14px;line-height:1.36;user-select:text;-webkit-user-select:text;background:radial-gradient(circle at 6px 0,#04080b 3px,transparent 3.6px) 0 0/12px 7px repeat-x,linear-gradient(#0000 0 6px,#1b171214 6px 7px,#0000 7px) 0 0/100% 100% no-repeat,var(--paper)}
+.msg{margin:0 0 5px}
+.msg .who{font-weight:700;font-size:11px;letter-spacing:.13em;margin-right:7px}
+.msg.tamar .who{color:var(--stamp)}
+.msg.wache .who{color:#234a63}
+.msg.du{color:#463c2d}
+.msg.sys{font-weight:700}
+#toast{position:absolute;left:8px;right:8px;bottom:8px;z-index:40;padding:9px 12px 10px;background:var(--paper);color:var(--ink);font-size:13.5px;line-height:1.35;border-left:5px solid var(--ink);box-shadow:0 -6px 26px #000d;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}
+#toast.show{opacity:1;transform:none}
+#toast.tamar{border-left-color:var(--stamp)}
+#toast b{font-size:11px;letter-spacing:.13em;margin-right:7px;color:var(--stamp)}
+#inv{flex:none;display:flex;gap:6px;min-height:68px;padding:8px;background:#04090c;border-top:1px solid var(--line);overflow-x:auto}
+.slot{flex:1 1 0;min-width:46px;max-width:62px;height:52px;border:0;padding:5px 1px 2px;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:700;font-size:9px;letter-spacing:0;text-transform:uppercase;white-space:nowrap;overflow:hidden;clip-path:polygon(0 0,62% 0,72% 13%,100% 13%,100% 100%,0 100%)}
+.slot svg{width:26px;height:26px;flex:none}
+.slot.on{background:#f6ecce;box-shadow:inset 0 -5px 0 var(--stamp)}
+@media (orientation:landscape) and (max-height:540px){
+  #app{max-width:none}
+  #mid{flex-direction:row}
+  #stage{height:100%;width:auto;max-height:none;flex:none}
+  #inv{min-height:60px;padding:4px 8px}
+}
+</style>
+<div id="mid">
+  <div id="stage">
+    <button id="navL" class="nav" type="button" hidden></button>
+    <button id="navR" class="nav" type="button" hidden></button>
+    <div id="banner" role="alert" hidden><b></b><span></span><i></i></div>
+  </div>
+  <div id="telex" role="log" aria-label="Funkprotokoll"></div>
+
+<style>
+.layer{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;background:#060e13}
+.layer.low{top:auto;height:62%;border-top:2px solid var(--brass)}
+.layer.low .lhead{display:none}
+.layer.low .lbody{padding:12px 14px 12px}
+.lhead{flex:none;display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 8px 6px 14px;border-bottom:1px solid var(--line)}
+.lhead h2{flex:1;margin:0;font:400 19px/1.1 var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--brass)}
+.x{flex:none;height:34px;padding:0 12px;border:1px solid var(--line);background:#0a171d;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.x:disabled{opacity:.35}
+.lbody:focus{outline:none}
+.lbody{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 18px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.lbody>svg{flex:none;width:100%;max-width:440px;height:auto}
+.say{margin:0;align-self:stretch;font-size:14px;line-height:1.42;color:#cfd8d6}
+.st{margin:0;min-height:1.4em;font-weight:700;font-size:13.5px;line-height:1.35;color:var(--brass);text-align:center}
+.st.bad{color:#ff8478}
+.big{flex:none;min-height:50px;padding:0 24px;border:0;background:var(--brass);color:#1b1206;font:400 20px/1 var(--display);letter-spacing:.08em;text-transform:uppercase}
+.big.wide{align-self:stretch;min-height:64px;font-size:24px}
+.stack{align-self:stretch;display:flex;flex-direction:column;gap:12px}
+/* Papier */
+#sheet{z-index:30;background:var(--paper);color:var(--ink)}
+#sheet .lhead{border-color:#1b171240}
+#sheet .lhead h2{color:var(--ink)}
+#sheet .x{background:var(--ink);color:var(--paper);border:0}
+#sheet .lbody{align-items:stretch;user-select:text;-webkit-user-select:text}
+#sheet p{margin:0;font-size:14px;line-height:1.45}
+.tabs{flex:none;display:flex;gap:4px}
+.tabs button{flex:1;min-width:0;height:38px;padding:0;border:1.5px solid var(--ink);background:none;color:var(--ink);font-weight:700;font-size:11.5px;letter-spacing:.03em;text-transform:uppercase}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.cipher{display:grid;grid-template-columns:repeat(13,1fr);border:1.5px solid var(--ink);font-weight:700;font-size:15px;text-align:center}
+.cipher span{padding:6px 0;border-right:1px solid #1b171240}
+.cipher span:nth-child(13n){border-right:0}
+.cipher .r2{border-top:1.5px solid var(--ink);color:var(--stamp)}
+.nums{display:grid;grid-template-columns:repeat(9,1fr);border:1.5px solid var(--ink);text-align:center;direction:ltr}
+.nums b{font:700 27px/1.4 var(--hebrew);border-right:1px solid #1b171240}
+.nums i{font-style:normal;font-size:9px;letter-spacing:0;padding-bottom:4px;border-right:1px solid #1b171240;overflow:hidden}
+.nums span{font-weight:700;border-top:1.5px solid var(--ink);border-right:1px solid #1b171240;padding:3px 0}
+.nums :nth-child(9n){border-right:0}
+.morse{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:5px 10px;align-items:center;font-weight:700;border:1.5px solid var(--ink);padding:10px 12px}
+.morse span{letter-spacing:.1em;white-space:nowrap;font-size:13px}
+.note{border:1.5px solid var(--ink);padding:9px 11px 10px;background:#e6d9b6}
+.note h3{margin:0 0 5px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--stamp)}
+.note p+p{margin-top:3px}
+.heb-row{display:flex;gap:8px;direction:ltr}
+.heb-row b{width:42px;height:48px;display:grid;place-items:center;font:700 30px/1 var(--hebrew);border:1.5px solid var(--ink);background:#f1e6c8}
+.pre{white-space:pre-wrap;letter-spacing:.06em;font-weight:700}
+.doc{align-self:stretch;background:#e9dfc2;color:var(--ink);padding:16px 16px 18px;box-shadow:0 8px 22px #000a;transform:rotate(-.7deg);font-size:14px;line-height:1.46}
+.doc p{margin:0 0 9px}
+.doc .lh{font:italic 500 19px/1.1 var(--didone);border-bottom:1px solid #1b171266;padding-bottom:7px;margin-bottom:11px}
+.doc .lh small{display:block;font:400 10px/1.2 var(--type);letter-spacing:.2em;text-transform:uppercase;margin-top:5px}
+.doc.slip{transform:rotate(.5deg);font-size:13px;line-height:1.5;padding:12px 14px}
+.badge{align-self:stretch;background:#f2f4f4;color:#16202a;border-radius:8px;overflow:hidden;box-shadow:0 8px 22px #000a;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.35}
+.badge .bh{background:#16405e;color:#fff;padding:7px 12px;font-weight:700;letter-spacing:.08em}
+.badge .bh span{font-weight:400;letter-spacing:0;opacity:.85}
+.badge .bb{display:flex;gap:12px;padding:10px 12px;align-items:center}
+.badge svg{flex:none;width:50px;height:60px}
+.badge b{font-size:16px}
+.badge .nr{display:inline-block;margin-top:3px;font:700 13px var(--type);letter-spacing:.06em}
+/* Schlösser */
+.wheels{display:flex;gap:8px;align-items:center;justify-content:center}
+.wh{display:flex;flex-direction:column;align-items:center;gap:4px}
+.wh button{width:54px;height:42px;padding:0;border:1px solid var(--line);background:#0a171d;color:var(--brass);font-size:15px}
+.wh output{width:54px;height:58px;display:grid;place-items:center;background:linear-gradient(#a97f35,#edd08c 45%,#a97f35);color:#1b1206;font:400 34px/1 var(--display);border:2px solid #5d4517;border-radius:3px}
+.wheels .sep{font:400 26px/1 var(--display);color:var(--brass)}
+.wheels.six{gap:4px}
+.wheels.six .wh button,.wheels.six .wh output{width:43px}
+.lcd{min-width:216px;min-height:52px;padding:11px 10px 8px;background:#06140d;border:2px solid #2b3a33;color:#8ef0a8;font:700 28px/1 var(--type);letter-spacing:.34em;text-indent:.34em;text-align:center}
+.lcd.lock{color:#ff8478;font-size:15px;line-height:1.3;letter-spacing:.12em;text-indent:.12em}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:8px}
+.pad button{height:54px;padding:0;border:0;border-bottom:3px solid #05090b;background:#2a363d;color:var(--bone);font:400 25px/1 var(--display);border-radius:3px}
+.pad button:active{transform:translateY(2px);border-bottom-width:1px}
+.pad .fn{background:#3d2a22;font-size:20px}
+/* Laptop */
+.crt{align-self:stretch;display:flex;flex-direction:column;gap:9px;min-height:150px;padding:12px;background:#04141c;border:2px solid #23414d;border-radius:6px;color:#9fe3f5;font-size:13.5px;line-height:1.45;box-shadow:inset 0 0 42px #0a3a4d99}
+.crt h3{margin:0;font-size:11px;letter-spacing:.17em;color:#f2b441}
+.crt .pw{display:inline-block;min-width:8ch;border-bottom:2px solid #9fe3f5;letter-spacing:.24em;font-weight:700;color:#fff}
+.crt .hb{border:1px dashed #9fe3f570;padding:7px 9px}
+.crt .hb b{font-size:19px;letter-spacing:.3em;color:#fff}
+.crt .cst{min-height:1.3em;font-weight:700;color:#ff8478}
+.crt button{display:block;width:100%;min-height:44px;padding:8px 10px;text-align:left;border:1px solid #23414d;background:#072330;color:#9fe3f5;font-size:13.5px;line-height:1.3}
+.crt button b{color:#fff}
+.crt button.act{border-color:#f2b441;color:#f2b441;font-weight:700}
+.crt .row{display:flex;gap:8px;justify-content:space-between;border-bottom:1px dotted #9fe3f540;padding:3px 0}
+.crt .row b{color:#fff;text-align:right}
+.crt .warn{color:#ff8478}
+.crt .okc{color:#8ef0a8}
+.kb{align-self:stretch;display:flex;flex-direction:column;gap:5px}
+.kb div{display:flex;gap:4px;justify-content:center}
+.kb button{flex:1 1 0;min-width:0;max-width:40px;height:42px;padding:0;border:0;border-bottom:2px solid #05090b;background:#2a363d;color:var(--bone);font-weight:700;font-size:15px;border-radius:3px}
+.kb button.w{flex:1.7 1 0;max-width:70px;font-size:12px;background:#3d2a22}
+/* Tresorraum */
+.gal{align-self:stretch;display:flex;flex-direction:column;gap:10px}
+.gal figure{margin:0;display:flex;gap:12px;align-items:center}
+.gal svg{flex:none;width:78px;height:98px;padding:5px;background:linear-gradient(135deg,#e6c377,#a97f35 55%,#d2a24c)}
+.gal figcaption{flex:1;padding:8px 10px;background:linear-gradient(#cdaa60,#a8853f);color:#1b1206;border:1px solid #5d4517;font-size:12.5px;line-height:1.35}
+.gal figcaption b{display:block;font:italic 500 17px/1.12 var(--didone);margin-bottom:3px}
+.sticker{align-self:stretch;background:#e8dc6a;color:#1b1712;border:2px solid #1b1712;padding:9px 12px 10px;font-size:13px;line-height:1.38;font-weight:700}
+.sticker h4{margin:0 0 3px;font-size:11px;letter-spacing:.13em;text-transform:uppercase}
+.sticker ul{margin:0;padding-left:17px}
+.sticker p{margin:5px 0 0;font-weight:400}
+.wire{cursor:pointer}
+.wire .wc{display:none}
+.wire.cut .wf{display:none}
+.wire.cut .wc{display:block}
+.tbar{align-self:stretch;flex:none;height:8px;background:#1d2a30}
+.tbar i{display:block;height:100%;width:100%;background:var(--stamp)}
+.bm line{stroke:#ff3b30;stroke-width:1;opacity:.22;stroke-dasharray:3 5}
+.bm.on line{stroke-width:4;opacity:1;stroke-dasharray:none}
+#lz.zap{animation:zap .45s}
+@keyframes zap{30%{filter:brightness(2.4) saturate(2)}}
+.tape{align-self:stretch;display:flex;gap:10px;align-items:baseline;background:var(--paper);color:var(--ink);padding:7px 10px;min-height:36px}
+.tape small{flex:none;width:92px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.tape span{white-space:pre-wrap;font-weight:700;font-size:14px;letter-spacing:.04em}
+#mL.on{fill:#fff6c9}
+#mH{opacity:0}
+#mH.on{opacity:1}
+#talk{align-self:stretch;display:flex;flex-direction:column;gap:9px}
+.gq{margin:0;font-size:15.5px;font-weight:700;line-height:1.34}
+.gq .who{font-size:11px;letter-spacing:.13em;color:var(--brass);margin-right:7px}
+.opts{display:grid;gap:6px}
+.opts button{min-height:42px;padding:5px 12px;text-align:left;border:1px solid var(--line);background:#0a171d;font-size:14.5px;line-height:1.25}
+.opts button:disabled{opacity:.5}
+.susp{margin:0;font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--paper)}
+.susp b{color:var(--stamp);letter-spacing:.3em}
+.card h1{margin:0;align-self:stretch;font:400 clamp(46px,15cqw,84px)/.92 var(--display);text-transform:uppercase;color:var(--bone)}
+.card .lbody{justify-content:center;gap:16px;padding:22px}
+</style>
+  <div id="modal" class="layer" hidden>
+    <div class="lhead"><h2 id="mTitle"></h2><button id="mClose" class="x" type="button">Zurück</button></div>
+    <div id="mBody" class="lbody" tabindex="-1"></div>
+  </div>
+  <div id="sheet" class="layer" hidden>
+    <div class="lhead"><h2 id="sTitle"></h2><button id="sClose" class="x" type="button">Schließen</button></div>
+    <div id="sBody" class="lbody"></div>
+  </div>
+  <div id="toast" role="status"></div>
+</div>
+<div id="tools">
+  <button id="btnScan" type="button">Umsehen</button>
+  <button id="btnHint" type="button">Hinweis <small id="hintCost"></small></button>
+  <button id="btnFile" type="button">Akte <small id="fileNew" hidden>neu</small></button>
+</div>
+<div id="inv" role="toolbar" aria-label="Inventar"></div>
+
+<style>
+#cover{position:absolute;inset:0;z-index:60;overflow-y:auto;color:var(--ink);background:radial-gradient(120% 60% at 15% 0,#fff5,#0000 60%),radial-gradient(90% 60% at 100% 100%,#5a3a1033,#0000 60%),repeating-linear-gradient(90deg,#1b171206 0 1px,#0000 1px 3px),var(--paper);user-select:none}
+.cv{position:relative;min-height:100%;padding:14px 20px 16px;display:flex;flex-direction:column;gap:11px}
+.cv-top{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;border-bottom:1.5px solid var(--ink);padding-bottom:7px}
+.cv h1{margin:4px 0 0;font:400 clamp(58px,20cqw,112px)/.9 var(--display);text-transform:uppercase}
+.cv-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;min-height:46px}
+.cv-row>:first-child{flex:1;min-width:0}
+.stamp{flex:none;margin:-16px -4px 0 0;padding:7px 9px 5px;border:3px solid var(--stamp);color:var(--stamp);font-weight:700;font-size:12px;letter-spacing:.15em;text-transform:uppercase;text-align:center;line-height:1.15;transform:rotate(-7deg);mix-blend-mode:multiply}
+.stamp span{display:block;font:700 17px/1.25 var(--hebrew);letter-spacing:.03em}
+.cv-sub{margin:0;font-weight:700;font-size:16px;line-height:1.3!important;letter-spacing:.03em}
+.cv p{margin:0;font-size:14.5px;line-height:1.5;max-width:46ch}
+.modes{border:0;margin:2px 0 0;padding:0;display:grid;gap:6px}
+.modes legend{padding:0;margin-bottom:6px;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.modes label{display:flex;gap:9px;align-items:baseline;padding:8px 9px;border:1.5px solid var(--ink);font-size:13px;line-height:1.3;cursor:pointer}
+.modes input{appearance:none;-webkit-appearance:none;flex:none;width:14px;height:14px;margin:0;border:1.5px solid var(--ink);border-radius:0;transform:translateY(2px)}
+.modes input:checked{background:var(--stamp);box-shadow:inset 0 0 0 2px var(--paper)}
+.modes label:has(input:checked){background:#f1e6c6}
+.modes b{letter-spacing:.06em;text-transform:uppercase}
+.cv-act{position:sticky;bottom:0;margin:auto -20px -16px;padding:16px 20px 16px;display:grid;gap:8px;background:linear-gradient(#d9caa400,#d9caa4 16px)}
+.go{min-height:56px;padding:0 16px;border:0;background:var(--ink);color:var(--paper);font:400 23px/1 var(--display);letter-spacing:.08em;text-transform:uppercase}
+.go.alt{min-height:46px;background:#d9caa4;color:var(--ink);border:2px solid var(--ink);font-size:18px}
+@media (max-height:640px){.cv h1{font-size:clamp(48px,16cqw,96px)}.cv p{font-size:13.5px;line-height:1.42}.cv{gap:9px}}
+.cv-foot{font-size:11.5px!important;color:#4d4334}
+#bf{display:flex;flex-direction:column;gap:11px;min-height:260px;cursor:pointer}
+#bf p:first-child{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+#bf p:nth-child(6){font-weight:700;color:var(--stamp);font-size:17px}
+.stats{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--ink)}
+.stats div{padding:7px 10px 8px;border-bottom:1px solid #1b171240}
+.stats div:nth-child(odd){border-right:1px solid #1b171240}
+.stats small{display:block;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.stats b{font:400 26px/1.1 var(--display);letter-spacing:.03em}
+.rank{font:italic 500 26px/1.1 var(--didone)!important}
+</style>
+<section id="cover" aria-label="Einsatzakte">
+  <div class="cv">
+    <div class="cv-top">Akte 613 · Führungsstelle Europa</div>
+    <h1>Operation<br>Karmel</h1>
+    <div class="cv-row">
+      <p class="cv-sub">Ein Mossad-Escape-Room</p>
+      <div class="stamp" aria-hidden="true">Streng geheim<span lang="he" dir="rtl">&#x05E1;&#x05D5;&#x05D3;&#x05D9; &#x05D1;&#x05D9;&#x05D5;&#x05EA;&#x05E8;</span></div>
+    </div>
+    <p>Wien, 02:47 Uhr. Die Bürotür ist hinter dir ins Schloss gefallen, der stille Alarm läuft. Hol die gestohlene Liste aus dem Tresor und verschwinde, bevor das Sicherheitsteam eintrifft.</p>
+    <fieldset class="modes">
+      <legend>Stufe</legend>
+      <label><input type="radio" name="mode" id="modeRekrut" value="rekrut"><span><b>Rekrut</b> · 35 Min · Hinweise frei</span></label>
+      <label><input type="radio" name="mode" id="modeAgent" value="agent" checked><span><b>Agent</b> · 25 Min · Hinweis kostet 1 Min</span></label>
+      <label><input type="radio" name="mode" id="modeVeteran" value="veteran"><span><b>Veteran</b> · 15 Min · Hinweis kostet 2 Min</span></label>
+    </fieldset>
+    <p class="cv-foot">Frei erfundene Geschichte. Am besten mit Ton.</p>
+    <div class="cv-act">
+      <button class="go" type="button" data-go="brief">Einsatz beginnen</button>
+      <button class="go alt" type="button" data-go="resume" id="btnResume" hidden>Einsatz fortsetzen</button>
+    </div>
+  </div>
+</section>
+</div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ===== Hilfen ===== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const short = sec => '−' + fmt(sec * 1000).replace(/^0/, '');
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ===== Spieldaten ===== */
+const KEY = 'karmel.v1';
+const MODES = {
+  rekrut:  { name: 'Rekrut',  min: 35, hint: 0,   wach: 12, sabo: 70, rede: 18, fehler: 3 },
+  agent:   { name: 'Agent',   min: 25, hint: 60,  wach: 8,  sabo: 45, rede: 12, fehler: 2 },
+  veteran: { name: 'Veteran', min: 15, hint: 120, wach: 6,  sabo: 30, rede: 8,  fehler: 2 },
+};
+const SOL = { lade: '835', pass: 'JANUS', tuer: '4926', tresor: [17, 31, 58], draht: ['gelb', 'gruen', 'rot', 'blau', 'weiss'], lift: '619' };
+const HEB = ['\u05D0', '\u05D1', '\u05D2', '\u05D3', '\u05D4', '\u05D5', '\u05D6', '\u05D7', '\u05D8']; // Alef bis Tet = 1 bis 9
+const UVL = [HEB[5], HEB[1], HEB[8], HEB[3]]; // so steht es auf dem Bild, von links nach rechts; gelesen wird von rechts: 4 9 2 6
+const MORSE = { 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.', 0: '-----' };
+const sym = m => m.replace(/\./g, '●').replace(/-/g, '▬');
+const strip = code => code.split('').map(d => sym(MORSE[d])).join('   ');
+
+const IC = {
+  handbuch: '<path d="M6 5h16a3 3 0 0 1 3 3v19H9a3 3 0 0 1-3-3z"/><path d="M6 24a3 3 0 0 1 3-3h16"/><path d="M11 10h9M11 14h6"/>',
+  uv: '<path d="M4 13h12l4-3h4v12h-4l-4-3H4z"/><path d="M8 13v6"/><path d="M27 12l2-1M27 16h3M27 20l2 1"/>',
+  spray: '<path d="M11 14h10v13H11z"/><path d="M13 14v-4h6v4"/><path d="M13 10V7h8l3 2h-5"/><path d="M26 5l2-1M27 8h2M26 11l2 1"/>',
+  zange: '<path d="M9 28l6-12M23 28l-6-12"/><path d="M15 16c-3-3-3-8 0-11l2 5M17 16c3-3 3-8 0-11l-2 5"/>',
+  ausweis: '<rect x="4" y="8" width="24" height="17" rx="2"/><circle cx="11" cy="15" r="3"/><path d="M7 22c1-3 7-3 8 0M18 13h7M18 17h7M18 21h4"/>',
+  kapsel: '<rect x="5" y="11" width="22" height="10" rx="5"/><path d="M16 11v10M10 14v4"/>',
+};
+const ITEMS = {
+  handbuch: { name: 'Handbuch', full: 'Feldhandbuch' },
+  uv: { name: 'UV-Lampe', full: 'UV-Lampe', tool: 1, use: 'UV-Lampe bereit. Tippe an, was du ableuchten willst.' },
+  spray: { name: 'Sprüher', full: 'Sprühflasche', tool: 1, use: 'Sprühflasche bereit. Tippe an, wohin du sprühen willst.' },
+  zange: { name: 'Zange', full: 'Isolierzange', desc: 'Eine Isolierzange. Damit lassen sich Leitungen abklemmen, die unter Spannung stehen.' },
+  ausweis: { name: 'Ausweis', full: 'Dienstausweis' },
+  kapsel: { name: 'Kapsel', full: 'Messingkapsel', desc: 'Die Messingkapsel aus dem Tresor. Darin steckt der Mikrofilm mit der KARMEL-Liste.' },
+};
+
+const NOTES = {
+  memo: ['Memo aus dem Papierkorb', '<p>„Wer die Kombination meiner Schublade vergessen hat, sieht auf meine drei Uhren. Von links nach rechts, nur die Stunden.“</p>'],
+  konsole: ['Sicherheitskonsole', '<p>Tresorraum: Infrarot-Lichtschranken aktiv, unsichtbar, nur vor Ort schaltbar.</p><p>Alarmkasten scharf, mit Sabotagekontakt.</p>'],
+  mail1: ['Mail des Maklers zum Tresor', '<p>„Meine drei Lieblinge hängen im Vorraum. Ihre Inventarnummern, vom ältesten Bild zum jüngsten.“</p>'],
+  mail2: ['Mail des Kurators zu Los 14', '<p>Die Kapsel liegt im Tresor auf einem Sensorsockel. Der Sockel hängt am Alarmkasten im Vorraum.</p>'],
+  uv: ['RABEs Zeichen auf dem Gemälde', `<div class="heb-row">${UVL.map(c => `<b lang="he">${c}</b>`).join('')}</div>`],
+  finger: ['Türterminal unter UV-Licht', '<p>Abgegriffen sind die Tasten 2, 4, 6 und 9.</p>'],
+  bilder: ['Die drei Bilder im Tresorvorraum', '<p>Links: Stillleben mit Granatäpfeln, 1764, Inv.-Nr. 31</p><p>Mitte: Bildnis einer Unbekannten, 1821, Inv.-Nr. 58</p><p>Rechts: Hafen bei Nacht, 1688, Inv.-Nr. 17</p>'],
+  sticker: ['Aufkleber am Alarmkasten', '<p>Weiß immer zuletzt. Blau direkt nach Rot. Gelb irgendwann vor Rot. Grün nie zuerst und nie direkt vor Weiß.</p>'],
+  legende: ['Legende: Papiere des Technikers', '<p>M. Brandt, Servicetechniker Aufzugsanlagen, KRONOS Gebäudetechnik. Ausweis-Nr. 4471.</p><p>Auftrag: Notdienst, Störung an Aufzug 2, angefordert um 02:10 Uhr.</p>'],
+  morse: ['Lichtsignal vom Dach gegenüber', `<p class="pre">${strip(SOL.lift)}</p>`],
+};
+
+const HINTS = {
+  lade: ['Fang beim Papierkorb an. Danach sieh dir die Uhren an der Wand genau an.', 'Das Memo sagt es: Die Stunden der drei Uhren, von links nach rechts, öffnen die Schublade.', 'Die Uhren stehen auf 8, 3 und 5 Uhr. Die Schublade öffnet mit 8-3-5.'],
+  laptop: ['Der Passwort-Hinweis am Laptop ist verschlüsselt. Dein Feldhandbuch kennt eine Chiffre, die das Alphabet spiegelt.', 'Atbasch: Aus A wird Z, aus B wird Y. Übersetze QZMFH Buchstabe für Buchstabe.', 'Q wird J, Z wird A, M wird N, F wird U, H wird S. Das Passwort ist JANUS.'],
+  frei: ['Du bist im System. Öffne die Sicherheitskonsole und heb den Lockdown auf.'],
+  uv: ['RABE schreibt mit UV-Tinte, und in der Schublade lag eine UV-Lampe. Bei Licht siehst du damit allerdings nichts.', 'Mach die Schreibtischlampe aus, wähle unten die UV-Lampe und tippe auf das Gemälde.', 'Fahr mit dem UV-Kegel über die rechte untere Ecke des Gemäldes. Dort stehen vier hebräische Buchstaben.'],
+  tuer: ['Die vier Zeichen vom Gemälde sind Zahlen. Schlag im Feldhandbuch unter „Ziffern“ nach.', 'Hebräisch liest man von rechts nach links. Das erste Zeichen steht also ganz rechts.', 'Dalet ist 4, Tet ist 9, Bet ist 2, Waw ist 6. Der Türcode lautet 4926.'],
+  tasche: ['Am Boden steht eine Werkzeugtasche. Sieh hinein.'],
+  nebel: ['Infrarot-Strahlen werden in feinem Nebel sichtbar. Hast du etwas zum Sprühen?', 'Im Büro steht eine Sprühflasche bei der Orchidee. Wähle sie unten aus und tippe auf den Boden vor dem Tresor.'],
+  durch: ['Beobachte den Takt. Geh nur vor, wenn der nächste Strahl gerade aus ist.'],
+  tresor: ['Der Makler hat es in einer Mail verraten: die Inventarnummern seiner drei Bilder, vom ältesten zum jüngsten.', 'Ordne die Bilder nach dem Jahr: 1688, 1764, 1821. Dann lies die Inventarnummern ab.', 'Die Kombination ist 17, 31, 58.'],
+  alarm: ['Lies den Aufkleber am Alarmkasten. Fang mit der klarsten Regel an: Weiß kommt zuletzt.', 'Rot und Blau gehören direkt hintereinander, Gelb liegt irgendwo davor. Grün darf nicht vorn stehen und nicht direkt vor Weiß.', 'Die Reihenfolge ist Gelb, Grün, Rot, Blau, Weiß.'],
+  kapsel: ['Der Alarmkasten ist tot. Hol die Kapsel aus dem Tresor.'],
+  raus: ['Du hast die Liste. Nimm den Ausgang rechts zum Aufzug.'],
+  runter: ['Der Aufzug steht offen. Tippe ihn an, präg dir die Papiere des Technikers ein und fahr nach unten.'],
+  morse: ['Geh ans Fenster. Das Blinken sind Morsezeichen, die Tabelle steht im Feldhandbuch.', 'Es sind drei Ziffern, jede hat fünf Zeichen. Lies die Mitschrift unter dem Fenster.', 'Lang und vier kurz ist 6, kurz und vier lang ist 1, vier lang und kurz ist 9. Der Aufzugcode lautet 619.'],
+};
+
+const BRIEF = [
+  'Wien, Innere Stadt. 02:47 Uhr.',
+  'Du bist Katsa, Führungsoffizier des Mossad. Deckname: FALKE.',
+  'Vor drei Tagen hat das Argos-Konsortium die KARMEL-Liste erbeutet, die Klarnamen von vierzig Quellen. Morgen Mittag wird sie versteigert.',
+  'Eure Quelle im Haus, Deckname RABE, ist seit gestern verstummt. Aber RABE hat Spuren hinterlassen, lesbar für jemanden, der weiß, wie wir schreiben.',
+  'Du bist über das Dach in die Galerie des Maklers eingestiegen. Als die Bürotür hinter dir ins Schloss fällt, hörst du es klicken.',
+  'Stiller Alarm.',
+];
+
+const QA = [
+  ['Halt! Stehen bleiben. Wer sind Sie?', ['Brandt. Haustechnik.', 'Brand. Hausverwaltung.', 'Berndt. Haustechnik.', 'Brandl. Sicherheitsdienst.']],
+  ['Haustechnik? Von welcher Firma?', ['KRONOS Gebäudetechnik.', 'KRONE Aufzugbau.', 'ARGOS Hausdienste.', 'KRONOS Sicherheitstechnik.']],
+  ['Und was hatten Sie um drei Uhr früh im Haus zu suchen?', ['Notdienst. Aufzug 2 war gestört.', 'Notdienst. Aufzug 1 war gestört.', 'Wartung der Lüftung im Tresorraum.', 'Die Brandmeldeanlage im dritten Stock.']],
+  ['Ihre Ausweisnummer?', ['4471.', '4417.', '7441.', '4771.']],
+];
+
+/* ===== Ton (alles erzeugt, keine Dateien) ===== */
+const Snd = (() => {
+  let ctx = null, out = null, on = true, drone = null;
+  const ac = () => {
+    if (!on) return null;
+    try {
+      if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); out = ctx.createGain(); out.gain.value = .6; out.connect(ctx.destination); }
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    } catch (e) { return null; }
+  };
+  const tone = (f, d, o = {}) => {
+    const c = ac(); if (!c) return;
+    try {
+      const t = c.currentTime + (o.at || 0), os = c.createOscillator(), g = c.createGain(), v = o.vol == null ? .15 : o.vol;
+      os.type = o.type || 'sine'; os.frequency.setValueAtTime(f, t);
+      if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t + d);
+      if (o.flat) { g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + Math.max(.01, d - .015)); g.gain.linearRampToValueAtTime(.0001, t + d); }
+      else { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d); }
+      os.connect(g); g.connect(out); os.start(t); os.stop(t + d + .03);
+    } catch (e) {}
+  };
+  const noise = (d, o = {}) => {
+    const c = ac(); if (!c) return;
+    try {
+      const t = c.currentTime + (o.at || 0), n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), ch = b.getChannelData(0);
+      for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
+      const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(), v = o.vol == null ? .15 : o.vol;
+      s.buffer = b; fl.type = o.hp ? 'highpass' : 'lowpass'; fl.frequency.value = o.hp || o.lp || 3000;
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      s.connect(fl); fl.connect(g); g.connect(out); s.start(t);
+    } catch (e) {}
+  };
+  const droneStart = () => {
+    const c = ac(); if (!c || drone) return;
+    try {
+      const g = c.createGain(), f = c.createBiquadFilter(), g3 = c.createGain(), os = [55, 55.7, 164.8].map((fq, i) => { const o = c.createOscillator(); o.type = i < 2 ? 'sawtooth' : 'triangle'; o.frequency.value = fq; return o; });
+      g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(.05, c.currentTime + 3);
+      f.type = 'lowpass'; f.frequency.value = 430; g3.gain.value = .3;
+      os[0].connect(f); os[1].connect(f); os[2].connect(g3); g3.connect(f); f.connect(g); g.connect(out);
+      os.forEach(o => o.start()); drone = { g, os };
+    } catch (e) {}
+  };
+  const droneStop = () => {
+    if (!drone) return; const d = drone; drone = null;
+    try { d.g.gain.cancelScheduledValues(ctx.currentTime); d.g.gain.setValueAtTime(d.g.gain.value, ctx.currentTime); d.g.gain.linearRampToValueAtTime(0, ctx.currentTime + .5); setTimeout(() => d.os.forEach(o => { try { o.stop(); } catch (e) {} }), 700); } catch (e) {}
+  };
+  return {
+    isOn: () => on,
+    toggle(playing) { on = !on; if (!on) droneStop(); else if (playing) droneStart(); return on; },
+    droneStart, droneStop,
+    click: () => tone(1500, .03, { type: 'square', vol: .035 }),
+    key: () => tone(720, .055, { type: 'square', vol: .05 }),
+    ok: () => { tone(660, .1, { vol: .14 }); tone(990, .16, { vol: .14, at: .09 }); },
+    bad: () => tone(150, .26, { type: 'sawtooth', vol: .11, to: 95 }),
+    pick: () => { tone(520, .06, { vol: .12 }); tone(780, .1, { vol: .12, at: .06 }); },
+    radio: () => { noise(.08, { vol: .05, hp: 1800 }); tone(1250, .04, { vol: .035, at: .08 }); },
+    sw: () => { tone(1900, .02, { type: 'square', vol: .06 }); noise(.03, { vol: .1, hp: 2200 }); },
+    drawer: () => { noise(.3, { vol: .16, lp: 800 }); tone(2300, .22, { vol: .05, to: 1500, at: .05 }); },
+    clunk: () => { tone(85, .4, { vol: .5, to: 38 }); noise(.16, { vol: .22, lp: 420 }); tone(60, .5, { vol: .4, to: 32, at: .28 }); },
+    snip: () => { noise(.045, { vol: .28, hp: 2600 }); tone(300, .05, { type: 'square', vol: .06 }); },
+    alarm: () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 620 : 880, .16, { type: 'square', vol: .11, at: i * .17 }); },
+    steps: () => { for (let i = 0; i < 6; i++) { tone(72, .13, { vol: .5, to: 44, at: i * .45 }); noise(.05, { vol: .09, lp: 320, at: i * .45 }); } },
+    spray: () => noise(.42, { vol: .09, hp: 3200 }),
+    ding: () => { tone(1318, .6, { vol: .13 }); tone(1046, .9, { vol: .13, at: .28 }); },
+    heart: () => { tone(58, .13, { vol: .5 }); tone(52, .13, { vol: .42, at: .19 }); },
+    tick: () => tone(1050, .02, { type: 'square', vol: .03 }),
+    beep: d => tone(640, d, { flat: 1, vol: .09 }),
+    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .5, { type: 'triangle', vol: .15, at: i * .17 })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, .45, { type: 'sawtooth', vol: .09, at: i * .22 })),
+  };
+})();
+
+/* ===== Szenenbilder ===== */
+const clock = (cx, cy, r, hour, big) => {
+  let t = '';
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r1 = r * (i % 3 ? .82 : .72), r2 = r * .92; t += `<line x1="${(cx + Math.sin(a) * r1).toFixed(1)}" y1="${(cy - Math.cos(a) * r1).toFixed(1)}" x2="${(cx + Math.sin(a) * r2).toFixed(1)}" y2="${(cy - Math.cos(a) * r2).toFixed(1)}" stroke="#3a2c1a" stroke-width="${big ? (i % 3 ? 1.2 : 2.6) : .8}"/>`; }
+  if (big) t += [[12, 0, -1], [3, 1, 0], [6, 0, 1], [9, -1, 0]].map(([n, dx, dy]) => `<text x="${cx + dx * r * .54}" y="${cy + dy * r * .54 + 3.5}" text-anchor="middle" font-size="10" font-family="Georgia,serif" fill="#3a2c1a">${n}</text>`).join('');
+  const ha = hour * Math.PI / 6;
+  return `<circle cx="${cx}" cy="${cy}" r="${r * 1.2}" fill="#7a5c26"/><circle cx="${cx}" cy="${cy}" r="${r * 1.12}" fill="#d2a24c"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#efe6cf"/>${t}<line x1="${cx}" y1="${cy}" x2="${(cx + Math.sin(ha) * r * .5).toFixed(1)}" y2="${(cy - Math.cos(ha) * r * .5).toFixed(1)}" stroke="#1b1712" stroke-width="${big ? 4.5 : 2}" stroke-linecap="round"/><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${(cy - r * .8).toFixed(1)}" stroke="#1b1712" stroke-width="${big ? 2.4 : 1.1}" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="${big ? 3.2 : 1.5}" fill="#7a5c26"/>`;
+};
+const SEA = '<rect width="114" height="66" fill="#243843"/><rect width="114" height="32" fill="#35525e"/><path d="M0 10c12-7 24 3 38-1s22-8 36-3 26 1 40-4v18H0z" fill="#48707c" opacity=".55"/><circle cx="90" cy="13" r="5" fill="#e8e0c8" opacity=".9"/><path d="M0 33c10-5 18 4 30 0s20-6 32-1 22 5 34-1 12 0 18 2v33H0z" fill="#1c4250"/><path d="M0 43c12-4 20 5 34 1s22-5 36 0 22 4 44-2v24H0z" fill="#16343f"/><path d="M0 53c16-5 26 4 42 0s28-4 40 1 20 2 32-2v14H0z" fill="#0f2730"/><path d="M50 37h16l-3 5H53z" fill="#0b161b"/><path d="M59 37V20l9 14z" fill="#d9cfb4"/><path d="M57.5 37V24l-7 11z" fill="#bfb598"/><path d="M8 47h9M30 58h12M74 49h10M92 60h9" stroke="#cfe3e6" stroke-width="1" opacity=".5"/>';
+const ART = {
+  granat: '<rect width="44" height="56" fill="#2a1a12"/><rect y="38" width="44" height="18" fill="#4a3220"/><path d="M8 38c2 8 26 8 28 0z" fill="#b08a45"/><circle cx="16" cy="32" r="7" fill="#9c2a2a"/><circle cx="27" cy="33" r="6" fill="#b3352f"/><circle cx="22" cy="26" r="6" fill="#8a2224"/><path d="M14 25l2-3 2 3M25 27l2-3 2 3M20 20l2-3 2 3" stroke="#d9a35a" fill="none"/>',
+  bildnis: '<rect width="44" height="56" fill="#1d2a22"/><path d="M8 56c0-14 6-18 14-18s14 4 14 18z" fill="#101a15"/><path d="M15 40c2 4 12 4 14 0l-3-3h-8z" fill="#e6dcc8"/><ellipse cx="22" cy="24" rx="8" ry="10" fill="#d8b89a"/><path d="M13 24c-1-12 19-12 18 0 0-6-4-8-9-8s-9 2-9 8z" fill="#2a1a12"/><path d="M13 23c-2 6-1 12 2 15M31 23c2 6 1 12-2 15" stroke="#2a1a12" stroke-width="3" fill="none"/>',
+  hafen: '<rect width="44" height="56" fill="#10202e"/><circle cx="33" cy="11" r="4" fill="#e9e3c9"/><rect y="36" width="44" height="20" fill="#0a1620"/><path d="M6 36V16M6 18l8 16H6M20 36V12M20 14l9 20h-9M34 36V22M34 24l5 12h-5" stroke="#c9bfa0" stroke-width="1" fill="#1c3345"/><path d="M2 36h14l-2 4H4zM16 36h17l-3 5H19zM31 36h10l-2 3h-6z" fill="#05090d"/><path d="M30 42h7M28 46h10M31 50h6" stroke="#e9e3c9" stroke-width="1" opacity=".6"/>',
+};
+const hit = (id, x, y, w, h, label) => `<rect class="hit" data-hot="${id}" x="${x}" y="${y}" width="${w}" height="${h}" tabindex="0" role="button" aria-label="${label}"/>`;
+const padKeys = (x, y) => [0, 1, 2].map(r => [0, 1, 2].map(c => `<rect x="${x + c * 4.4}" y="${y + r * 5}" width="3.2" height="3.4" fill="#5d6b73"/>`).join('')).join('');
+
+function officeSVG() {
+  let books = '', seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const bc = ['#6b2d2a', '#27495a', '#8a6a2f', '#3d5a3a', '#4a3460', '#7a4a22', '#1f3038', '#9a8a6a', '#5a1f24'];
+  for (let r = 0; r < 5; r++) { let x = 15; const base = 110 + r * 42; while (x < 78) { const w = 4 + Math.floor(rnd() * 5), h = 22 + Math.floor(rnd() * 14); books += `<rect x="${x.toFixed(1)}" y="${base - h}" width="${w}" height="${h}" fill="${bc[Math.floor(rnd() * bc.length)]}"/>`; x += w + .7; } }
+  let panels = ''; for (let x = 8; x < 400; x += 56) panels += `<rect x="${x}" y="237" width="44" height="34" fill="none" stroke="#0d1c22" stroke-width="1.5"/>`;
+  let planks = ''; [294, 312, 336, 368].forEach(y => planks += `<line x1="0" y1="${y}" x2="400" y2="${y}" stroke="#0a0705"/>`);
+  return `<svg class="sc" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Das Büro des Maklers">
+<defs>
+<linearGradient id="oW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e3d49"/><stop offset="1" stop-color="#152b34"/></linearGradient>
+<linearGradient id="oF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#33261b"/><stop offset="1" stop-color="#150f0a"/></linearGradient>
+<radialGradient id="oG"><stop offset="0" stop-color="#ffd58a" stop-opacity=".8"/><stop offset=".4" stop-color="#f0a53a" stop-opacity=".25"/><stop offset="1" stop-color="#f0a53a" stop-opacity="0"/></radialGradient>
+<linearGradient id="oB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6c377"/><stop offset=".5" stop-color="#a97f35"/><stop offset="1" stop-color="#d2a24c"/></linearGradient>
+<linearGradient id="oD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7eef5"/><stop offset="1" stop-color="#6f97a5"/></linearGradient>
+<pattern id="oS" width="14" height="8" patternUnits="userSpaceOnUse"><rect width="7" height="8" fill="#fff" opacity=".028"/></pattern>
+</defs>
+<rect width="400" height="282" fill="url(#oW)"/><rect width="400" height="228" fill="url(#oS)"/>
+<rect y="16" width="400" height="2.5" fill="#0e1f26"/>
+<rect y="228" width="400" height="54" fill="#17303a"/><rect y="226" width="400" height="3" fill="#0d1c22"/>${panels}
+<rect y="280" width="400" height="120" fill="url(#oF)"/>${planks}<rect y="278" width="400" height="4" fill="#0a1216"/>
+<ellipse cx="200" cy="342" rx="176" ry="42" fill="#4a161b"/><ellipse cx="200" cy="342" rx="150" ry="33" fill="none" stroke="#7a2a2e" stroke-width="3"/><ellipse cx="200" cy="342" rx="118" ry="24" fill="none" stroke="#2c0c10" stroke-width="2"/>
+<rect x="10" y="70" width="76" height="210" fill="#2b1b11"/><rect x="13" y="73" width="70" height="205" fill="#170e08"/>${books}${[110, 152, 194, 236].map(y => `<rect x="10" y="${y}" width="76" height="3" fill="#3a2516"/>`).join('')}
+${clock(132, 44, 15, 8)}${clock(184, 44, 15, 3)}${clock(236, 44, 15, 5)}
+<rect x="116" y="74" width="132" height="82" fill="url(#oB)"/><rect x="121" y="79" width="122" height="72" fill="#3a2a12"/><svg x="124" y="82" width="116" height="66" viewBox="0 0 114 66" preserveAspectRatio="none">${SEA}</svg>
+<rect x="318" y="54" width="78" height="226" fill="#0c181d"/>
+<g class="door-leaf"><rect x="324" y="60" width="66" height="220" fill="#3d1e1b"/><rect x="331" y="70" width="52" height="82" fill="none" stroke="#2a1311" stroke-width="2"/><rect x="331" y="166" width="52" height="100" fill="none" stroke="#2a1311" stroke-width="2"/><rect x="328" y="176" width="15" height="4" rx="2" fill="#d2a24c"/><circle cx="330" cy="178" r="3.4" fill="#d2a24c"/></g>
+<g class="door-in"><rect x="324" y="60" width="66" height="220" fill="url(#oD)"/><path d="M324 280l-34 70h120l-20-70z" fill="#b9d6de" opacity=".13"/></g>
+<rect x="296" y="150" width="18" height="30" rx="2" fill="#1c252a" stroke="#4b5a62"/><rect x="299" y="153" width="12" height="6" fill="#06140d"/>${padKeys(299.2, 162.5)}
+<rect x="168" y="216" width="120" height="36" fill="#2e1c10"/><rect x="104" y="216" width="64" height="64" fill="#4a2e1b"/><rect x="286" y="216" width="10" height="64" fill="#4a2e1b"/>
+<rect x="98" y="208" width="208" height="9" fill="#6a4427"/><rect x="98" y="208" width="208" height="2" fill="#8a5d38"/>
+<g class="lade-zu"><rect x="108" y="221" width="56" height="26" fill="#583722" stroke="#2a180c"/><rect x="127" y="229" width="18" height="10" rx="1.5" fill="#d2a24c"/><circle cx="131.5" cy="234" r="1.4" fill="#3a2c1a"/><circle cx="136" cy="234" r="1.4" fill="#3a2c1a"/><circle cx="140.5" cy="234" r="1.4" fill="#3a2c1a"/></g>
+<g class="lade-auf"><rect x="108" y="221" width="56" height="26" fill="#120a05"/><rect x="103" y="239" width="66" height="19" fill="#583722" stroke="#2a180c"/><rect x="127" y="245" width="18" height="6" rx="1.5" fill="#d2a24c"/></g>
+<rect x="108" y="252" width="56" height="24" fill="#583722" stroke="#2a180c"/><rect x="130" y="262" width="12" height="3" rx="1.5" fill="#d2a24c"/>
+<path d="M244 250h34l-4 30h-26z" fill="#27323a"/><path d="M243 250h36" stroke="#55666f" stroke-width="2"/><path d="M252 252l2 27M261 252v27M270 252l-2 27" stroke="#1a2228"/>
+<circle cx="255" cy="247" r="5" fill="#e6dcc0"/><circle cx="266" cy="245" r="6" fill="#d9cfb2"/><path d="M263 242l5 3-4 4" stroke="#9a8f74" fill="none"/>
+<path d="M172 208h74l-3 4h-68z" fill="#2c343a"/><rect x="180" y="172" width="58" height="36" rx="2" fill="#1a2025" stroke="#3b464d"/>
+<ellipse cx="270" cy="207.5" rx="13" ry="2.6" fill="#b78a3c"/><rect x="268.6" y="178" width="2.8" height="29" fill="#d2a24c"/><rect x="250" y="168" width="40" height="11" rx="5.5" fill="#1d7a55"/><rect x="250" y="168" width="40" height="3.5" rx="1.7" fill="#2a9a6d"/><rect x="247" y="171" width="4" height="5" fill="#d2a24c"/><rect x="289" y="171" width="4" height="5" fill="#d2a24c"/>
+<path d="M113 193h18l-2.5 15h-13z" fill="#8a5038"/><path d="M122 193c0-16-6-24-2-40" stroke="#4d7a3a" stroke-width="1.6" fill="none"/><path d="M122 193c-8-2-12-7-13-12 7 1 11 5 13 12zM122 193c8-3 11-8 11-13-6 2-10 6-11 13z" fill="#3d6a2f"/>
+<g fill="#f1e6ee"><circle cx="119" cy="154" r="4.2"/><circle cx="125" cy="161" r="3.8"/><circle cx="116" cy="165" r="3.4"/><circle cx="122" cy="171" r="3"/></g><g fill="#c0518a"><circle cx="119" cy="154" r="1.3"/><circle cx="125" cy="161" r="1.2"/><circle cx="116" cy="165" r="1.1"/><circle cx="122" cy="171" r="1"/></g>
+<g class="sprueher"><rect x="139" y="190" width="11" height="18" rx="2" fill="#5fb3c4" opacity=".9"/><rect x="141.5" y="185" width="6" height="5" fill="#dfe8ea"/><path d="M140 181h9l4 2.5h-6v2h-7z" fill="#22313a"/></g>
+<g class="lampglow"><circle cx="270" cy="196" r="150" fill="url(#oG)"/><path d="M252 179h36l24 29h-84z" fill="#ffd58a" opacity=".18"/></g>
+<rect class="dark" width="400" height="400" fill="#02060c"/>
+<path class="mond" d="M24 282h124l-54 118H-36z" fill="#a9d0ee"/>
+<rect class="scr" x="183" y="175" width="52" height="30"/><g class="scr-on" fill="#bfeefa"><rect x="187" y="180" width="22" height="2.4"/><rect x="187" y="186" width="34" height="2"/><rect x="187" y="191" width="28" height="2"/><rect x="187" y="196" width="16" height="2"/></g>
+<circle class="led" cx="305" cy="156" r="1.9"/>
+<rect class="uvtint" width="400" height="400" fill="#7a4dff"/>
+${hit('regal', 6, 66, 84, 216, 'Bücherregal')}${hit('uhren', 108, 20, 152, 48, 'Drei Wanduhren')}${hit('bild', 112, 70, 140, 90, 'Gemälde')}${hit('orchidee', 104, 162, 54, 46, 'Orchidee mit Sprühflasche')}${hit('laptop', 170, 164, 62, 46, 'Laptop')}${hit('lampe', 238, 158, 60, 52, 'Schreibtischlampe')}${hit('lade', 102, 217, 68, 36, 'Schublade')}${hit('korb', 234, 236, 54, 48, 'Papierkorb')}${hit('tuer', 290, 54, 106, 228, 'Tür mit Terminal')}
+</svg>`;
+}
+
+function vaultSVG() {
+  let bolts = '', spokes = '', grid = '';
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; bolts += `<circle cx="${(290 + Math.sin(a) * 73).toFixed(1)}" cy="${(150 - Math.cos(a) * 73).toFixed(1)}" r="4" fill="#2c373d"/>`; }
+  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; spokes += `<line x1="290" y1="150" x2="${(290 + Math.sin(a) * 34).toFixed(1)}" y2="${(150 - Math.cos(a) * 34).toFixed(1)}" stroke="#c9d3d8" stroke-width="5" stroke-linecap="round"/>`; }
+  for (let i = -4; i <= 14; i++) grid += `<line x1="${i * 40}" y1="272" x2="${200 + (i * 40 - 200) * 2.6}" y2="400" stroke="#0b1013"/>`;
+  [296, 322, 356].forEach(y => grid += `<line x1="0" y1="${y}" x2="400" y2="${y}" stroke="#0b1013"/>`);
+  const pics = [['granat', 20], ['bildnis', 74], ['hafen', 128]].map(([k, x]) => `<path d="M${x + 23} 24l-20 36h40z" fill="#fff6d8" opacity=".1"/><rect x="${x}" y="58" width="46" height="58" fill="url(#vB)"/><svg x="${x + 4}" y="62" width="38" height="50" viewBox="0 0 44 56" preserveAspectRatio="none">${ART[k]}</svg><rect x="${x + 12}" y="121" width="22" height="6" fill="#b78a3c"/>`).join('');
+  return `<svg class="sc" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Der Tresorraum">
+<defs>
+<linearGradient id="vW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34424a"/><stop offset="1" stop-color="#1c262b"/></linearGradient>
+<linearGradient id="vF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2328"/><stop offset="1" stop-color="#090d10"/></linearGradient>
+<radialGradient id="vD" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#9aa8ae"/><stop offset=".6" stop-color="#58666e"/><stop offset="1" stop-color="#333f46"/></radialGradient>
+<linearGradient id="vL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9f3fa" stop-opacity=".3"/><stop offset="1" stop-color="#d9f3fa" stop-opacity="0"/></linearGradient>
+<linearGradient id="vB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6c377"/><stop offset=".5" stop-color="#a97f35"/><stop offset="1" stop-color="#d2a24c"/></linearGradient>
+</defs>
+<rect width="400" height="272" fill="url(#vW)"/><path d="M100 0v272M196 0v64M0 140h190" stroke="#141c20" stroke-opacity=".6"/>
+<rect x="120" width="160" height="5" fill="#e6fbff"/><path d="M120 5h160l70 205H50z" fill="url(#vL)"/>
+<rect y="270" width="400" height="130" fill="url(#vF)"/>${grid}<rect y="268" width="400" height="4" fill="#0b1013"/>
+${pics}
+<path d="M72 192h126" stroke="#59666d" stroke-width="3.5"/>
+<rect x="26" y="160" width="46" height="62" rx="3" fill="#5c686f" stroke="#222b30" stroke-width="2"/><rect x="31" y="166" width="36" height="11" fill="#e8dc6a"/><text x="49" y="174.5" font-size="7" text-anchor="middle" font-family="monospace" font-weight="700" fill="#1b1712">ALARM</text><rect x="33" y="183" width="32" height="15" fill="#39444a"/><circle class="aled" cx="49" cy="210" r="4"/>
+<circle cx="290" cy="150" r="94" fill="#1d262b"/>
+<g class="v-zu"><circle cx="290" cy="150" r="86" fill="url(#vD)"/>${bolts}<circle cx="290" cy="150" r="58" fill="none" stroke="#2c373d" stroke-width="3"/><circle cx="290" cy="150" r="34" fill="none" stroke="#c9d3d8" stroke-width="6"/>${spokes}<circle cx="290" cy="150" r="10" fill="#2c373d"/><rect x="262" y="199" width="56" height="16" rx="2" fill="#080c0e"/><text x="290" y="211" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700" fill="#f2b441">00 00 00</text></g>
+<g class="v-auf"><circle cx="290" cy="150" r="86" fill="#04070a"/><path d="M214 118h152M210 180h160" stroke="#1d2a31" stroke-width="3"/><g fill="#d2a24c"><rect x="224" y="168" width="20" height="9"/><rect x="247" y="168" width="20" height="9"/><rect x="235" y="158" width="20" height="9"/></g><rect x="318" y="158" width="26" height="20" fill="#3a2a1a"/><rect x="324" y="150" width="26" height="20" fill="#4a3622"/><rect x="281" y="152" width="18" height="27" fill="#2c373d"/><g class="cap"><circle cx="290" cy="143" r="17" fill="#ffd58a" opacity=".22"/><rect x="282" y="140" width="16" height="7" rx="3.5" fill="#f0d08a"/></g><path d="M278 152v-9a12 12 0 0 1 24 0v9" fill="#bfe6f2" fill-opacity=".1" stroke="#bfe6f2" stroke-opacity=".5"/><ellipse cx="384" cy="150" rx="15" ry="86" fill="#58666e"/><ellipse cx="387" cy="150" rx="8" ry="78" fill="#3a464d"/></g>
+${[294, 318, 346].map(y => `<rect x="0" y="${y - 6}" width="7" height="12" fill="#2c373d"/><rect x="393" y="${y - 6}" width="7" height="12" fill="#2c373d"/>`).join('')}
+<g class="lz"><line class="l3" x1="7" y1="294" x2="393" y2="294"/><line class="l2" x1="7" y1="318" x2="393" y2="318"/><line class="l1" x1="7" y1="346" x2="393" y2="346"/></g>
+<g class="nebel" fill="#dfeef2">${[[90, 310, 38], [180, 330, 46], [270, 306, 40], [340, 336, 34], [40, 340, 30]].map(c => `<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}"/>`).join('')}</g>
+<path d="M152 354h64l5 28h-74z" fill="#33402f"/><path d="M168 354c0-13 32-13 32 0" stroke="#1c241a" stroke-width="4" fill="none"/><rect x="166" y="362" width="36" height="10" fill="#d9caa4"/><text x="184" y="370" font-size="7" text-anchor="middle" font-family="monospace" font-weight="700" fill="#1b1712">KRONOS</text>
+${hit('bilder', 14, 50, 166, 82, 'Drei Bilder')}${hit('alarm', 16, 152, 66, 78, 'Alarmkasten')}${hit('tresor', 196, 56, 190, 190, 'Tresor')}${hit('boden', 0, 276, 400, 52, 'Boden vor dem Tresor')}${hit('tasche', 140, 338, 90, 50, 'Werkzeugtasche')}
+</svg>`;
+}
+
+function lobbySVG() {
+  const W = y => 30 + (y - 282) * .5, ys = [282, 300, 326, 362, 400]; let tiles = '';
+  for (let r = 0; r < 4; r++) for (let i = -8; i < 8; i++) { if ((i + r) & 1) continue; const a = ys[r], b = ys[r + 1]; tiles += `<path d="M${200 + i * W(a)} ${a}L${200 + (i + 1) * W(a)} ${a}L${200 + (i + 1) * W(b)} ${b}L${200 + i * W(b)} ${b}z"/>`; }
+  const chev = x => `<path d="M${x} 100l18 18 18-18M${x} 130l18 18 18-18M${x} 160l18 18 18-18M${x} 190l18 18 18-18" stroke="#4d3f22" stroke-width="2" fill="none"/>`;
+  return `<svg class="sc" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Der Flur vor dem Aufzug">
+<defs>
+<linearGradient id="lW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3236"/><stop offset="1" stop-color="#1a1e21"/></linearGradient>
+<linearGradient id="lS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1730"/><stop offset="1" stop-color="#2a4468"/></linearGradient>
+<linearGradient id="lB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a2f"/><stop offset=".5" stop-color="#e6c377"/><stop offset="1" stop-color="#8a6a2f"/></linearGradient>
+<linearGradient id="lD" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6d5a35"/><stop offset=".5" stop-color="#a08854"/><stop offset="1" stop-color="#6d5a35"/></linearGradient>
+<clipPath id="lC"><rect x="222" y="72" width="104" height="210"/></clipPath>
+</defs>
+<rect width="400" height="282" fill="url(#lW)"/><path d="M0 30h400M0 238h400" stroke="#111518" stroke-width="2"/>
+<rect y="280" width="400" height="120" fill="#0b0d0f"/><g fill="#cfc7b0" opacity=".2">${tiles}</g><rect y="278" width="400" height="4" fill="#07090a"/>
+<rect x="10" y="42" width="126" height="188" fill="#0b1114"/><rect x="17" y="49" width="112" height="174" fill="url(#lS)"/>
+<g fill="#fff" opacity=".75"><circle cx="30" cy="62" r=".9"/><circle cx="52" cy="80" r=".7"/><circle cx="80" cy="58" r=".9"/><circle cx="118" cy="104" r=".7"/><circle cx="40" cy="106" r=".6"/><circle cx="92" cy="96" r=".6"/></g>
+<circle cx="106" cy="74" r="9" fill="#efe9d6"/>
+<path d="M17 223v-58h10v-8h9v8h10v-34l5-26 5 26v34h9v-14h14v14h7v-22h16v22h10v-12h17v70z" fill="#060b10"/>
+<path d="M17 223v-34h74v34z" fill="#0d151b"/><path d="M17 189h74" stroke="#22323c" stroke-width="2"/>
+<rect x="42" y="180" width="4" height="9" fill="#060b10"/><circle cx="44" cy="178" r="2.3" fill="#060b10"/><rect x="68" y="180" width="4" height="9" fill="#060b10"/><circle cx="70" cy="178" r="2.3" fill="#060b10"/>
+<circle class="sig" cx="57" cy="184" r="2.8"/>
+<path d="M73 49v174M17 136h112" stroke="#0b1114" stroke-width="4"/><rect x="6" y="228" width="134" height="6" fill="#3a4045"/>
+<rect x="150" y="96" width="52" height="186" fill="#0b1114"/><rect x="154" y="100" width="44" height="182" fill="#17382e"/><rect x="166" y="112" width="20" height="42" fill="#0c1a22" stroke="#0b1114" stroke-width="2"/><path d="M166 122h20M166 133h20M166 144h20M173 112v42M180 112v42" stroke="#1c3040" stroke-width=".7"/><rect x="158" y="190" width="13" height="4" rx="2" fill="#aab4b8"/>
+<rect x="158" y="76" width="36" height="14" rx="2" fill="#1f9d55"/><path d="M163 86h5v-3h5v-3h5" stroke="#fff" fill="none" stroke-width="1.6"/><path d="M181 83h8m-3-3 3 3-3 3" stroke="#fff" fill="none" stroke-width="1.5"/>
+<rect x="212" y="60" width="124" height="222" fill="url(#lB)"/><rect x="222" y="72" width="104" height="210" fill="#f0d9a6"/><rect x="222" y="72" width="104" height="62" fill="#d9bc7c"/><rect x="230" y="152" width="88" height="5" fill="#8a6a2f"/><rect x="222" y="262" width="104" height="20" fill="#7a5a2a"/>
+<g clip-path="url(#lC)"><g class="tl"><rect x="222" y="72" width="52" height="210" fill="url(#lD)"/>${chev(230)}</g><g class="tr"><rect x="274" y="72" width="52" height="210" fill="url(#lD)"/>${chev(282)}<path d="M274 72v210" stroke="#3a2f18" stroke-width="2"/></g></g>
+<rect x="252" y="40" width="44" height="15" rx="2" fill="#080b0d" stroke="#d2a24c"/><text x="274" y="52" font-size="11" text-anchor="middle" font-family="monospace" font-weight="700" fill="#f2b441">3</text>
+<rect x="346" y="150" width="20" height="34" rx="2" fill="#1c252a" stroke="#4b5a62"/><rect x="349" y="153" width="14" height="6" fill="#06140d"/>${padKeys(350, 161.5)}<circle class="lled" cx="356" cy="179.5" r="1.7"/>
+<rect x="370" y="92" width="24" height="32" fill="#e6dcc0" stroke="#3a4045"/><path d="M374 98h16M374 104h10M374 110h16M374 116h8" stroke="#6b6250" stroke-width="1.5"/>
+<rect x="374" y="238" width="13" height="36" rx="4" fill="#b3261e"/><rect x="377" y="231" width="7" height="8" fill="#22292d"/>
+${hit('fenster', 6, 38, 134, 198, 'Fenster')}${hit('treppe', 146, 72, 60, 212, 'Tür zum Treppenhaus')}${hit('aufzug', 210, 36, 158, 248, 'Aufzug mit Tastenfeld')}${hit('plan', 368, 86, 30, 44, 'Lageplan')}
+</svg>`;
+}
+
+function garageSVG() {
+  return `<svg class="sc" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Die Tiefgarage mit Schranke und Wachmann">
+<defs>
+<linearGradient id="gR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0a53a" stop-opacity=".6"/><stop offset="1" stop-color="#f0a53a" stop-opacity="0"/></linearGradient>
+<linearGradient id="gK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4" stop-opacity=".5"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient>
+<linearGradient id="gF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12181b"/><stop offset="1" stop-color="#07090a"/></linearGradient>
+<radialGradient id="gH"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#ffe9a8" stop-opacity=".5"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="400" height="400" fill="#141a1d"/><rect width="400" height="22" fill="#090d0f"/>
+<rect x="64" y="15" width="86" height="4" fill="#eaf7dc"/><path d="M64 19h86l50 150H14z" fill="#eaf7dc" opacity=".05"/><rect x="250" y="15" width="86" height="4" fill="#eaf7dc"/>
+<rect y="22" width="400" height="168" fill="#1e262a"/><rect y="64" width="236" height="9" fill="#d2a24c" opacity=".55"/>
+<text x="66" y="55" font-size="19" font-family="Anton,Impact,sans-serif" fill="#cfd8d6" opacity=".45" letter-spacing="3">AUSFAHRT</text>
+<path d="M240 34h150v156H240z" fill="#07090b"/><path d="M254 34h122l14 156H240z" fill="url(#gR)"/>
+<g class="van"><circle cx="292" cy="112" r="30" fill="url(#gH)"/><circle cx="340" cy="112" r="30" fill="url(#gH)"/><rect x="276" y="80" width="80" height="46" rx="6" fill="#05080a" opacity=".9"/><circle cx="292" cy="114" r="5" fill="#fff8d8"/><circle cx="340" cy="114" r="5" fill="#fff8d8"/></g>
+<rect y="190" width="400" height="210" fill="url(#gF)"/><path d="M0 190h400" stroke="#070909" stroke-width="3"/>
+<path d="M0 232h400M0 290h400M150 190L60 400M250 190L340 400M50 190L-150 400M350 190L550 400" stroke="#0a0d0f"/>
+<path d="M60 344h76v-13l36 24-36 24v-13H60z" fill="#cfd8d6" opacity=".09"/>
+<rect x="12" y="22" width="42" height="232" fill="#2b343a"/><path d="M12 206h42v48H12z" fill="#d2a24c"/><path d="M12 220l14-14h12L12 232zM12 248l42-42v12l-36 36h-6zM34 254l20-20v12l-8 8z" fill="#141a1d"/>
+<rect x="72" y="96" width="56" height="94" fill="#232c31"/><rect x="80" y="106" width="40" height="32" fill="#f0c36a" opacity=".8"/><rect x="70" y="91" width="60" height="6" fill="#0e1315"/>
+<rect x="216" y="140" width="13" height="56" fill="#3a4449"/><circle cx="222.5" cy="152" r="8" fill="#59666d"/>
+<g class="boom"><rect x="222" y="148" width="176" height="8" fill="#ece4d0"/>${[0, 1, 2, 3].map(i => `<rect x="${244 + i * 40}" y="148" width="20" height="8" fill="#c2362b"/>`).join('')}</g>
+<ellipse cx="174" cy="263" rx="34" ry="5" fill="#000" opacity=".5"/>
+<g fill="#05080a"><path d="M151 262l4-70h38l6 70z"/><path d="M146 198c0-30 8-46 27-46s27 16 27 46z"/><circle cx="173" cy="130" r="15"/><path d="M154 124h38l6 5h-48z"/><rect x="158" y="113" width="30" height="12" rx="5"/><path d="M196 166l22 12" stroke="#05080a" stroke-width="9" stroke-linecap="round"/></g>
+<path class="kegel" d="M220 179L350 400H100z" fill="url(#gK)"/><circle cx="220" cy="179" r="5" fill="#fff8d8"/>
+</svg>`;
+}
+const SCENES = { office: officeSVG, vault: vaultSVG, lobby: lobbySVG, garage: garageSVG };
+
+/* ===== Zustand ===== */
+const fresh = mode => { const m = MODES[mode] ? mode : 'agent'; return { v: 1, mode: m, phase: 'cover', scene: 'office', act: 1, left: MODES[m].min * 60000, total: MODES[m].min * 60000, f: {}, inv: ['handbuch'], notes: [], neu: 0, hints: 0, errors: 0, lv: {}, log: [], overtime: false, tab: 0 }; };
+let S = fresh(), tool = null, lock = false, wach = null, running = false;
+const M = () => MODES[S.mode];
+const stage = $('#stage'), telex = $('#telex'), inv = $('#inv'), cover = $('#cover'), modal = $('#modal'), sheet = $('#sheet'), mBody = $('#mBody'), sBody = $('#sBody'), mClose = $('#mClose'), toastEl = $('#toast'), banner = $('#banner');
+
+const save = () => { if (S.phase !== 'play') return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const clearSave = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
+const loadSave = () => { try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); return r && r.v === 1 && r.phase === 'play' && MODES[r.mode] && SCENES[r.scene] ? r : null; } catch (e) { return null; } };
+
+/* ===== Kopfzeile, Uhr, Strafzeiten ===== */
+const tEl = $('#timer'), tDig = $$('#timer i'); let tShown = '';
+function drawTimer() {
+  const t = fmt(S.overtime ? 0 : S.left);
+  if (t !== tShown) { tShown = t; for (let i = 0; i < 5; i++) tDig[i].textContent = t[i]; }
+  tEl.classList.toggle('low', S.phase === 'play' && (S.overtime || S.left < 180000));
+  tEl.classList.toggle('crit', S.phase === 'play' && !S.overtime && S.left < 30000);
+}
+function drawHud() {
+  const names = { office: 'Büro', vault: 'Tresor', lobby: 'Aufzug', garage: 'Garage' };
+  $('#act').textContent = S.phase === 'play' ? `Akt ${['I', 'II', 'III'][S.act - 1]} · ${names[S.scene]}` : 'Akte 613';
+  $('#hintCost').textContent = M().hint ? short(M().hint) : 'frei';
+  $('#fileNew').hidden = !S.neu;
+  drawTimer();
+}
+let penT = 0;
+function penalty(sec) {
+  if (S.overtime) return;
+  S.left -= sec * 1000;
+  const p = $('#pen'); p.textContent = short(sec); p.classList.add('show');
+  clearTimeout(penT); penT = setTimeout(() => p.classList.remove('show'), 1900);
+  try { if (navigator.vibrate) navigator.vibrate(120); } catch (e) {}
+  drawTimer();
+}
+const MARKS = [[600, 'Falke, zwei Wagen biegen in die Gasse ein. Noch zehn Minuten.'], [300, 'Sie sind im Haus. Fünf Minuten.'], [120, 'Zwei Minuten! Ich höre sie schon auf ihrem Funk.'], [60, 'Eine Minute, Falke!']];
+let lastT = performance.now(), lastSec = -1, progKey = '', progAt = 0;
+setInterval(() => {
+  const now = performance.now(), dt = now - lastT; lastT = now;
+  if (S.phase !== 'play') return;
+  if (running && !S.overtime && !document.hidden && dt > 0 && dt < 1500) S.left -= dt;
+  drawTimer();
+  if (!S.overtime && S.left <= 0) return timeUp();
+  const sec = Math.ceil(S.left / 1000);
+  if (running && !S.overtime && sec !== lastSec) {
+    lastSec = sec; if (sec <= 30) Snd.tick(); if (sec <= 120 && sec % 2 === 0) Snd.heart(); if (sec % 10 === 0) save();
+    const pk = Object.keys(S.f).length + '.' + S.notes.length + '.' + S.inv.length + '.' + S.scene;
+    if (pk !== progKey) { progKey = pk; progAt = now; }
+    else if (now - progAt > 150000 && !S.f.stups && !lock && !S.hints) { S.f.stups = 1; say('tamar', 'Wenn du festhängst, tippe auf „Hinweis“. Ich bin da.'); }
+    const due = MARKS.filter(([s]) => sec <= s && s * 1000 < S.total && !S.f['t' + s]);
+    if (due.length) { due.forEach(([s]) => { S.f['t' + s] = 1; }); say('tamar', due[due.length - 1][1], lock); }
+  }
+}, 200);
+function countdown(sec, onTick, onEnd) {
+  let left = sec * 1000, last = performance.now(), dead = false;
+  const id = setInterval(() => {
+    const n = performance.now(), dt = n - last; last = n;
+    if (document.hidden || dt > 1500) return;
+    left -= dt;
+    if (left <= 0) { clearInterval(id); dead = true; onTick(0); onEnd(); } else onTick(left / (sec * 1000));
+  }, 80);
+  onTick(1);
+  return { stop() { if (!dead) { dead = true; clearInterval(id); } } };
+}
+
+/* ===== Funkprotokoll und Einblendungen ===== */
+const WHO = { tamar: 'TAMAR', wache: 'WACHE', akte: 'AKTE', inv: 'INVENTAR' };
+let typing = null; const queue = [];
+function addLine(who) {
+  const p = document.createElement('p'); p.className = 'msg ' + who;
+  if (WHO[who]) { const b = document.createElement('span'); b.className = 'who'; b.textContent = WHO[who]; p.append(b); }
+  const t = document.createElement('span'); p.append(t); telex.append(p);
+  while (telex.children.length > 40) telex.firstChild.remove();
+  return t;
+}
+function pump() {
+  if (typing || !queue.length) return;
+  const [who, text] = queue.shift(), t = addLine(who); let i = 0;
+  typing = { t, text, id: setInterval(() => { i += 3; t.textContent = text.slice(0, i); telex.scrollTop = telex.scrollHeight; if (i >= text.length) { clearInterval(typing.id); typing = null; pump(); } }, 16) };
+}
+function flush() {
+  if (typing) { clearInterval(typing.id); typing.t.textContent = typing.text; typing = null; }
+  while (queue.length) { const [who, text] = queue.shift(); addLine(who).textContent = text; }
+  telex.scrollTop = telex.scrollHeight;
+}
+telex.addEventListener('click', flush);
+let toastT = 0, toastAt = 0;
+document.addEventListener('pointerdown', () => { if (toastEl.className && performance.now() - toastAt > 900) { clearTimeout(toastT); toastEl.className = ''; } }, true);
+function toast(who, text) {
+  toastAt = performance.now();
+  toastEl.textContent = '';
+  if (WHO[who]) { const b = document.createElement('b'); b.textContent = WHO[who]; toastEl.append(b); }
+  toastEl.append(text); toastEl.className = 'show ' + who;
+  clearTimeout(toastT); toastT = setTimeout(() => { toastEl.className = ''; }, 2400 + text.length * 42);
+}
+function say(who, text, quiet) {
+  S.log.push([who, text]); if (S.log.length > 24) S.log.shift();
+  queue.push([who, text]); pump();
+  if (who === 'tamar') Snd.radio();
+  if (!quiet && (!modal.hidden || !sheet.hidden)) toast(who, text);
+}
+function note(id) { if (S.notes.includes(id)) return; S.notes.push(id); S.neu++; say('akte', NOTES[id][0]); drawHud(); save(); }
+function give(...ids) {
+  const got = ids.filter(id => !S.inv.includes(id)); if (!got.length) return;
+  S.inv.push(...got); Snd.pick(); say('inv', got.map(id => ITEMS[id].full).join(', ')); drawInv(); save();
+}
+
+/* ===== Inventar ===== */
+function drawInv() {
+  inv.innerHTML = S.inv.map(id => `<button type="button" class="slot${tool === id ? ' on' : ''}" data-item="${id}"${ITEMS[id].tool ? ` aria-pressed="${tool === id}"` : ''} title="${ITEMS[id].full}"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[id]}</svg>${ITEMS[id].name}</button>`).join('');
+}
+function setTool(t) { tool = t; drawInv(); paint(); }
+inv.addEventListener('click', e => {
+  const b = e.target.closest('[data-item]'); if (!b || S.phase !== 'play') return;
+  const id = b.dataset.item, it = ITEMS[id]; Snd.click();
+  if (lock) return say('du', 'Jetzt nicht. Er lässt dich nicht aus den Augen.');
+  if (wach) return say('du', 'Keine Zeit. Erst das Licht!');
+  if (id === 'handbuch') return sheetKind === 'buch' ? closeSheet() : openBook();
+  if (id === 'ausweis') return sheetKind === 'akte' ? closeSheet() : openFile();
+  if (it.tool) { const t = tool === id ? null : id; closeSheet(); setTool(t); if (t) say('du', it.use); if (mState && mState.retool) mState.retool(); return; }
+  say('du', it.desc);
+});
+
+/* ===== Nahansichten (Ebene über der Szene) und Papier (Handbuch, Akte) ===== */
+let mState = null, sheetKind = null;
+function openModal(o) {
+  closeModal(true); mState = o;
+  modal.className = 'layer' + (o.cls ? ' ' + o.cls : ''); modal.hidden = false;
+  $('#mTitle').textContent = o.title; mBody.innerHTML = o.html; mBody.scrollTop = 0;
+  mClose.hidden = !!o.noClose; mClose.disabled = false;
+  if (o.mount) o.mount(mBody);
+  try { mBody.focus({ preventScroll: true }); } catch (e) {}
+}
+const hideToast = () => { clearTimeout(toastT); toastEl.className = ''; };
+function closeModal(silent) {
+  if (!mState) return; const o = mState; mState = null;
+  modal.hidden = true; mBody.innerHTML = ''; if (sheet.hidden) hideToast();
+  if (o.cleanup) o.cleanup();
+  if (!silent && o.onClose) o.onClose();
+}
+mClose.addEventListener('click', () => { Snd.click(); closeModal(); });
+function openSheet(kind, title, html) { hideToast(); sheetKind = kind; sheet.hidden = false; $('#sTitle').textContent = title; sBody.innerHTML = html; sBody.scrollTop = 0; }
+function closeSheet() { if (!sheetKind) return; sheetKind = null; sheet.hidden = true; sBody.innerHTML = ''; if (modal.hidden) hideToast(); }
+$('#sClose').addEventListener('click', () => { Snd.click(); closeSheet(); });
+function openBook() {
+  const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', tabs = ['Atbasch', 'Ziffern', 'Morse', 'Einsatz'];
+  const pages = [
+    `<p>Atbasch ist eine der ältesten Chiffren der Welt. Schon das Buch Jeremia versteckt so den Namen Babel hinter dem Wort „Scheschach“.</p><p>Das Alphabet wird gespiegelt: Der erste Buchstabe wird zum letzten, der zweite zum vorletzten.</p><div class="cipher">${AZ.slice(0, 13).split('').map(c => `<span>${c}</span>`).join('')}${AZ.slice(13).split('').reverse().map(c => `<span class="r2">${c}</span>`).join('')}</div><p>Jeder Buchstabe tauscht mit dem, der über oder unter ihm steht.</p>`,
+    `<p>Hebräische Buchstaben sind zugleich Zahlen. Die ersten neun stehen für 1 bis 9.</p><div class="nums">${HEB.map(c => `<b lang="he">${c}</b>`).join('')}${['Alef', 'Bet', 'Gimel', 'Dalet', 'He', 'Waw', 'Sajin', 'Chet', 'Tet'].map(n => `<i>${n}</i>`).join('')}${HEB.map((c, i) => `<span>${i + 1}</span>`).join('')}</div><p>Geschrieben und gelesen wird von rechts nach links.</p>`,
+    `<p>Kurz ●, lang ▬. Jede Ziffer besteht aus fünf Zeichen.</p><div class="morse">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => `<b>${d}</b><span>${sym(MORSE[d])}</span>`).join('')}</div>`,
+    '<p>Tippe in der Szene an, was du untersuchen willst. „Umsehen“ zeigt, was sich antippen lässt.</p><p>Werkzeuge wählst du unten im Inventar aus und tippst dann auf ein Ziel.</p><p>Was du herausfindest, landet in der Akte. Über „Hinweis“ gibt dir Tamar einen Tipp, auf den höheren Stufen kostet das Zeit.</p><button type="button" class="x" id="bAbort">Einsatz abbrechen</button>',
+  ];
+  openSheet('buch', 'Feldhandbuch', `<div class="tabs" role="tablist">${tabs.map((t, i) => `<button type="button" role="tab" aria-selected="${i === S.tab}" data-tab="${i}">${t}</button>`).join('')}</div>${pages[S.tab] || pages[0]}`);
+}
+function openFile() {
+  S.neu = 0; drawHud();
+  openSheet('akte', 'Akte', S.notes.length ? S.notes.slice().reverse().map(id => `<div class="note"><h3>${NOTES[id][0]}</h3>${NOTES[id][1]}</div>`).join('') : '<p>Noch nichts notiert. Was du herausfindest, steht später hier.</p>');
+}
+sBody.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]'); if (t) { S.tab = +t.dataset.tab; Snd.click(); openBook(); return; }
+  const a = e.target.closest('#bAbort'); if (!a) return;
+  if (a.dataset.sure) { closeSheet(); abort(); } else { a.dataset.sure = '1'; a.textContent = 'Wirklich abbrechen? Noch einmal tippen'; }
+});
+
+/* ===== Szene zeichnen, wechseln, antippen ===== */
+function paint() {
+  const sv = $('svg.sc', stage); if (!sv) return; const f = S.f;
+  const c = { 'lamp-off': f.lampOff, 'lade-open': f.lade, 'spray-gone': S.inv.includes('spray'), 'lap-on': f.login, 'lock-free': f.frei, 'door-open': f.tuer, uv: tool === 'uv', mist: f.nebel, crossed: f.durch, 'vault-open': f.tresor, 'cap-gone': f.kapsel, 'alarm-off': f.alarm, 'lift-open': f.lift, 'gate-open': f.gate };
+  for (const k in c) sv.classList.toggle(k, !!c[k]);
+  const l = S.scene === 'vault' ? 'Büro' : '', r = S.scene === 'office' && f.tuer ? 'Tresorraum' : S.scene === 'vault' ? 'Aufzug' : '';
+  const L = $('#navL'), R = $('#navR');
+  L.hidden = !l; L.textContent = '‹ ' + l; R.hidden = !r; R.textContent = r + ' ›';
+  drawHud();
+}
+function go(sc) {
+  closeModal(true); S.scene = sc;
+  const old = $('svg.sc', stage); if (old) old.remove();
+  stage.insertAdjacentHTML('afterbegin', SCENES[sc]());
+  paint(); save();
+}
+function hot(id) {
+  if (S.phase !== 'play' || lock) return;
+  const H = HOT[S.scene]; if (!H || !H[id]) return;
+  Snd.click(); hideToast();
+  if (wach && id !== 'lampe') return say('du', 'Keine Zeit. Erst das Licht!');
+  if (tool === 'spray' && !(S.scene === 'vault' && (id === 'boden' || id === 'tresor'))) return say('du', 'Ein feiner Sprühstoß. Hier bringt das nichts.');
+  if (tool === 'uv' && S.scene !== 'office') return say('du', 'Unter UV-Licht zeigt sich hier nichts.');
+  H[id]();
+}
+stage.addEventListener('click', e => { const h = e.target.closest('[data-hot]'); if (h) hot(h.dataset.hot); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (sheetKind) closeSheet(); else if (mState && !mState.noClose && !mClose.disabled) closeModal(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof SVGElement && e.target.getAttribute('role') === 'button') { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+});
+$('#navL').addEventListener('click', () => { if (S.phase !== 'play' || lock) return; Snd.click(); go('office'); });
+$('#navR').addEventListener('click', () => { if (S.phase !== 'play' || lock) return; Snd.click(); if (S.scene === 'office') go('vault'); else toLobby(); });
+$('#btnScan').addEventListener('click', () => {
+  if (S.phase !== 'play') return; Snd.click();
+  const sv = $('svg.sc', stage); if (!sv || mState || sheetKind) return;
+  sv.classList.add('scan'); setTimeout(() => sv.classList.remove('scan'), 1700);
+});
+$('#btnFile').addEventListener('click', () => {
+  if (S.phase !== 'play') return; Snd.click();
+  if (lock) return say('du', 'Jetzt nicht. Er lässt dich nicht aus den Augen.');
+  if (wach) return say('du', 'Keine Zeit. Erst das Licht!');
+  sheetKind === 'akte' ? closeSheet() : openFile();
+});
+$('#btnSnd').addEventListener('click', () => { const on = Snd.toggle(S.phase === 'play'); $('#btnSnd').setAttribute('aria-pressed', on); if (on) Snd.click(); });
+
+/* ===== Hinweise ===== */
+function objective() {
+  const f = S.f;
+  if (!f.tuer) return !f.lade ? 'lade' : !f.login ? 'laptop' : !f.frei ? 'frei' : !f.uvSeen ? 'uv' : 'tuer';
+  if (!f.kapsel) return !f.tasche ? 'tasche' : !f.durch ? (f.nebel ? 'durch' : 'nebel') : !f.tresor ? 'tresor' : !f.alarm ? 'alarm' : 'kapsel';
+  if (S.scene !== 'lobby') return 'raus';
+  return f.lift ? 'runter' : 'morse';
+}
+$('#btnHint').addEventListener('click', () => {
+  if (S.phase !== 'play') return; Snd.click();
+  if (lock) return say('tamar', 'Hier unten kann ich dir nicht helfen. Vertrau deiner Legende.');
+  if (wach) return say('tamar', 'Das Licht, Falke!');
+  const k = objective(), a = HINTS[k], lv = Math.min(S.lv[k] || 0, a.length - 1);
+  S.lv[k] = lv + 1; S.hints++; if (M().hint) penalty(M().hint);
+  say('tamar', a[lv]); save();
+});
+
+/* ===== Bauteile für Schlösser ===== */
+function wheelsHTML(n, pairs) {
+  let h = '';
+  for (let i = 0; i < n; i++) { if (pairs && i && i % 2 === 0) h += '<span class="sep">·</span>'; h += `<div class="wh" data-i="${i}"><button type="button" data-d="1" aria-label="Rad ${i + 1} höher">▲</button><output>0</output><button type="button" data-d="-1" aria-label="Rad ${i + 1} tiefer">▼</button></div>`; }
+  return h;
+}
+function wheels(root, vals) {
+  root.addEventListener('click', e => {
+    const b = e.target.closest('button[data-d]'); if (!b) return;
+    const w = b.parentElement, i = +w.dataset.i; vals[i] = (vals[i] + +b.dataset.d + 10) % 10;
+    $('output', w).textContent = vals[i]; Snd.key();
+  });
+}
+function padHTML() {
+  return `<div class="lcd" id="lcd" aria-live="polite"></div><div class="pad" id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-n="${n}">${n}</button>`).join('')}<button type="button" class="fn" data-n="C" aria-label="Alles löschen">C</button><button type="button" data-n="0">0</button><button type="button" class="fn" data-n="B" aria-label="Letzte Ziffer löschen">←</button></div><p class="st" id="pSt" aria-live="polite"></p>`;
+}
+function pad(b, len, onCode, lockTxt) {
+  const lcd = $('#lcd', b), st = $('#pSt', b); let v = '', busy = false;
+  const show = () => { if (lockTxt) { lcd.className = 'lcd lock'; lcd.innerHTML = lockTxt; } else { lcd.className = 'lcd'; lcd.textContent = (v + '·'.repeat(len)).slice(0, len); } };
+  const api = { msg(t, bad) { st.textContent = t; st.className = 'st' + (bad ? ' bad' : ''); }, lcd(t) { lcd.textContent = t; } };
+  show();
+  $('#pad', b).addEventListener('click', e => {
+    const k = e.target.closest('[data-n]'); if (!k || busy) return;
+    if (lockTxt) { Snd.bad(); return onCode(null, api); }
+    const n = k.dataset.n; Snd.key();
+    if (n === 'C') v = ''; else if (n === 'B') v = v.slice(0, -1); else if (v.length < len) v += n;
+    show();
+    if (v.length === len) {
+      const code = v; v = ''; busy = true;
+      setTimeout(() => { if (!lcd.isConnected) return; onCode(code, api); setTimeout(() => { busy = false; if (lcd.isConnected) show(); }, 900); }, 160);
+    }
+  });
+}
+
+/* ===== Akt I: das Büro ===== */
+const uvOn = () => tool === 'uv';
+const tooBright = () => say('du', 'Im Lampenlicht siehst du nichts. UV-Tinte leuchtet nur im Dunkeln.');
+const uvSay = t => S.f.lampOff ? say('du', t) : tooBright();
+const uvDesk = () => uvSay('Auf der Schreibtischplatte leuchtet ein kleiner Vogel, RABEs Zeichen. Daneben steht: „Sieh aufs Meer.“');
+
+function openClocks() {
+  openModal({ title: 'Die Uhren des Maklers', html: `<svg viewBox="0 0 340 150" role="img" aria-label="Drei stehengebliebene Uhren. Die linke zeigt acht Uhr, die mittlere drei Uhr, die rechte fünf Uhr."><rect width="340" height="150" fill="#1a3540"/><rect y="120" width="340" height="30" fill="#152b34"/>${clock(60, 60, 38, 8, 1)}${clock(170, 60, 38, 3, 1)}${clock(280, 60, 38, 5, 1)}${[60, 170, 280].map((x, i) => `<rect x="${x - 16}" y="126" width="32" height="14" fill="#d2a24c"/><text x="${x}" y="137" text-anchor="middle" font-size="10" font-family="Georgia,serif" fill="#1b1206">${['I', 'II', 'III'][i]}</text>`).join('')}</svg><p class="say">Drei antike Uhren. Keine tickt, der Makler hat sie anhalten lassen.</p>` });
+}
+function openMemo() {
+  if (!S.f.memo) { S.f.memo = true; say('du', 'Im Papierkorb liegt ein zerknülltes Memo. Du streichst es glatt.', true); note('memo'); }
+  openModal({ title: 'Memo', html: '<div class="doc"><div class="lh">Argos Kunsthandel<small>Wien · Genf · Singapur</small></div><p><b>Interne Notiz</b><br>An: Sekretariat</p><p>Zum letzten Mal: Die Kombination meiner Schreibtischschublade schreibe ich nirgends auf. Wer sie vergessen hat, sieht auf meine drei Uhren. Von links nach rechts, nur die Stunden.</p><p>Sie stehen nicht ohne Grund still.</p><p style="text-align:right;margin:0">M.</p></div>' });
+}
+const ladeOffen = () => '<svg viewBox="0 0 320 150" role="img" aria-label="Offene Schublade mit Katalogen und einer UV-Lampe"><rect width="320" height="150" fill="#3a2415"/><rect x="14" y="14" width="292" height="122" fill="#1a0f08"/><g transform="rotate(-4 86 75)"><rect x="26" y="26" width="120" height="98" fill="#e6dcc0"/><path d="M40 50h88M40 64h70M40 78h84" stroke="#9a8f74" stroke-width="3"/><text x="42" y="108" font-size="13" font-family="Georgia,serif" font-style="italic" fill="#3a2c1a">Auktion Nr. 14</text></g><g transform="translate(176 52)"><rect y="12" width="78" height="26" rx="6" fill="#2b3338"/><rect x="74" y="6" width="30" height="38" rx="5" fill="#3d484f"/><rect x="98" y="10" width="8" height="30" rx="2" fill="#9d7bff"/><rect x="18" y="20" width="14" height="10" rx="2" fill="#59666d"/><path d="M112 12l14-8M114 25h16M112 38l14 8" stroke="#9d7bff" stroke-width="3" stroke-linecap="round"/></g></svg><p class="say">Zwischen Auktionskatalogen liegt ein Geldscheinprüfer, eine kleine UV-Lampe. Du steckst sie ein.</p>';
+function openDrawer() {
+  if (S.f.lade) return openModal({ title: 'Schublade', html: ladeOffen() });
+  const v = [0, 0, 0];
+  openModal({ title: 'Schublade', html: `<p class="say">Ein Zahlenschloss aus Messing mit drei Rädchen.</p><div class="wheels" id="dw">${wheelsHTML(3)}</div><button type="button" class="big" id="dGo">Öffnen</button><p class="st" id="dSt" aria-live="polite"></p>`,
+    mount(b) {
+      wheels($('#dw', b), v);
+      $('#dGo', b).onclick = () => {
+        if (v.join('') !== SOL.lade) { S.errors++; Snd.bad(); const st = $('#dSt', b); st.className = 'st bad'; st.textContent = 'Das Schloss rührt sich nicht.'; return; }
+        S.f.lade = true; Snd.drawer(); b.innerHTML = ladeOffen();
+        say('du', 'Klick. Die Schublade springt auf und quietscht erbärmlich.', true); give('uv'); paint(); save();
+      };
+    },
+    onClose() { if (S.f.lade && !S.f.wach) setTimeout(wachEvent, 600); } });
+}
+function endWach() { if (wach) wach.stop(); wach = null; banner.hidden = true; stage.classList.remove('alert'); }
+function wachEvent() {
+  if (S.f.wach || wach || S.phase !== 'play' || S.scene !== 'office') return;
+  Snd.steps();
+  if (S.f.lampOff) {
+    S.f.wach = true; save();
+    say('du', 'Schritte auf dem Flur. Ein Lichtkegel streift unter der Tür durch, aber bei dir ist es dunkel. Die Schritte entfernen sich.');
+    say('tamar', 'Gut, dass dein Licht aus war. Übrigens: RABE schreibt mit UV-Tinte.'); return;
+  }
+  closeSheet(); closeModal(true);
+  $('b', banner).textContent = 'Wachmann auf dem Flur'; $('span', banner).textContent = 'Mach das Licht aus!'; banner.hidden = false; stage.classList.add('alert');
+  say('tamar', 'Falke! Jemand kommt. Licht aus, sofort!', true);
+  const bar = $('i', banner);
+  wach = countdown(M().wach, p => { bar.style.width = (p * 100) + '%'; }, () => {
+    endWach(); S.f.wach = true; S.errors++;
+    say('du', 'Der Wachmann bleibt vor der Tür stehen. Sein Funkgerät knackt.');
+    say('tamar', 'Er hat Licht gesehen und Verstärkung gerufen. Das kostet uns eine Minute.');
+    penalty(60); save();
+  });
+}
+function toggleLamp() {
+  S.f.lampOff = !S.f.lampOff; Snd.sw(); paint();
+  if (wach && S.f.lampOff) {
+    endWach(); S.f.wach = true;
+    say('du', 'Dunkelheit. Ein Lichtkegel wandert unter dem Türspalt durch. Schritte. Dann Stille.');
+    say('tamar', 'Sauber, er ist weiter. Und wenn es schon dunkel ist: RABE schreibt mit UV-Tinte.');
+  } else say('du', S.f.lampOff ? 'Du knipst die Lampe aus. Nur Mondlicht und der Schein des Laptops bleiben.' : 'Die Lampe taucht den Schreibtisch wieder in warmes Licht.');
+  save();
+}
+function openPainting() {
+  const uv = uvOn();
+  if (uv && !S.f.lampOff) { tooBright(); if (!mState) return; }
+  const dark = uv && S.f.lampOff;
+  const marks = `<g mask="url(#pm)" filter="url(#pgl)" fill="#d9ff8a"><path d="M52 52c6-9 18-10 24-3l9-2-6 6c1 9-7 17-18 17l-13 6 6-10c-4-4-5-9-2-14z"/><text x="48" y="94" font-size="11" font-family="monospace" font-weight="700" letter-spacing="2">RABE</text>${UVL.map((c, i) => `<text class="heb" x="${196 + i * 30}" y="172" font-size="30" text-anchor="middle">${c}</text>`).join('')}<path d="M180 184c20 4 92 4 112 0" stroke="#d9ff8a" stroke-width="2" fill="none"/></g>`;
+  openModal({ title: 'Gemälde', retool: openPainting, html: `<svg id="pv" viewBox="0 0 320 210" style="touch-action:none" role="img" aria-label="Gemälde einer stürmischen See${dark ? ', im UV-Licht' : ''}">
+<defs><radialGradient id="pg"><stop offset="0" stop-color="#fff"/><stop offset=".62" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><radialGradient id="ph"><stop offset="0" stop-color="#9d7bff" stop-opacity=".5"/><stop offset=".7" stop-color="#7a4dff" stop-opacity=".22"/><stop offset="1" stop-color="#7a4dff" stop-opacity="0"/></radialGradient><mask id="pm" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="210"><rect width="320" height="210" fill="#000"/><circle id="pc" cx="110" cy="110" r="66" fill="url(#pg)"/></mask><filter id="pgl" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="pf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6c377"/><stop offset=".5" stop-color="#a97f35"/><stop offset="1" stop-color="#d2a24c"/></linearGradient></defs>
+<rect width="320" height="210" fill="url(#pf)"/><rect x="10" y="10" width="300" height="190" fill="#3a2a12"/><svg x="16" y="16" width="288" height="178" viewBox="0 0 114 66" preserveAspectRatio="none">${SEA}</svg>
+${dark ? `<rect width="320" height="210" fill="#03060a" opacity=".8"/><circle id="phalo" cx="110" cy="110" r="66" fill="url(#ph)"/>${marks}` : ''}</svg><p class="say" id="pSay">${dark ? (S.f.uvSeen ? 'RABEs Zeichen, und unten rechts vier hebräische Buchstaben.' : 'Führe den UV-Kegel mit dem Finger über das Bild.') : '„Sturm vor der Küste“, Öl auf Leinwand. Der Rahmen ist fest mit der Wand verschraubt.'}</p>`,
+    mount(b) {
+      if (!dark) return;
+      const sv = $('#pv', b), c = $('#pc', b), h = $('#phalo', b);
+      const move = e => {
+        const r = sv.getBoundingClientRect(); if (!r.width) return;
+        const x = (e.clientX - r.left) / r.width * 320, y = (e.clientY - r.top) / r.height * 210;
+        c.setAttribute('cx', x); c.setAttribute('cy', y); h.setAttribute('cx', x); h.setAttribute('cy', y);
+        if (!S.f.uvSeen && Math.hypot(x - 241, y - 160) < 42) {
+          S.f.uvSeen = true; $('#pSay', b).textContent = 'RABEs Zeichen, und unten rechts vier hebräische Buchstaben.';
+          note('uv'); say('tamar', 'Das ist RABEs Handschrift. Hebräische Buchstaben sind auch Zahlen, Falke.'); save();
+        }
+      };
+      sv.addEventListener('pointerdown', e => { try { sv.setPointerCapture(e.pointerId); } catch (x) {} move(e); });
+      sv.addEventListener('pointermove', move);
+    } });
+}
+function openLaptop() {
+  let view = S.f.login ? 'desk' : 'login', pw = '', msg = '';
+  const KB = ['QWERTZUIOP', 'ASDFGHJKL', 'YXCVBNM'];
+  const MAILS = [
+    ['mail1', 'M.', 'Kurator', 'Tresor', 'Nein, die Kombination ändere ich nicht. Meine drei Lieblinge hängen im Vorraum. Ihre Inventarnummern, vom ältesten Bild zum jüngsten. Wer sich das nicht merken kann, hat an meinem Tresor nichts verloren.'],
+    ['mail2', 'Kurator', 'M.', 'Los 14, KARMEL', 'Die Kapsel liegt im Tresor auf dem Sensorsockel. Der Sockel hängt am Alarmkasten im Vorraum. Aufruf ist morgen um zwölf, die Bieter sind bestätigt.'],
+    ['', 'KRONOS Gebäudetechnik', 'Empfang', 'Störung Aufzug 2', 'Unser Techniker kommt heute Nacht im Notdienst. Den Aufzugcode geben Sie ihm bitte vor Ort.'],
+  ];
+  const back = '<button type="button" data-a="back">‹ Zurück</button>';
+  const html = () => {
+    if (view === 'login') return `<div class="crt"><h3>ARGOS · GESICHERTER ARBEITSPLATZ</h3><div>Passwort für <b>makler</b>: <span class="pw">${pw}_</span></div><div class="hb">Passwort-Hinweis: <b>QZMFH</b><br><i>„Gespiegelt, wie alles in diesem Geschäft.“</i></div><div class="cst" aria-live="polite">${msg}</div></div><div class="kb">${KB.map((row, i) => `<div>${i === 2 ? '<button type="button" class="w" data-a="del" aria-label="Löschen">←</button>' : ''}${row.split('').map(c => `<button type="button" data-l="${c}">${c}</button>`).join('')}${i === 2 ? '<button type="button" class="w" data-a="ok">OK</button>' : ''}</div>`).join('')}</div>`;
+    if (view === 'desk') return '<div class="crt"><h3>ARGOS · ANGEMELDET ALS MAKLER</h3><button type="button" data-a="sec"><b>Sicherheitskonsole</b><br>Status aller Räume im 3. OG</button><button type="button" data-a="mails"><b>Posteingang</b><br>3 Nachrichten</button></div>';
+    if (view === 'sec') return `<div class="crt"><h3>ARGOS SICHERHEIT · 3. OG</h3><div class="row"><span>Büro</span>${S.f.frei ? '<b class="okc">Terminal frei, Code nötig</b>' : '<b class="warn">LOCKDOWN</b>'}</div><div class="row"><span>Tresorraum</span><b>Lichtschranken aktiv</b></div><div>Infrarot, unsichtbar. Nur vor Ort schaltbar.</div><div class="row"><span>Alarmkasten</span><b>scharf</b></div><div>Mit Sabotagekontakt.</div><div class="row"><span>Aufzug 2</span><b>Störung gemeldet</b></div><div class="row"><span>Treppenhaus</span><b class="warn">Einsatzteam unterwegs</b></div>${S.f.frei ? '' : '<button type="button" class="act" data-a="frei">Lockdown im Büro aufheben</button>'}${back}</div>`;
+    if (view === 'mails') return `<div class="crt"><h3>POSTEINGANG</h3>${MAILS.map((m, i) => `<button type="button" data-a="m${i}"><b>${m[3]}</b><br>von ${m[1]}</button>`).join('')}${back}</div>`;
+    const m = MAILS[+view.slice(1)];
+    return `<div class="crt"><h3>NACHRICHT</h3><div class="row"><span>Von</span><b>${m[1]}</b></div><div class="row"><span>An</span><b>${m[2]}</b></div><div class="row"><span>Betreff</span><b>${m[3]}</b></div><div>${m[4]}</div>${back}</div>`;
+  };
+  openModal({ title: 'Laptop des Maklers', html: '<div class="stack" id="lap"></div>', mount(b) {
+    const box = $('#lap', b), draw = () => { box.innerHTML = html(); };
+    draw();
+    if (!S.f.login && !S.f.lapSeen) { S.f.lapSeen = true; say('tamar', 'Passwortgeschützt. Der Hinweis sieht nach einer Chiffre aus. Schlag im Feldhandbuch nach.'); }
+    box.addEventListener('click', e => {
+      const l = e.target.closest('[data-l]'), a = e.target.closest('[data-a]');
+      if (l) { if (pw.length < 10) pw += l.dataset.l; msg = ''; Snd.key(); return draw(); }
+      if (!a) return; const k = a.dataset.a; Snd.key();
+      if (k === 'del') { pw = pw.slice(0, -1); msg = ''; }
+      else if (k === 'ok') {
+        if (pw === SOL.pass) { S.f.login = true; view = 'desk'; Snd.ok(); say('du', '„Willkommen, Makler.“ Du bist drin.', true); paint(); save(); }
+        else { if (pw) S.errors++; msg = 'Zugriff verweigert.'; pw = ''; Snd.bad(); }
+      }
+      else if (k === 'sec') { view = 'sec'; note('konsole'); }
+      else if (k === 'mails') view = 'mails';
+      else if (k === 'frei') { S.f.frei = true; Snd.ok(); say('tamar', 'Lockdown aufgehoben. Jetzt fehlt nur noch der Türcode.'); paint(); save(); }
+      else if (k === 'back') view = /^m\d$/.test(view) ? 'mails' : 'desk';
+      else if (/^m\d$/.test(k)) { view = k; const id = MAILS[+k.slice(1)][0]; if (id) note(id); }
+      draw();
+    });
+  } });
+}
+function openDoor() {
+  if (S.f.tuer) return go('vault');
+  openModal({ title: 'Türterminal', html: padHTML(), mount(b) {
+    pad(b, 4, (code, api) => {
+      if (code === null) return api.msg('Das Terminal reagiert nicht. Vielleicht lässt sich die Sperre am Rechner des Maklers aufheben.', 1);
+      if (code === SOL.tuer) { S.f.tuer = true; Snd.ok(); api.lcd('FREI'); api.msg('Das Schloss summt.'); save(); setTimeout(() => { if (S.phase !== 'play') return; closeModal(true); paint(); actCard(2); }, 800); return; }
+      S.errors++; Snd.bad(); api.lcd('NEIN');
+      if (code === SOL.tuer.split('').reverse().join('')) { api.msg('Fast. Aber in welcher Richtung liest man Hebräisch?', 1); say('tamar', 'Fast, Falke. Aber Hebräisch liest man von rechts nach links.'); }
+      else api.msg('Der Code stimmt nicht.', 1);
+    }, S.f.frei ? '' : 'LOCKDOWN<br>Terminal gesperrt');
+  } });
+}
+function actCard(n) {
+  running = false; S.act = n; save();
+  const C = n === 2
+    ? ['Akt II', 'Der Tresorraum', 'Das Schloss summt, die Tür gibt nach. Ein kurzer Flur, eine angelehnte Stahltür. Dahinter kaltes Licht, Beton und in der Wand der Tresor des Maklers.', () => { go('vault'); say('tamar', 'Das ist er. Denk an die Konsole: Vor dem Tresor liegen Infrarot-Lichtschranken, unsichtbar. Und der Alarmkasten ist scharf.'); }]
+    : ['Akt III', 'Die Flucht', 'Du rennst den Flur hinunter. Aus dem Treppenhaus hallen Stiefel herauf, viele, und sie kommen näher.', () => { go('lobby'); say('tamar', 'Das Treppenhaus ist dicht. Bleibt der Aufzug, und der will einen Code. Team Gimel steht auf dem Dach gegenüber und morst ihn dir. Ans Fenster!'); }];
+  openModal({ title: C[0], cls: 'card', noClose: true, html: `<h1>${C[1]}</h1><p class="say">${C[2]}</p><button type="button" class="big" id="cGo">Weiter</button>`, mount(b) {
+    $('#cGo', b).onclick = () => { Snd.click(); closeModal(true); running = true; lastT = performance.now(); C[3](); };
+  } });
+}
+
+/* ===== Akt II: der Tresorraum ===== */
+const legendeHTML = () => '<div class="badge"><div class="bh">KRONOS <span>Gebäudetechnik GmbH</span></div><div class="bb"><svg viewBox="0 0 40 48" aria-hidden="true"><rect width="40" height="48" fill="#b9c2c6"/><circle cx="20" cy="18" r="8" fill="#5d6b73"/><path d="M4 48c0-12 7-18 16-18s16 6 16 18z" fill="#5d6b73"/></svg><div><b>M. Brandt</b><br>Servicetechniker Aufzugsanlagen<br><span class="nr">Ausweis-Nr. 4471</span></div></div></div><div class="doc slip"><b>Auftrag · Notdienst</b><br>Objekt: Argos Kunsthandel, Wien I<br>Störung: Aufzug 2 bleibt im 3. OG stehen<br>Techniker: M. Brandt<br>Angefordert: 02:10 Uhr</div>';
+function openGallery() {
+  note('bilder');
+  const P = [['granat', 'Stillleben mit Granatäpfeln', 'Öl auf Leinwand, 1764', 'Inv.-Nr. 31'], ['bildnis', 'Bildnis einer Unbekannten', 'Öl auf Holz, 1821', 'Inv.-Nr. 58'], ['hafen', 'Hafen bei Nacht', 'Öl auf Leinwand, 1688', 'Inv.-Nr. 17']];
+  openModal({ title: 'Die Lieblinge des Maklers', html: `<div class="gal">${P.map(a => `<figure><svg viewBox="0 0 44 56" aria-hidden="true">${ART[a[0]]}</svg><figcaption><b>${a[1]}</b>${a[2]}<br>${a[3]}</figcaption></figure>`).join('')}</div><p class="say">Drei kleine Formate, jedes mit eigenem Strahler. Die Messingschilder sind frisch poliert.</p>` });
+}
+function openBag() {
+  if (!S.f.tasche) {
+    S.f.tasche = true; give('zange', 'ausweis'); note('legende');
+    say('tamar', 'Ausweis und Auftrag eines Technikers? Heb das gut auf. Eine saubere Legende ist manchmal der einzige Weg nach draußen.'); save();
+  }
+  openModal({ title: 'Werkzeugtasche', html: `<p class="say">Eine Werkzeugtasche mit dem Aufdruck „KRONOS Gebäudetechnik“. Der Aufzugtechniker hat sie hier stehen lassen. Obenauf liegen sein Dienstausweis und ein Auftragszettel.</p>${legendeHTML()}<p class="say">Darunter findest du eine Isolierzange. Du steckst alles ein.</p>` });
+}
+const WIRES = [['blau', '#3b82f6', 'BLAU'], ['gelb', '#f5c542', 'GELB'], ['weiss', '#eef2f4', 'WEISS'], ['rot', '#e5484d', 'ROT'], ['gruen', '#3fb950', 'GRÜN']];
+const wiresSVG = off => `<svg id="wr" viewBox="0 0 320 196" role="group" aria-label="Fünf Leitungen im Alarmkasten"><rect width="320" height="196" rx="6" fill="#39444a"/><rect x="8" y="8" width="304" height="180" rx="4" fill="#1a2227"/><rect x="20" y="24" width="280" height="14" fill="#7d8a91"/><rect x="20" y="146" width="280" height="14" fill="#7d8a91"/><circle id="wled" cx="298" cy="15" r="4" fill="${off ? '#39444a' : '#ff4136'}"/>${WIRES.map((w, i) => { const x = 48 + i * 56; return `<g class="wire${off ? ' cut' : ''}" data-w="${w[0]}" role="button" tabindex="0" aria-label="Leitung ${w[2]}"><path class="wf" d="M${x} 38C${x - 12} 72 ${x + 12} 112 ${x} 146" stroke="${w[1]}" stroke-width="7" fill="none" stroke-linecap="round"/><path class="wc" d="M${x} 38c-5 14-3 24 5 32M${x} 146c3-13 0-21-6-28" stroke="${w[1]}" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="${x}" cy="31" r="5" fill="#c9d3d8"/><circle cx="${x}" cy="153" r="5" fill="#c9d3d8"/><text x="${x}" y="180" text-anchor="middle" font-size="12" font-weight="700" font-family="monospace" fill="${w[1]}">${w[2]}</text><rect x="${x - 27}" y="16" width="54" height="172" fill="transparent"/></g>`; }).join('')}</svg>`;
+function openAlarm() {
+  note('sticker');
+  let idx = 0, cd = null;
+  openModal({ title: 'Alarmkasten', html: `<div class="sticker"><h4>Wartung · Leitungen nur in dieser Folge abklemmen</h4><ul><li>Weiß immer zuletzt.</li><li>Blau direkt nach Rot.</li><li>Gelb irgendwann vor Rot.</li><li>Grün nie zuerst und nie direkt vor Weiß.</li></ul><p>Sabotagekontakt: Nach der ersten Leitung bleiben ${M().sabo} Sekunden.</p></div>${wiresSVG(S.f.alarm)}<div class="tbar" id="aBar" hidden><i></i></div><p class="st" id="aSt" aria-live="polite">${S.f.alarm ? 'Alle Leitungen sind abgeklemmt. Der Kasten ist tot.' : 'Tippe die Leitungen in der richtigen Folge an.'}</p>`,
+    mount(b) {
+      if (S.f.alarm) return;
+      const st = $('#aSt', b), bar = $('#aBar', b), fill = $('i', bar);
+      const msg = (t, bad) => { st.textContent = t; st.className = 'st' + (bad ? ' bad' : ''); };
+      const reset = () => { if (cd) cd.stop(); cd = null; idx = 0; mClose.disabled = false; bar.hidden = true; $$('.wire.cut', b).forEach(w => w.classList.remove('cut')); };
+      const fail = t => { reset(); Snd.alarm(); S.errors++; penalty(90); msg(t + ' Du klemmst alles wieder an.', 1); say('tamar', 'Ich habe den Alarm abgefangen, aber das kostet uns anderthalb Minuten. Noch einmal, in Ruhe.'); save(); };
+      $('#wr', b).addEventListener('click', e => {
+        const w = e.target.closest('.wire'); if (!w || w.classList.contains('cut')) return;
+        if (!S.inv.includes('zange')) { Snd.bad(); return msg('Die Leitungen stehen unter Spannung. Ohne Isolierzange fasst du die nicht an.', 1); }
+        if (w.dataset.w !== SOL.draht[idx]) return fail('Falsche Leitung. Der Kasten heult auf.');
+        w.classList.add('cut'); Snd.snip(); idx++;
+        if (idx === 1) {
+          bar.hidden = false; mClose.disabled = true; msg(`Der Sabotagekontakt läuft. ${M().sabo} Sekunden.`);
+          cd = countdown(M().sabo, p => { fill.style.width = (p * 100) + '%'; }, () => fail('Zu langsam. Der Sabotagekontakt löst aus.'));
+        }
+        if (idx === 5) {
+          cd.stop(); cd = null; mClose.disabled = false; bar.hidden = true; S.f.alarm = true; Snd.ok();
+          $('#wled', b).setAttribute('fill', '#39444a'); msg('Die letzte Leitung ist ab. Die rote Lampe erlischt.');
+          say('tamar', 'Der Alarmkasten ist tot. Der Sockel im Tresor meldet nichts mehr.'); paint(); save();
+        }
+      });
+    },
+    cleanup() { if (cd) cd.stop(); } });
+}
+function lasers() {
+  const f = S.f;
+  if (f.durch) return say('du', 'Die Lichtschranken sind abgeschaltet. Der Weg zum Tresor ist frei.');
+  if (f.nebel) return openLasers();
+  if (tool === 'spray') {
+    f.nebel = true; Snd.spray(); setTool(null);
+    const sv = $('svg.sc', stage); sv.classList.add('mist-go'); setTimeout(() => sv.classList.remove('mist-go'), 2000);
+    say('du', 'Feiner Nebel hängt im Raum, und plötzlich schneiden drei rote Strahlen durch die Luft. Sie gehen im Takt an und aus.');
+    say('tamar', 'Da sind sie. Geh nur vor, wenn der nächste Strahl gerade aus ist.');
+    save(); return;
+  }
+  f.blind = (f.blind || 0) + 1;
+  say('du', 'Irgendwo zwischen dir und dem Tresor verlaufen die Lichtschranken. Blind kommst du da nicht durch.');
+  if (f.blind === 2) say('tamar', 'Infrarot wird in feinem Nebel sichtbar. Hast du etwas zum Sprühen dabei?');
+}
+function openLasers() {
+  const B = [{ p: 1700, on: 950, ph: 0 }, { p: 1350, on: 800, ph: 500 }, { p: 2100, on: 1350, ph: 900 }], X = [44, 126, 193, 258], BX = [93, 160, 227];
+  const t0 = performance.now(), isOn = (i, t) => ((t - t0 + B[i].ph) % B[i].p) < B[i].on;
+  let pos = 0, raf = 0, dead = false, freeze = 0;
+  openModal({ title: 'Lichtschranken', html: `<svg id="lz" viewBox="0 0 320 170" role="img" aria-label="Drei Lichtschranken zwischen dir und dem Tresor"><rect width="320" height="170" fill="#0c1215"/><rect y="40" width="320" height="90" fill="#172026"/><path d="M0 40h320M0 130h320" stroke="#2c373d" stroke-width="2"/><circle cx="296" cy="85" r="19" fill="#58666e" stroke="#c9d3d8" stroke-width="2"/><path d="M296 72v26M283 85h26" stroke="#c9d3d8" stroke-width="3"/><text x="44" y="157" text-anchor="middle" font-size="10" font-family="monospace" fill="#8b9aa8">DU</text><text x="290" y="157" text-anchor="middle" font-size="10" font-family="monospace" fill="#8b9aa8">TRESOR</text>${BX.map(x => `<g class="bm"><rect x="${x - 6}" y="27" width="12" height="13" fill="#39444a"/><rect x="${x - 6}" y="130" width="12" height="13" fill="#39444a"/><line x1="${x}" y1="40" x2="${x}" y2="130"/></g>`).join('')}<g id="lzMe" transform="translate(${X[0]} 0)"><circle cy="85" r="11" fill="#ece4d0"/><circle cy="85" r="4.5" fill="#c2362b"/></g></svg><button type="button" class="big wide" id="lzGo">Schritt vor</button><p class="st" id="lzSt" aria-live="polite">Warte, bis der nächste Strahl aus ist.</p>`,
+    mount(b) {
+      const beams = $$('.bm', b), me = $('#lzMe', b), st = $('#lzSt', b), sv = $('#lz', b);
+      const loop = () => { if (dead) return; const t = performance.now(); beams.forEach((g, i) => g.classList.toggle('on', isOn(i, t))); raf = requestAnimationFrame(loop); };
+      loop();
+      $('#lzGo', b).onclick = () => {
+        const t = performance.now(); if (t < freeze || pos > 2) return;
+        if (isOn(pos, t)) {
+          pos = 0; freeze = t + 900; me.setAttribute('transform', `translate(${X[0]} 0)`); Snd.alarm(); S.errors++; penalty(45);
+          sv.classList.remove('zap'); void sv.getBoundingClientRect(); sv.classList.add('zap');
+          st.className = 'st bad'; st.textContent = 'Ein Strahl streift dein Bein. Tamar fängt den Alarm ab, aber das kostet Zeit. Zurück auf Anfang.'; save(); return;
+        }
+        pos++; Snd.key(); me.setAttribute('transform', `translate(${X[pos]} 0)`);
+        st.className = 'st'; st.textContent = pos < 3 ? `Durch. Noch ${3 - pos}.` : 'Geschafft.';
+        if (pos === 3) {
+          S.f.durch = true; Snd.ok(); save();
+          setTimeout(() => { if (S.phase !== 'play') return; if (mState && mState.title === 'Lichtschranken') closeModal(true); paint(); say('du', 'Drüben. Neben dem Tresor sitzt der Schalter der Lichtschranken. Du legst ihn um.'); say('tamar', 'Gut. Jetzt der Tresor.'); }, 650);
+        }
+      };
+    },
+    cleanup() { dead = true; cancelAnimationFrame(raf); } });
+}
+function openVault() {
+  const v = [0, 0, 0, 0, 0, 0];
+  openModal({ title: 'Tresor', html: `<p class="say">Drei Zahlenpaare und ein Hebel. Der Makler mag es klassisch.</p><div class="wheels six" id="vw">${wheelsHTML(6, true)}</div><button type="button" class="big" id="vGo">Hebel umlegen</button><p class="st" id="vSt" aria-live="polite"></p>`,
+    mount(b) {
+      wheels($('#vw', b), v);
+      $('#vGo', b).onclick = () => {
+        const got = [v[0] * 10 + v[1], v[2] * 10 + v[3], v[4] * 10 + v[5]];
+        if (got.join() !== SOL.tresor.join()) { S.errors++; Snd.bad(); const st = $('#vSt', b); st.className = 'st bad'; st.textContent = 'Der Hebel bewegt sich keinen Millimeter.'; return; }
+        S.f.tresor = true; Snd.clunk(); closeModal(true); paint(); save();
+        say('du', 'Die Bolzen fahren zurück. Schwer und lautlos schwingt die Tür auf.'); say('tamar', 'Offen! Hol die Kapsel.');
+      };
+    } });
+}
+function openInside() {
+  const got = S.f.kapsel;
+  openModal({ title: 'Im Tresor', html: `<svg id="in" viewBox="0 0 320 200" role="group" aria-label="Das Innere des Tresors"><defs><radialGradient id="ig"><stop offset="0" stop-color="#ffd58a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient></defs><rect width="320" height="200" fill="#080c0f"/><path d="M0 70h320M0 152h320" stroke="#1d2a31" stroke-width="4"/><g fill="#d2a24c" stroke="#8a6a2f"><rect x="18" y="52" width="38" height="16"/><rect x="60" y="52" width="38" height="16"/><rect x="38" y="34" width="38" height="16"/></g><rect x="236" y="36" width="12" height="32" fill="#4a3622"/><rect x="250" y="32" width="12" height="36" fill="#3a2a1a"/><rect x="264" y="38" width="12" height="30" fill="#5a2226"/><rect x="278" y="34" width="12" height="34" fill="#4a3622"/><rect x="26" y="134" width="46" height="8" fill="#5a1f24"/><rect x="24" y="126" width="46" height="8" fill="#1f3a5a"/><rect x="28" y="118" width="46" height="8" fill="#2a4a2a"/><rect x="136" y="114" width="48" height="38" fill="#2c373d"/><rect x="128" y="108" width="64" height="8" fill="#3d484f"/><circle cx="160" cy="134" r="3" fill="${S.f.alarm ? '#39444a' : '#ff4136'}"/>${got ? '' : '<g id="cap" role="button" tabindex="0" aria-label="Messingkapsel" style="cursor:pointer"><circle cx="160" cy="94" r="34" fill="url(#ig)"/><rect x="141" y="88" width="38" height="14" rx="7" fill="#f0d08a" stroke="#8a6a2f"/><path d="M160 88v14" stroke="#8a6a2f"/><rect x="112" y="56" width="96" height="58" fill="transparent"/></g>'}<path d="M134 108V84a26 26 0 0 1 52 0v24z" fill="#bfe6f2" fill-opacity=".07" stroke="#bfe6f2" stroke-opacity=".5" stroke-width="1.5" pointer-events="none"/></svg><p class="say" id="inSay">${got ? 'Der Sockel ist leer. Zeit zu gehen.' : 'Goldbarren, Mappen, ein Stapel Pässe. Und auf einem Sockel unter Glas liegt eine Messingkapsel, graviert mit „Los 14“.'}</p>`,
+    mount(b) {
+      const c = $('#cap', b); if (!c) return;
+      c.addEventListener('click', () => {
+        if (!S.f.alarm) { Snd.bad(); return say('tamar', 'Stopp! Der Sockel hängt am Alarmkasten im Vorraum. Erst der Kasten, dann die Kapsel.'); }
+        S.f.kapsel = true; c.remove(); $('#inSay', b).textContent = 'Du hebst die Glashaube ab und nimmst die Kapsel vom Sockel. Nichts geschieht.';
+        give('kapsel'); say('tamar', 'Du hast sie. Vierzig Leben, Falke. Jetzt raus, zum Aufzug am Ende des Flurs.'); paint(); save();
+      });
+    } });
+}
+function toLobby() {
+  if (!S.f.kapsel) return say('du', 'Ohne die Liste gehst du hier nicht weg.');
+  S.act < 3 ? actCard(3) : go('lobby');
+}
+
+/* ===== Akt III: Aufzug und Tiefgarage ===== */
+function openMorse() {
+  const U = 240, seq = [], digits = SOL.lift.split('');
+  digits.forEach((d, di) => MORSE[d].split('').forEach((c, ci) => { seq.push([1, c === '.' ? 1 : 3, c]); seq.push([0, ci < 4 ? 1 : di < digits.length - 1 ? 5 : 12, ci < 4 ? '' : di < digits.length - 1 ? 'gap' : 'end']); }));
+  let i = 0, t = 0, cur = '', dead = false;
+  openModal({ title: 'Blick aus dem Fenster', html: `<svg viewBox="0 0 320 190" role="img" aria-label="Nächtliche Dächer. Auf dem Dach gegenüber blinkt eine Lampe."><defs><linearGradient id="ms" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081428"/><stop offset="1" stop-color="#2a4468"/></linearGradient><radialGradient id="mh"><stop offset="0" stop-color="#fff6c9" stop-opacity=".95"/><stop offset=".25" stop-color="#ffe08a" stop-opacity=".5"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient></defs><rect width="320" height="190" fill="url(#ms)"/><g fill="#fff" opacity=".8"><circle cx="24" cy="20" r="1"/><circle cx="70" cy="14" r=".8"/><circle cx="118" cy="30" r="1"/><circle cx="190" cy="16" r=".9"/><circle cx="224" cy="52" r=".8"/><circle cx="300" cy="24" r="1"/><circle cx="150" cy="56" r=".7"/></g><circle cx="262" cy="38" r="14" fill="#efe9d6"/><path d="M0 190v-70h22v-12h18v12h20V70l8-34 8 34v50h18V98h26v22h14V86h30v34h20v-18h32v18h16V92h24v28h20v-14h44v84z" fill="#060b10"/><path d="M36 190v-52h248v52z" fill="#0d151b"/><path d="M36 138h248" stroke="#22323c" stroke-width="3"/><rect x="212" y="116" width="18" height="22" fill="#0d151b"/><rect x="92" y="122" width="6" height="16" fill="#05090d"/><circle cx="95" cy="118" r="3.6" fill="#05090d"/><rect x="124" y="122" width="6" height="16" fill="#05090d"/><circle cx="127" cy="118" r="3.6" fill="#05090d"/><circle id="mH" cx="110" cy="128" r="38" fill="url(#mh)"/><circle id="mL" cx="110" cy="128" r="5" fill="#3a3320"/><path d="M160 0v190M0 96h320" stroke="#0b1114" stroke-width="7"/></svg><div class="tape"><small>Mitschrift</small><span id="mCur"></span></div><div class="tape"><small>Letzte Sendung</small><span id="mLast">${S.notes.includes('morse') ? strip(SOL.lift) : ''}</span></div><p class="say">Auf dem Dach gegenüber blinkt eine Lampe. Team Gimel sendet den Code in Schleife.</p>`,
+    mount(b) {
+      const L = $('#mL', b), H = $('#mH', b), curEl = $('#mCur', b), lastEl = $('#mLast', b);
+      const step = () => {
+        if (dead) return; const [on, d, x] = seq[i];
+        L.classList.toggle('on', !!on); H.classList.toggle('on', !!on);
+        if (on) Snd.beep(d * U / 1000);
+        else {
+          cur += sym(seq[i - 1][2]); if (x) cur += '   '; curEl.textContent = cur;
+          if (x === 'end') { lastEl.textContent = cur.trim(); note('morse'); }
+        }
+        t = setTimeout(() => { i = (i + 1) % seq.length; if (i === 0) { cur = ''; curEl.textContent = ''; } step(); }, d * U);
+      };
+      t = setTimeout(step, 700);
+    },
+    cleanup() { dead = true; clearTimeout(t); } });
+}
+function openLift() {
+  openModal({ title: 'Aufzug 2', html: padHTML(), mount(b) {
+    pad(b, 3, (code, api) => {
+      if (code !== SOL.lift) { S.errors++; Snd.bad(); api.lcd('ERR'); return api.msg('Der Aufzug rührt sich nicht.', 1); }
+      S.f.lift = true; Snd.ding(); api.lcd('OK'); save();
+      setTimeout(() => { if (S.phase !== 'play') return; closeModal(true); paint(); say('du', 'Ein Gong. Die Türen gleiten auf.'); setTimeout(() => { if (S.phase === 'play' && S.scene === 'lobby' && !mState) legende(); }, 1300); }, 700);
+    });
+  } });
+}
+function legende(fest) {
+  openModal({ title: 'Deine Legende', noClose: !!fest, html: `<p class="say">Unten an der Schranke steht ein Wachmann. Ab jetzt bist du der Techniker aus der Tasche. Präg dir seine Papiere ein, unten kannst du nicht mehr nachsehen.</p>${legendeHTML()}<button type="button" class="big" id="lgGo">Eingeprägt. Abwärts</button>`, mount(b) {
+    $('#lgGo', b).onclick = () => { Snd.click(); closeModal(true); toGarage(); };
+  } });
+}
+function toGarage() {
+  lock = true; closeSheet(); go('garage');
+  say('du', 'Tiefgarage. Neonlicht, Beton, und an der Schranke ein Wachmann, der dich längst gesehen hat.');
+  setTimeout(() => { if (S.phase === 'play' && S.scene === 'garage' && lock && !mState) talk(); }, 1500);
+}
+function talk() {
+  let qi = 0, miss = 0, cd = null;
+  const OK = ['Hm.', 'Steht so auf meiner Liste.', 'Um die Zeit. Na dann.', 'Stimmt.'], pips = () => '●'.repeat(miss) + '○'.repeat(Math.max(0, M().fehler - miss));
+  openModal({ title: 'An der Schranke', cls: 'low', noClose: true, html: '<div id="talk"></div>',
+    mount(b) {
+      const box = $('#talk', b), alive = () => mState && mState.title === 'An der Schranke' && S.phase === 'play';
+      const ask = () => {
+        const [q, as] = QA[qi], opts = shuffle(as.map((t, i) => [t, i === 0]));
+        box.innerHTML = `<p class="gq"><span class="who">WACHE</span>${q}</p><div class="tbar"><i></i></div><div class="opts">${opts.map(o => `<button type="button">${o[0]}</button>`).join('')}</div><p class="susp">Misstrauen <b>${pips()}</b></p>`;
+        say('wache', q, true);
+        const fill = $('.tbar i', box);
+        cd = countdown(M().rede, p => { fill.style.width = (p * 100) + '%'; }, () => answer(null));
+        $$('.opts button', box).forEach((bt, i) => { bt.onclick = () => answer(opts[i]); });
+      };
+      const answer = o => {
+        if (cd) cd.stop(); $$('.opts button', box).forEach(bt => { bt.disabled = true; });
+        const good = !!(o && o[1]);
+        if (o) say('du', '„' + o[0] + '“', true);
+        if (good) Snd.ok(); else { miss++; S.errors++; Snd.bad(); try { if (navigator.vibrate) navigator.vibrate(150); } catch (e) {} }
+        const react = good ? OK[qi] : o ? 'Das steht hier aber anders.' : 'Na? Fällt Ihnen das nicht ein?';
+        $('.gq', box).innerHTML = `<span class="who">WACHE</span>${react}`; $('.susp b', box).textContent = pips(); say('wache', react, true);
+        if (miss >= M().fehler) return setTimeout(() => { if (alive()) caught(); }, 1200);
+        qi++;
+        setTimeout(() => { if (!alive()) return; qi === QA.length ? ending() : ask(); }, 1200);
+      };
+      ask();
+    },
+    cleanup() { if (cd) cd.stop(); } });
+}
+function caught() { lock = false; closeModal(true); Snd.lose(); endScreen('wache'); }
+function ending() {
+  closeModal(true); running = false; S.f.gate = true; paint(); S.phase = 'won'; clearSave(); Snd.win(); drawHud();
+  say('wache', 'Brandt, ja. Schönen Feierabend.');
+  say('du', 'Die Schranke hebt sich. Du gehst, nicht zu schnell, die Rampe hinauf in die Seitengasse. Ein Lieferwagen rollt heran, die Schiebetür steht offen.');
+  setTimeout(() => { if (S.phase === 'won') endScreen('sieg'); }, 5200);
+}
+function timeUp() { S.left = 0; drawTimer(); Snd.lose(); endScreen('zeit'); }
+
+const HOT = {
+  office: {
+    regal() { if (uvOn()) return uvSay('Auf den Buchrücken leuchtet nichts. Nur Staub.'); say('du', 'Auktionskataloge, Kunstbände, ein zerlesenes Schachbuch. Nichts, was dir jetzt hilft.'); },
+    uhren() { if (uvOn()) return uvSay('Alte Fingerabdrücke auf dem Glas, sonst nichts.'); openClocks(); },
+    bild() { openPainting(); },
+    orchidee() {
+      if (uvOn()) return uvSay('Die Blüten schimmern bläulich. Eine Botschaft ist das nicht.');
+      if (S.inv.includes('spray')) return say('du', 'Die Orchidee hat schon ruhigere Nächte gesehen.');
+      say('du', 'Eine Orchidee, frisch besprüht. Die Sprühflasche daneben steckst du ein. Feiner Wassernebel kann nützlich sein.'); give('spray'); paint();
+    },
+    laptop() { uvOn() ? uvDesk() : openLaptop(); },
+    lade() { uvOn() ? uvDesk() : openDrawer(); },
+    lampe() { toggleLamp(); },
+    korb() { if (uvOn()) return uvSay('Im Papierkorb leuchtet nichts.'); openMemo(); },
+    tuer() {
+      if (!uvOn()) return openDoor();
+      if (!S.f.lampOff) return tooBright();
+      say('du', 'Auf dem Tastenfeld leuchten Fingerabdrücke. Abgegriffen sind die Tasten 2, 4, 6 und 9.'); note('finger');
+    },
+  },
+  vault: {
+    bilder() { openGallery(); },
+    tasche() { openBag(); },
+    alarm() { openAlarm(); },
+    boden() { lasers(); },
+    tresor() { if (!S.f.durch) return lasers(); S.f.tresor ? openInside() : openVault(); },
+  },
+  lobby: {
+    fenster() { openMorse(); },
+    treppe() { say('du', 'Stiefel auf Stein, viele. Sie sind schon im zweiten Stock. Da kommst du nicht runter.'); },
+    plan() { say('du', 'Der Lageplan zeigt: Aufzug 2 fährt direkt in die Tiefgarage. Von dort führt eine Rampe in die Seitengasse.'); },
+    aufzug() { S.f.lift ? legende() : openLift(); },
+  },
+  garage: {},
+};
+
+/* ===== Deckblatt, Lage, Abschluss ===== */
+const coverStart = cover.innerHTML;
+function resetRun() {
+  tool = null; lock = false; running = false; endWach(); closeModal(true); closeSheet();
+  if (typing) { clearInterval(typing.id); typing = null; } queue.length = 0; telex.textContent = '';
+}
+function startScreen() {
+  const m = S.mode; resetRun(); S = fresh(m); Snd.droneStop();
+  cover.innerHTML = coverStart; cover.hidden = false; cover.scrollTop = 0;
+  const r = $(`input[name=mode][value=${m}]`, cover); if (r) r.checked = true;
+  const sv = loadSave(), br = $('#btnResume', cover);
+  if (sv && br) { br.hidden = false; br.textContent = `Einsatz fortsetzen (${fmt(sv.left)})`; }
+  drawHud();
+}
+let briefT = 0;
+function brief() {
+  const sel = $('input[name=mode]:checked', cover); S = fresh(sel ? sel.value : S.mode); drawHud(); Snd.droneStart();
+  cover.innerHTML = '<div class="cv"><div class="cv-top">Akte 613 · Lage</div><div id="bf"></div><div class="cv-act"><button class="go" type="button" data-go="play">Funkkontakt aufnehmen</button></div></div>'; cover.scrollTop = 0;
+  const box = $('#bf', cover); let pi = 0, ci = 0, p = null;
+  const all = () => { clearInterval(briefT); box.innerHTML = BRIEF.map(t => `<p>${t}</p>`).join(''); };
+  clearInterval(briefT);
+  briefT = setInterval(() => {
+    if (!box.isConnected || pi >= BRIEF.length) return clearInterval(briefT);
+    if (!p) { p = document.createElement('p'); box.append(p); ci = 0; }
+    ci += 2; p.textContent = BRIEF[pi].slice(0, ci);
+    if (ci >= BRIEF[pi].length) { p = null; pi++; }
+  }, 22);
+  box.addEventListener('click', all);
+}
+function begin() {
+  resetRun(); clearInterval(briefT); S = fresh(S.mode); S.phase = 'play';
+  cover.hidden = true; go('office'); drawInv(); Snd.droneStart(); running = true; lastT = performance.now(); lastSec = -1;
+  say('tamar', `Falke, hier Tamar. Die Tür hat dich eingesperrt, und das Sicherheitsteam ist in ${M().min} Minuten bei dir.`);
+  say('tamar', 'Sieh dich um und tippe an, was dir auffällt. Dein Feldhandbuch steckt unten im Inventar.');
+  save();
+}
+function resume(d) {
+  if (!d) return startScreen();
+  resetRun(); clearInterval(briefT); S = Object.assign(fresh(d.mode), d); S.phase = 'play';
+  S.log.forEach(([w, t]) => { addLine(w).textContent = t; }); telex.scrollTop = telex.scrollHeight;
+  cover.hidden = true; go(S.scene); drawInv(); Snd.droneStart(); running = true; lastT = performance.now(); lastSec = -1;
+  say('tamar', 'Die Verbindung steht wieder. Weiter, Falke.');
+  if (S.scene === 'garage') legende(true);
+  else if (S.scene === 'office' && S.f.lade && !S.f.wach) setTimeout(wachEvent, 1500);
+}
+function abort() { clearSave(); startScreen(); }
+function endScreen(kind) {
+  resetQuiet();
+  const stats = `<div class="stats"><div><small>Restzeit</small><b>${S.overtime ? 'keine' : fmt(S.left)}</b></div><div><small>Stufe</small><b>${M().name}</b></div><div><small>Hinweise</small><b>${S.hints}</b></div><div><small>Fehlgriffe</small><b>${S.errors}</b></div></div>`;
+  const head = (top, a, b, left, st, heb) => `<div class="cv-top">Akte 613 · ${top}</div><h1>${a}<br>${b}</h1><div class="cv-row">${left}<div class="stamp" aria-hidden="true">${st}${heb ? `<span lang="he" dir="rtl">${heb}</span>` : ''}</div></div>`;
+  let h;
+  if (kind === 'sieg') {
+    const fr = S.left / S.total;
+    const r = S.overtime ? ['Davongekommen', 'Ohne Uhr, aber mit der Liste. Beim nächsten Mal mit Zeitlimit?']
+      : S.hints === 0 && S.errors <= 1 && fr >= .35 ? ['Legende des Dienstes', 'Kein Hinweis, kaum ein Fehlgriff, reichlich Zeit. Besser geht es nicht.']
+      : S.hints <= 2 && S.errors <= 4 && fr >= .15 ? ['Katsa erster Klasse', 'Saubere Arbeit unter Druck.']
+      : ['Feldagent', 'Auftrag erfüllt. Mit weniger Hinweisen und Fehlgriffen steigst du im Rang.'];
+    h = head('Abschlussbericht', 'Auftrag', 'erfüllt', `<p class="rank">${r[0]}</p>`, 'Erledigt', '\u05DB\u05DC \u05D4\u05DB\u05D1\u05D5\u05D3') + `<p>${r[1]}</p>${stats}<p>„Kol hakavod, Falke“, sagt Tamar, als die Schiebetür zufällt. „Die KARMEL-Liste ist in Sicherheit.“</p><p>„Und RABE?“</p><p>„Hat sich vor einer Stunde gemeldet. Sitzt im Nachtzug nach Zürich.“</p><div class="cv-act"><button class="go" type="button" data-go="start">Noch einmal spielen</button></div>`;
+  } else if (kind === 'zeit') {
+    S.phase = 'over';
+    h = head('Abbruch', 'Zeit', 'abgelaufen', '<p class="cv-sub">Das Sicherheitsteam war schneller.</p>', 'Enttarnt') + `<p>Die Tür fliegt auf. Taschenlampen, Stimmen, Kabelbinder. In deinem Ohr ruft Tamar deinen Decknamen, dann rauscht es nur noch.</p>${stats}<div class="cv-act"><button class="go" type="button" data-go="again">Neuer Versuch</button><button class="go alt" type="button" data-go="overtime">Ohne Zeitlimit weiterspielen</button></div>`;
+  } else {
+    S.phase = 'over';
+    h = head('Zwischenfall', 'Legende', 'geplatzt', '<p class="cv-sub">Der Wachmann glaubt dir kein Wort.</p>', 'Enttarnt') + '<p>Der Wachmann tritt einen Schritt zurück und greift zum Funkgerät.</p><p>Team Gimel kann ihn einmal mit einem Fehlalarm weglocken. Das kostet dich zwei Minuten.</p><div class="cv-act"><button class="go" type="button" data-go="retry">Noch einmal an die Schranke</button><button class="go alt" type="button" data-go="again">Neuer Versuch von vorn</button></div>';
+  }
+  cover.innerHTML = `<div class="cv">${h}</div>`; cover.hidden = false; cover.scrollTop = 0; drawHud();
+}
+function resetQuiet() { running = false; lock = false; endWach(); closeModal(true); closeSheet(); Snd.droneStop(); }
+function backIn() { S.phase = 'play'; cover.hidden = true; running = true; lastT = performance.now(); Snd.droneStart(); drawHud(); }
+cover.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return; Snd.click();
+  const k = b.dataset.go;
+  if (k === 'brief') brief();
+  else if (k === 'play') begin();
+  else if (k === 'resume') resume(loadSave());
+  else if (k === 'start') startScreen();
+  else if (k === 'again') { clearSave(); begin(); }
+  else if (k === 'overtime') { S.overtime = true; backIn(); say('tamar', 'Falke? Du bist noch da? Dann bring es zu Ende, die Uhr spielt keine Rolle mehr.'); save(); if (S.scene === 'garage') legende(true); }
+  else if (k === 'retry') { backIn(); penalty(120); say('tamar', 'Team Gimel hat ihn mit einem Fehlalarm weggelockt, er kommt gleich zurück. Zweiter Versuch, und diesmal sitzt die Legende.'); save(); legende(true); }
+});
+cover.addEventListener('change', e => { if (e.target.name === 'mode') { S = fresh(e.target.value); drawHud(); } });
+
+/* ===== Start ===== */
+function boot(d) {
+  if (d && d.v === 1 && d.phase === 'play' && MODES[d.mode] && SCENES[d.scene]) return resume(d);
+  startScreen();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+const hotApi = window.claude && window.claude.hot;
+try { if (hotApi && hotApi.snapshot) hotApi.snapshot(() => S); } catch (e) {}
+if (hotApi && hotApi.ready) hotApi.ready(boot); else boot(hotApi && hotApi.data || {});
+})();
+</script>
+</body>
+</html>

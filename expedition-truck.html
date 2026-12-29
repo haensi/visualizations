@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Expeditionsmobil 8×8 Innenraum</title>
+<meta name="claude:search" content="Interaktives 3D-Modell eines Expeditionsmobils auf 8×8-Fahrgestell mit aufgeschnittener Wohnkabine. Man dreht und zoomt das Fahrzeug, springt per Leiste zu Sitzgruppe, Küche, Bad, Kinderkojen, Elternbett, Heckgarage, Technik, Dach und Fahrgestell und liest zu jeder Zone Maße und Ausstattung. Dunkle petrolfarbene Szene mit rotem Lateritboden, Tag- und Nachtansicht sowie Innenansicht auf Augenhöhe. Auch: Expedition Truck, Weltreisemobil, Overlander, Grundriss in 3D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: eine Welt, ein Thema (Abenddämmerung über rotem Lateritboden). Vollflächige 3D-Bühne,
+   Bedienung als schwebende Leisten: oben Titel, rechts Schalter, unten Zonenleiste + Infokarte. */
+:root{
+  color-scheme:dark;
+  --bg:#0e2227; --panel:rgba(13,33,38,.86); --line:rgba(239,230,210,.16);
+  --ink:#efe6d2; --dim:#a9b7b3; --accent:#f2a33a; --lagoon:#58c7b8; --laterit:#b5583c;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Barlow","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#stage{position:fixed;inset:0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
+  font:600 11.5px/1 var(--display);letter-spacing:.07em;text-transform:uppercase;
+  padding:5px 8px 5px 7px;border-radius:999px;background:rgba(13,33,38,.78);border:1px solid var(--line);
+  display:flex;align-items:center;gap:6px;transition:opacity .25s}
+.tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.tag.on{background:var(--accent);color:#1b1407;border-color:transparent}
+.tag.on::before{background:#1b1407}
+.tag.hide{opacity:0}
+
+header{position:fixed;left:0;right:0;top:0;padding:12px 16px 26px;pointer-events:none;
+  background:linear-gradient(#0e2227 0,rgba(14,34,39,.72) 55%,rgba(14,34,39,0))}
+header h1{margin:0;font:700 25px/1.05 var(--display);letter-spacing:.02em;text-transform:uppercase;text-wrap:balance}
+header p{margin:4px 0 0;font:500 13px/1.3 var(--body);color:var(--dim)}
+header p b{color:var(--accent);font-weight:600}
+
+#tools{position:fixed;right:12px;top:86px;display:flex;flex-direction:column;gap:8px}
+.tool{width:52px;padding:7px 0 6px;border-radius:12px;background:var(--panel);border:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;gap:3px;font:600 10.5px/1 var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
+.tool svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tool[aria-pressed="true"]{color:#1b1407;background:var(--accent);border-color:transparent}
+
+#dock{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:8px;
+  padding:26px 0 calc(10px + env(safe-area-inset-bottom));pointer-events:none;
+  background:linear-gradient(rgba(14,34,39,0),rgba(14,34,39,.82) 34%,#0e2227)}
+#dock>*{pointer-events:auto}
+#card{margin:0 12px;padding:12px 14px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:560px}
+#card .row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+#card h2{margin:0;font:700 21px/1.1 var(--display);letter-spacing:.03em;text-transform:uppercase}
+#card .pos{font:600 12px/1 var(--display);letter-spacing:.08em;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+#card .lead{margin:5px 0 0;font-size:14px;line-height:1.38;color:var(--ink)}
+#more{display:none;margin-top:9px;padding-top:9px;border-top:1px solid var(--line);max-height:34vh;overflow-y:auto}
+#card.open #more{display:block}
+#more ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+#more li{display:grid;grid-template-columns:108px 1fr;gap:10px;font-size:13.5px;line-height:1.35}
+#more li span:first-child{font:600 12.5px/1.45 var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--lagoon)}
+#more .trip{margin:10px 0 0;padding:8px 10px;border-left:3px solid var(--laterit);background:rgba(181,88,60,.14);
+  border-radius:0 8px 8px 0;font-size:13.5px;line-height:1.38}
+#more .trip b{font:600 12.5px/1 var(--display);letter-spacing:.07em;text-transform:uppercase;color:#e9967c;display:block;margin-bottom:3px}
+#toggle{margin-top:9px;font:600 12.5px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);
+  display:flex;align-items:center;gap:6px;padding:4px 0}
+#toggle svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;transition:transform .2s}
+#card.open #toggle svg{transform:rotate(180deg)}
+#nav{display:flex;align-items:center;gap:6px;padding:0 12px}
+#zones{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px 0}
+#zones::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:center;padding:10px 13px;border-radius:999px;background:var(--panel);border:1px solid var(--line);
+  font:600 14px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.chip[aria-current="true"]{background:var(--ink);color:#10262b;border-color:transparent}
+.step{flex:none;width:40px;height:40px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center}
+.step svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:9px 14px;border-radius:999px;background:rgba(13,33,38,.8);
+  border:1px solid var(--line);font:500 13px/1 var(--body);color:var(--ink);pointer-events:none;transition:opacity .6s;white-space:nowrap}
+#hint.gone{opacity:0}
+#fail{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;font-size:15px;line-height:1.45}
+@media (min-width:760px){
+  header h1{font-size:32px} #card{margin-left:16px} #nav{padding:0 16px;max-width:900px}
+  #more{max-height:40vh}
+}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels"></div>
+
+<header>
+  <h1>Expeditionsmobil 8×8</h1>
+  <p>Für <b>Südamerika</b> und <b>Madagaskar</b> · 6 feste Betten</p>
+</header>
+
+<div id="tools">
+  <button class="tool" id="t-cut" aria-pressed="true" aria-label="Schnittansicht ein oder aus">
+    <svg viewBox="0 0 24 24"><path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M12 12v9M3 8l9 4 9-4" stroke-dasharray="2.5 2.5"/></svg>Schnitt</button>
+  <button class="tool" id="t-in" aria-pressed="false" aria-label="Innenansicht auf Augenhöhe">
+    <svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Innen</button>
+  <button class="tool" id="t-night" aria-pressed="false" aria-label="Nachtansicht ein oder aus">
+    <svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>Nacht</button>
+  <button class="tool" id="t-tags" aria-pressed="true" aria-label="Beschriftung ein oder aus">
+    <svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>Namen</button>
+</div>
+
+<div id="dock">
+  <section id="card" aria-live="polite">
+    <div class="row"><h2 id="c-title"></h2><span class="pos" id="c-pos"></span></div>
+    <p class="lead" id="c-lead"></p>
+    <div id="more"><ul id="c-list"></ul><p class="trip" id="c-trip"></p></div>
+    <button id="toggle" aria-expanded="false" aria-controls="more"><span id="toggle-t">Details zeigen</span>
+      <svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+  </section>
+  <div id="nav">
+    <button class="step" id="prev" aria-label="Vorherige Zone"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="zones" role="tablist" aria-label="Zonen"></div>
+    <button class="step" id="next" aria-label="Nächste Zone"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+</div>
+<div id="hint"></div>
+<div id="fail">Die 3D-Ansicht konnte nicht starten. Bitte die Seite neu laden oder einen Browser mit WebGL nutzen.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* ---------- Inhalt: Zonen ----------
+   Koordinaten im Kofferraum-System: x 0 (Heck) … 7,78 (Front), y 0 (Boden) … 2,05, z 0 (links) … 2,36 (rechts).
+   view: at = Blickziel, span = Breite des Ausschnitts in m, az/el = Kamerawinkel in Grad, eye = Standpunkt der Innenansicht. */
+const ZONES=[
+ {id:"uebersicht",name:"Übersicht",at:[4.6,.7,1.18],span:12.4,vf:.5,az:-52,el:27,azP:-33,elP:33,spanP:9.4,tag:null,eye:[4.45,1.62,1.18,20,-8],
+  lead:"Wohnkoffer mit 7,78 m Innenlänge auf vierachsigem Allrad-Fahrgestell. Sechs feste Betten, damit abends nichts umgebaut werden muss.",
+  list:[["Fahrzeug","10,95 m lang · 2,48 m breit · 3,85 m hoch"],["Koffer innen","7,78 × 2,36 × 2,05 m, 60 mm GFK-Sandwich"],["Autarkie","700 l Wasser · 900 l Diesel · 2,6 kWp Solar · 20 kWh Lithium"],["Gewicht","ca. 24 t reisefertig (Annahme)"]],
+  trip:["Reiseziel","Verschifft wird ein Fahrzeug dieser Größe per RoRo: nach Montevideo für Südamerika, nach Toamasina für Madagaskar. In einen Container passt es nicht."]},
+ {id:"sitzgruppe",name:"Sitzgruppe",at:[6.85,.75,1.18],span:3.6,az:-128,el:38,tag:[6.88,1.2,1.18],eye:[5.25,1.6,1.18,0,-16],
+  lead:"U-Sitzgruppe für sechs direkt hinter dem Fahrerhaus, mit Panoramafenstern links und rechts.",
+  list:[["Tisch","1,00 × 0,90 m auf Säule, absenkbar zum Notbett"],["Durchstieg","70 × 80 cm ins Fahrerhaus, von innen verriegelbar"],["Unter den Bänken","Batterien rechts, Wechselrichter und Heizung links"]],
+  trip:["Unterwegs","Der Durchstieg erlaubt Losfahren, ohne auszusteigen. Das zählt auf abgelegenen Stellplätzen mehr als jeder Komfort."]},
+ {id:"kueche",name:"Küche",at:[5.3,.8,1.18],span:3.1,az:-72,el:40,tag:[5.36,1.25,.32],eye:[4.55,1.62,1.5,-32,-27],
+  lead:"Zeilenküche über beide Seiten: links Spüle und Induktionsfeld, rechts Kühl-Gefrier-Kombi, Backofen und Vorräte.",
+  list:[["Kochen","Induktion 2 Zonen, Backofen, alles elektrisch"],["Kühlen","Kompressor 190 l + 60 l Gefrierfach"],["Wasser","Zweiter Hahn mit Aktivkohle- und UV-Stufe für Trinkwasser"],["Fläche","1,9 m Arbeitsplatte, Auszüge mit Verriegelung"]],
+  trip:["Unterwegs","Ohne Gas entfallen Flaschen, Adapter und Füllstationen, die in jedem Land anders sind. Der Strom dafür kommt vom Dach."]},
+ {id:"eingang",name:"Eingang",at:[4.3,.9,1.6],span:3.1,az:-62,el:27,tag:[4.3,1.3,2.3],eye:[4.5,1.6,1.05,102,-14],
+  lead:"Tür auf der rechten Seite mit ausfahrbarer Treppe. Dahinter Garderobe und Schuhschrank als Schmutzschleuse.",
+  list:[["Tür","70 cm breit, Fenster, zweite Tür aus Moskitogaze"],["Treppe","Scherentreppe, hängt frei und wird von innen eingefahren"],["Garderobe","40 cm Hochschrank für Jacken, Stiefel, Regenzeug"]],
+  trip:["Unterwegs","Fast ganz Südamerika und Madagaskar fahren rechts. Mit der Tür rechts steigen alle zum Straßenrand hin aus, nicht in den Verkehr."]},
+ {id:"bad",name:"Bad",at:[4.14,.8,.46],span:2.3,az:-97,el:37,tag:[4.14,1.3,.4],eye:[4.33,1.6,1.3,263,-24],
+  lead:"Nasszelle gegenüber der Tür. Der ganze Raum ist Duschwanne, WC und Waschbecken stehen an den Stirnseiten.",
+  list:[["Maße","1,22 × 0,92 m"],["WC","Trenntoilette, braucht weder Chemie noch Entsorgungsstation"],["Dusche","Mischarmatur mit Sparbrause, ca. 5 l pro Minute"],["Lüftung","Klappfenster mit Gaze und Wandlüfter"]],
+  trip:["Unterwegs","Entsorgungsstationen für Kassettentoiletten gibt es außerhalb Europas kaum. Die Trenntoilette macht davon unabhängig."]},
+ {id:"kojen",name:"Kinderkojen",at:[2.5,.9,1.0],span:3.2,az:-116,el:34,tag:[2.52,1.55,1.18],eye:[3.95,1.5,1.18,180,-8],
+  lead:"Vier feste Kojen in zwei Etagen beidseits des Gangs. Eine Schiebetür trennt den Schlafteil vom Wohnraum.",
+  list:[["Kojen","4 × 1,90 × 0,74 m"],["Je Koje","Fenster mit Gaze, Leselicht, Ablage, Vorhang"],["Oben","Rausfallschutz und Leiter am Gang"],["Stauraum","Fächer am Fußende, Kleiderschrank am Eingang"]],
+  trip:["Unterwegs","Eigene Kojen mit Vorhang geben jedem Kind einen Rückzugsort. Auf Reisen über viele Monate ist das der wichtigste Quadratmeter."]},
+ {id:"bett",name:"Elternbett",at:[.78,1.3,1.18],span:3.2,az:-40,el:44,tag:[.78,1.5,1.18],eye:[2.7,1.6,1.18,180,-6],
+  lead:"Querbett im Heck auf 1 m Höhe, erreichbar über zwei Stufen. Fenster auf drei Seiten sorgen für Durchzug.",
+  list:[["Liegefläche","2,00 × 1,45 m"],["Sitzhöhe","ca. 0,89 m über der Matratze"],["Ablagen","links und rechts je 18 cm"],["Fenster","3 Stück mit Moskitogaze und Verdunklung"]],
+  trip:["Unterwegs","An Madagaskars Küsten bleibt es nachts feuchtwarm. Querlüftung durch drei Fenster spart oft die Klimaanlage."]},
+ {id:"garage",name:"Heckgarage",at:[.8,.6,1.6],span:2.6,az:102,el:13,tag:[.78,.5,2.42],eye:[2.7,1.6,1.18,180,-6],
+  lead:"Stauraum unter dem Elternbett über die volle Breite, von beiden Seiten durch Klappen zugänglich.",
+  list:[["Volumen","ca. 3,3 m³, 0,95 m lichte Höhe"],["Inhalt","Fahrräder, Bergematerial, Ersatzteile, Werkzeug"],["Druckluft","Anschluss für Reifen und Schlagschrauber"]],
+  trip:["Unterwegs","Wer weit weg von Werkstätten fährt, nimmt Filter, Riemen, Schläuche und Flickzeug selbst mit. Hier ist der Platz dafür."]},
+ {id:"technik",name:"Technik",at:[6.75,.35,1.18],span:3.3,az:-104,el:36,tag:[6.9,.28,2.08],eye:[5.3,1.55,1.18,0,-30],xray:true,
+  lead:"Strom und Wärme sitzen unter den Sitzbänken, das Frischwasser unter den Kinderkojen. Alles liegt im beheizten Raum und tief im Fahrzeug.",
+  list:[["Strom","LiFePO4 24 V mit 20 kWh, Wechselrichter 5 kVA"],["Wasser","2 × 350 l Frisch unter den Kojen, 200 l Grau am Rahmen"],["Wärme","Dieselheizung mit Höhenanpassung, Boiler, Filter mit UV-Stufe"],["Kälte","Dachklimaanlage, läuft tagsüber meist direkt über Solar"]],
+  trip:["Unterwegs","Auf dem Altiplano liegen Stellplätze zwischen 3.600 und gut 4.500 m. Ohne Höhenanpassung verrußt eine Dieselheizung dort."]},
+ {id:"dach",name:"Dach",at:[3.9,2.2,1.18],span:9.2,vf:.55,az:-70,el:62,azP:-36,elP:52,spanP:7.2,tag:[3.3,2.4,1.18],eye:[4.45,1.62,1.18,20,24],roof:true,
+  lead:"Begehbares Dach mit sechs Solarmodulen, zwei Luken und der Klimaanlage. Alles bleibt unter 3,85 m Gesamthöhe.",
+  list:[["Solar","6 Module, zusammen ca. 2,6 kWp"],["Luken","über Küche und Elternbett, beide mit Gaze"],["Klima","1 Dachgerät über der Küche"],["Höhe","3,85 m über alles"]],
+  trip:["Unterwegs","Jeder Zentimeter Höhe kostet bei Ästen, Stromleitungen und Dorfdurchfahrten. Deshalb liegt auf dem Dach nichts auf Trägern."]},
+ {id:"fahrgestell",name:"Fahrgestell",at:[4.4,-.6,1.18],span:12.6,vf:.45,az:128,el:9,azP:31,elP:9,spanP:7.4,atP:[6.3,-.55,1.18],tag:[5.2,-.75,2.5],eye:[4.45,1.62,1.18,20,-8],closed:true,
+  lead:"Vier angetriebene Achsen, die beiden vorderen lenken. Einzelbereifung und Reifendruckanlage verteilen das Gewicht im Weichen.",
+  list:[["Radstand","1,80 + 3,90 + 1,40 m"],["Antrieb","8×8 mit Längs- und Quersperren, Geländeuntersetzung"],["Reifen","395/85 R20, zwei Ersatzräder am Heck"],["Tanks","2 × 450 l Diesel mit Vorfilter und Wasserabscheider"]],
+  trip:["Ehrlich gesagt","Für Madagaskar ist dieses Gewicht die größte Hürde. Flussfähren tragen dort teils nur wenige Tonnen, also Route vorab auf Fähren und Brücken prüfen."]}
+];
+/* ---------- Bühne ---------- */
+const stage=document.getElementById("stage");
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});}
+catch(e){document.getElementById("fail").style.display="grid";throw e;}
+const DPR=Math.min(window.devicePixelRatio||1,2);
+renderer.setPixelRatio(DPR);
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.18;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+const DAY={bg:0x1b3d44,fog:0x1b3d44,hemi:.74,sun:1.12,lamp:0,exp:1.12};
+const NIGHT={bg:0x071317,fog:0x071317,hemi:.16,sun:.10,lamp:1,exp:1.3};
+scene.background=new THREE.Color(DAY.bg);
+scene.fog=new THREE.Fog(DAY.fog,34,78);scene.fog.color.convertSRGBToLinear();
+const camera=new THREE.PerspectiveCamera(38,1,.05,200);
+
+const hemi=new THREE.HemisphereLight(0xd9ecee,0x8f7868,DAY.hemi);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0d8,DAY.sun);
+sun.position.set(-3,16,9);sun.target.position.set(4.6,0,0);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-9,right:9,top:8,bottom:-8,near:1,far:40});
+sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;
+scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight(0xbfe4ea,.28);fill.position.set(12,6,-10);scene.add(fill);
+
+/* ---------- Maße ---------- */
+const FLOOR=1.46;            // Oberkante Kofferboden über Grund
+const L=7.78,W=2.36,H=2.05;  // Koffer innen
+const WALL=.06;
+const ZOFF=-W/2;             // Koffer mittig auf der Fahrzeugachse
+const world=(x,y,z)=>new THREE.Vector3(x,FLOOR+y,z+ZOFF);
+
+/* ---------- Material ---------- */
+const lin=c=>new THREE.Color(c).convertSRGBToLinear();
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:lin(c),roughness:.82,metalness:0},o||{}));
+const mt={
+  sand:M(0xc7a468,{roughness:.6}), sandDark:M(0x9c7d49,{roughness:.7}),
+  shell:M(0xe7e2d4,{roughness:.55}), shellIn:M(0xf3f0e8,{roughness:.9}),
+  frame:M(0x1c2022,{roughness:.7,metalness:.3}), steel:M(0x4a5154,{roughness:.5,metalness:.5}),
+  alu:M(0xaeb6b8,{roughness:.38,metalness:.75}), tire:M(0x141516,{roughness:.95}),
+  rim:M(0x2b3033,{roughness:.55,metalness:.5}), glass:M(0x16303a,{roughness:.12,metalness:.3,transparent:true,opacity:.55}),
+  glassDark:M(0x0c1a20,{roughness:.15,metalness:.4}),
+  birch:M(0xdcc49a,{roughness:.7}), birchDark:M(0xc2a676,{roughness:.72}), top:M(0x39434a,{roughness:.45}),
+  floor:M(0x8d8a80,{roughness:.9}), mat:M(0x4b4f48,{roughness:1}),
+  olive:M(0x6f7d52,{roughness:.95}), oliveDark:M(0x586541,{roughness:.95}),
+  linen:M(0xf0eadc,{roughness:1}), pillow:M(0xfaf7ef,{roughness:1}),
+  bath:M(0xd6e0e2,{roughness:.35}), white:M(0xf6f6f2,{roughness:.4}), chrome:M(0xcdd3d6,{roughness:.2,metalness:.9}),
+  black:M(0x15181a,{roughness:.4}), inox:M(0xb9bfc1,{roughness:.3,metalness:.8}),
+  panel:M(0x18242c,{roughness:.25,metalness:.6}), battery:M(0x2f6f8f,{roughness:.5}), water:M(0x4aa7c9,{roughness:.3,transparent:true,opacity:.8}),
+  grey:M(0x8f979a,{roughness:.6}), orange:M(0xe2852d,{roughness:.6}), red:M(0xb23a2a,{roughness:.6}),
+  lamp:new THREE.MeshStandardMaterial({color:lin(0xfff3d6),emissive:lin(0xffd9a0),emissiveIntensity:0,roughness:.4}),
+  k1:M(0xe0b23c,{roughness:1}), k2:M(0xd9694a,{roughness:1}), k3:M(0x3f9c94,{roughness:1}), k4:M(0x4f79b8,{roughness:1}),
+  ground:M(0x8e452d,{roughness:1})
+};
+
+/* ---------- Bauhelfer ---------- */
+const truck=new THREE.Group();scene.add(truck);
+const cabin=new THREE.Group();cabin.position.set(0,FLOOR,ZOFF);truck.add(cabin);   // Innenraum-Koordinaten
+const pickable=[];
+function tagMesh(m,zone,shadow){m.castShadow=shadow!==false;m.receiveShadow=true;if(zone){m.userData.zone=zone;pickable.push(m);}return m;}
+// Quader über Eckpunkt + Größe
+function B(p,x,y,z,sx,sy,sz,mat,zone,shadow){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);
+  m.position.set(x+sx/2,y+sy/2,z+sz/2);p.add(tagMesh(m,zone,shadow));return m;}
+// Zylinder, axis "x" | "y" | "z", Mittelpunkt
+function C(p,r,len,axis,mat,cx,cy,cz,zone,seg){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,seg||20),mat);
+  if(axis==="x")m.rotation.z=Math.PI/2; else if(axis==="z")m.rotation.x=Math.PI/2;
+  m.position.set(cx,cy,cz);p.add(tagMesh(m,zone));return m;}
+// Polster: Quader mit runden Ecken im Grundriss und weicher Oberkante
+function P(p,x,y,z,sx,sy,sz,mat,zone,r){
+  r=Math.min(r||.05,sx/2-.001,sz/2-.001);const b=Math.min(.02,sy/3);
+  const s=new THREE.Shape();
+  s.moveTo(r,0);s.lineTo(sx-r,0);s.quadraticCurveTo(sx,0,sx,r);s.lineTo(sx,sz-r);s.quadraticCurveTo(sx,sz,sx-r,sz);
+  s.lineTo(r,sz);s.quadraticCurveTo(0,sz,0,sz-r);s.lineTo(0,r);s.quadraticCurveTo(0,0,r,0);
+  const g=new THREE.ExtrudeGeometry(s,{depth:sy-2*b,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:2,curveSegments:5});
+  g.rotateX(Math.PI/2);            // Grundriss (x,y)->(x,z), Extrusion nach unten
+  const m=new THREE.Mesh(g,mat);m.position.set(x,y+sy-b,z);p.add(tagMesh(m,zone));return m;}
+// Platte aus Umriss (Liste [u,v]) mit Löchern, für Wände
+function plate(pts,holes,thick){
+  const s=new THREE.Shape(pts.map(a=>new THREE.Vector2(a[0],a[1])));
+  (holes||[]).forEach(h=>{const [u,v,w,ht,r]=h;const q=new THREE.Path();const k=Math.min(r==null?.06:r,w/2,ht/2);
+    q.moveTo(u+k,v);q.lineTo(u+w-k,v);q.quadraticCurveTo(u+w,v,u+w,v+k);q.lineTo(u+w,v+ht-k);q.quadraticCurveTo(u+w,v+ht,u+w-k,v+ht);
+    q.lineTo(u+k,v+ht);q.quadraticCurveTo(u,v+ht,u,v+ht-k);q.lineTo(u,v+k);q.quadraticCurveTo(u,v,u+k,v);s.holes.push(q);});
+  return new THREE.ExtrudeGeometry(s,{depth:thick,bevelEnabled:false,curveSegments:6});}
+
+/* ---------- Boden ---------- */
+{const g=new THREE.Mesh(new THREE.CircleGeometry(90,64),mt.ground);g.rotation.x=-Math.PI/2;g.receiveShadow=true;scene.add(g);
+ // Reifenspuren im Laterit
+ const tr=M(0x7f3f2a,{roughness:1});
+ [-1.03,1.03].forEach(z=>{const t=new THREE.Mesh(new THREE.PlaneGeometry(46,.42),tr);t.rotation.x=-Math.PI/2;t.position.set(-22,.004,z);t.receiveShadow=true;scene.add(t);});
+ // ein paar Steine als Maßstab
+ const rock=M(0x6e3a2a,{roughness:1});
+ [[13.5,4.2,.34],[-3.6,-4.8,.5],[7.5,-5.6,.26],[-6,3.7,.3],[15,-2.8,.22],[1.5,6.4,.4]].forEach(a=>{
+   const r=new THREE.Mesh(new THREE.DodecahedronGeometry(a[2],0),rock);r.position.set(a[0],a[2]*.45,a[1]);r.rotation.set(a[0],a[1],a[2]*9);r.scale.y=.7;r.castShadow=r.receiveShadow=true;scene.add(r);});}
+/* ---------- Fahrgestell 8×8 ---------- */
+const AX=[9.0,7.2,3.3,1.9];           // Achsen: Radstand 1,80 + 3,90 + 1,40 m
+const RT=.60;                          // Reifenradius
+const tireGeo=new THREE.LatheGeometry([[.31,-.2],[.5,-.2],[.575,-.17],[.6,-.1],[.6,.1],[.575,.17],[.5,.2],[.31,.2]].map(a=>new THREE.Vector2(a[0],a[1])),36);
+const rimGeo=new THREE.CylinderGeometry(.325,.325,.3,24);
+const hubGeo=new THREE.CylinderGeometry(.13,.16,.1,16);
+const ringGeo=new THREE.TorusGeometry(.325,.022,8,32);
+function wheel(x,y,z,axis,zone){
+  const g=new THREE.Group();
+  const t=new THREE.Mesh(tireGeo,mt.tire),r=new THREE.Mesh(rimGeo,mt.rim),h=new THREE.Mesh(hubGeo,mt.orange),k=new THREE.Mesh(ringGeo,mt.grey);
+  h.position.y=.17;k.rotation.x=Math.PI/2;k.position.y=.15;
+  // Profilstollen als Ring aus Klötzen
+  for(let i=0;i<18;i++){const a=i/18*Math.PI*2;const s=new THREE.Mesh(new THREE.BoxGeometry(.035,.36,.09),mt.tire);s.position.set(Math.cos(a)*.6,0,Math.sin(a)*.6);s.rotation.y=-a;g.add(s);}
+  g.add(t,r,h,k);[t,r,h,k].forEach(m=>tagMesh(m,zone));
+  if(axis==="z+")g.rotation.x=Math.PI/2; else if(axis==="z-")g.rotation.x=-Math.PI/2; else g.rotation.z=Math.PI/2;
+  g.position.set(x,y,z);truck.add(g);return g;}
+AX.forEach(x=>{wheel(x,RT,1.03,"z+","fahrgestell");wheel(x,RT,-1.03,"z-","fahrgestell");
+  C(truck,.1,1.7,"z",mt.frame,x,RT,0,"fahrgestell");
+  const d=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),mt.frame);d.position.set(x,RT,.12);d.scale.set(1,1,.8);truck.add(tagMesh(d,"fahrgestell"));
+  C(truck,.05,.5,"y",mt.steel,x+.3,.95,.62,"fahrgestell",10);C(truck,.05,.5,"y",mt.steel,x+.3,.95,-.62,"fahrgestell",10);});
+// Rahmen, Hilfsrahmen, Kardanwelle
+[-.4,.4].forEach(z=>B(truck,-.02,.86,z-.045,10.25,.3,.09,mt.frame,"fahrgestell"));
+[.3,1.2,2.6,4.2,5.6,6.6,8.2,9.6].forEach(x=>B(truck,x,.9,-.4,.1,.2,.8,mt.frame,"fahrgestell"));
+B(truck,0,1.16,-.47,7.8,.22,.94,mt.steel,"fahrgestell");
+C(truck,.055,7.3,"x",mt.steel,5.5,.72,0,"fahrgestell",10);
+B(truck,5.2,.52,-.3,.8,.4,.6,mt.frame,"fahrgestell");                 // Verteilergetriebe
+// Tanks und Kästen zwischen 2. und 3. Achse
+function tank(x,z,len,zone,mat){const m=P(truck,x,.52,z,len,.62,.44,mat||mt.alu,zone,.09);
+  [.18,len-.22].forEach(d=>B(truck,x+d,.5,z-.012,.04,.66,.464,mt.frame,zone));return m;}
+tank(4.2,-1.22,1.55,"fahrgestell");tank(4.85,.78,1.55,"fahrgestell");
+B(truck,5.85,.6,-1.22,.62,.55,.44,mt.grey,"technik");                 // Grauwassertank 200 l
+// Kotflügel
+[[1.15,2.9],[6.45,1.5]].forEach(a=>[-1,1].forEach(s=>B(truck,a[0],1.27,s>0?.8:-1.23,a[1],.035,.43,mt.frame,"fahrgestell")));
+// Heck: Unterfahrschutz, Leuchten, Ersatzradträger
+B(truck,-.2,.78,-1.15,.12,.14,2.3,mt.frame,"fahrgestell");
+[-1,1].forEach(s=>{B(truck,-.215,.8,s*.95-.12,.02,.1,.24,mt.red,"fahrgestell");
+  B(truck,-.5,1.3,s*.61-.03,.44,.06,.06,mt.frame,"fahrgestell");B(truck,-.5,2.62,s*.61-.03,.44,.06,.06,mt.frame,"fahrgestell");
+  wheel(-.36,1.98,s*.61,"x","fahrgestell");});
+B(truck,-.56,1.3,-1.0,.06,1.38,.06,mt.frame,"fahrgestell");B(truck,-.56,1.3,.94,.06,1.38,.06,mt.frame,"fahrgestell");
+B(truck,-.56,1.94,-1.0,.06,.06,2.0,mt.frame,"fahrgestell");
+
+/* ---------- Fahrerhaus ---------- */
+{const g=new THREE.ExtrudeGeometry(new THREE.Shape([[7.99,1.27],[7.99,3.2],[9.7,3.24],[9.98,3.06],[10.27,2.18],[10.3,1.27]].map(a=>new THREE.Vector2(a[0],a[1]))),
+   {depth:2.44,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:2});
+ const cab=new THREE.Mesh(g,mt.sand);cab.position.z=-1.22;truck.add(tagMesh(cab,"fahrgestell"));
+ const ws=new THREE.Mesh(new THREE.BoxGeometry(.03,.84,2.12),mt.glassDark);ws.position.set(10.142,2.625,0);ws.rotation.z=.318;truck.add(tagMesh(ws,"fahrgestell"));
+ [-1,1].forEach(s=>{B(truck,9.05,2.2,s*1.245-.012,.92,.72,.024,mt.glassDark,"fahrgestell");B(truck,8.25,2.3,s*1.245-.012,.55,.6,.024,mt.glassDark,"fahrgestell");
+   B(truck,9.0,1.32,s*1.246-.006,.012,1.75,.012,mt.sandDark,null,false);                 // Türfuge
+   B(truck,10.12,2.55,s*1.24+(s>0?0:-.2),.04,.04,.2,mt.frame,"fahrgestell");B(truck,10.08,2.2,s*1.44-.05,.1,.62,.1,mt.frame,"fahrgestell");   // Spiegel
+   B(truck,9.72,1.0,s*1.02-.2,.3,.05,.4,mt.frame,"fahrgestell");B(truck,9.72,.72,s*1.02-.2,.3,.05,.4,mt.frame,"fahrgestell");               // Trittstufen
+   B(truck,10.44,.86,s*.9-.17,.03,.2,.34,mt.lamp,"fahrgestell");});
+ B(truck,10.02,.7,-1.22,.44,.57,2.44,mt.frame,"fahrgestell");                                // Stoßfänger
+ B(truck,10.29,1.36,-.95,.03,.7,1.9,mt.black,"fahrgestell");                                 // Kühlergrill
+ for(let i=0;i<5;i++)B(truck,10.31,1.42+i*.13,-.9,.02,.04,1.8,mt.sandDark,"fahrgestell");
+ B(truck,8.3,1.2,-1.2,1.45,.07,2.4,mt.frame,"fahrgestell");                                  // Radhausschale
+ B(truck,9.66,3.22,-1.0,.14,.12,2.0,mt.frame,"fahrgestell");                                 // Sonnenblende / Lichtbalken
+ for(let i=0;i<6;i++)B(truck,9.8,3.25,-.92+i*.33,.02,.07,.2,mt.lamp,"fahrgestell");
+ // Dachträger mit Kisten
+ B(truck,8.1,3.26,-1.05,1.4,.04,2.1,mt.frame,"fahrgestell");B(truck,8.2,3.3,-.95,.75,.32,.9,mt.grey,"fahrgestell");B(truck,8.2,3.3,.1,1.2,.26,.8,mt.sandDark,"fahrgestell");
+ // Ansaugschnorchel und Abgasrohr hinter dem Fahrerhaus
+ C(truck,.075,1.9,"y",mt.frame,7.91,2.45,1.1,"fahrgestell",14);C(truck,.12,.2,"y",mt.frame,7.91,3.48,1.1,"fahrgestell",14);
+ C(truck,.06,1.7,"y",mt.inox,7.91,2.3,-1.1,"fahrgestell",12);
+ // Faltenbalg des Durchstiegs
+ B(truck,7.84,FLOOR+.5,-.4,.16,.9,.8,mt.black,"sitzgruppe");
+ [-.31,.07].forEach(z=>P(truck,7.826,FLOOR+.52,z,.012,.5,.24,mt.steel,null,.05));
+ B(truck,7.832,FLOOR+1.08,-.33,.006,.2,.66,M(0x7fb0b8,{roughness:.3}),null,false);}
+// Einstiegstreppe rechts (unter der Tür)
+{const g=new THREE.Group();truck.add(g);
+ B(g,3.97,1.24,.82,.66,.14,.42,mt.frame,"eingang");
+ for(let i=0;i<4;i++)B(g,3.99,1.16-i*.29,1.27+i*.19,.62,.035,.24,mt.alu,"eingang");
+ [3.975,4.6].forEach(x=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.025,1.12,.05),mt.frame);m.position.set(x+.012,.78,1.66);m.rotation.x=.58;g.add(tagMesh(m,"eingang"));
+   const h=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1.5,8),mt.inox);h.position.set(x+.012,1.5,1.62);h.rotation.x=.58;g.add(tagMesh(h,"eingang"));});}
+/* ---------- Kofferhülle ---------- */
+const wallL=new THREE.Group(),wallR=new THREE.Group(),wallB=new THREE.Group(),wallF=new THREE.Group(),roofG=new THREE.Group();
+cabin.add(wallL,wallR,wallB,wallF,roofG);
+const TOP=H+.075,BOT=-.08,CH=.3,CX=.45;     // Heckschräge für den Böschungswinkel
+const sideOutline=[[CX,BOT],[L+WALL,BOT],[L+WALL,TOP],[-WALL,TOP],[-WALL,CH]];
+const WIN_L=[[6.25,.95,1.05,.62],[4.95,1.08,.8,.5],[3.95,1.38,.42,.34],[2.2,.62,.62,.3],[2.2,1.42,.62,.3],[.4,1.28,.75,.42]];
+const WIN_R=[[6.25,.95,1.05,.62],[5.38,1.08,.5,.5],[2.2,.62,.62,.3],[2.2,1.42,.62,.3],[.4,1.28,.75,.42]];
+const DOOR=[3.95,.0,.7,1.88,.03];
+function sideWall(group,z0,wins,extra,out){
+  const m=new THREE.Mesh(plate(sideOutline,wins.concat(extra||[]),WALL),mt.shell);m.position.z=z0;group.add(tagMesh(m,null));
+  wins.forEach(w=>{B(group,w[0],w[1],z0+.022,w[2],w[3],.016,mt.glass,null,false);
+    // Rahmen außen
+    const zf=out>0?z0+WALL:z0-.012,t=.035;
+    B(group,w[0]-t,w[1]-t,zf,w[2]+2*t,t,.012,mt.frame,null,false);B(group,w[0]-t,w[1]+w[3],zf,w[2]+2*t,t,.012,mt.frame,null,false);
+    B(group,w[0]-t,w[1],zf,t,w[3],.012,mt.frame,null,false);B(group,w[0]+w[2],w[1],zf,t,w[3],.012,mt.frame,null,false);});
+  // Klappe der Heckgarage
+  const zf=out>0?z0+WALL:z0-.014;
+  B(group,.55,.06,zf,.86,.82,.014,mt.shellIn,"garage",false);
+  [[.55,.06,.86,.02],[.55,.86,.86,.02],[.55,.06,.02,.82],[1.39,.06,.02,.82]].forEach(a=>B(group,a[0],a[1],zf+(out>0?.012:-.004),a[2],a[3],.006,mt.frame,null,false));
+  B(group,.9,.44,zf+(out>0?.014:-.02),.16,.04,.02,mt.black,null,false);}
+sideWall(wallL,-WALL,WIN_L,null,-1);
+sideWall(wallR,W,WIN_R,[DOOR],1);
+// Tür mit Fenster und Griff, Markise, Sandbleche
+B(wallR,3.96,.01,W+.012,.68,1.86,.04,mt.sand,"eingang");[[3.91,0,.04,1.93],[4.65,0,.04,1.93],[3.91,1.89,.78,.04]].forEach(a=>B(wallR,a[0],a[1],W-.012,a[2],a[3],.012,mt.frame,null,false));B(wallR,4.1,1.1,W+.006,.4,.5,.056,mt.glassDark,"eingang",false);
+B(wallR,4.54,.95,W+.05,.03,.16,.03,mt.black,"eingang",false);B(wallR,4.54,.95,W-.01,.03,.16,.03,mt.inox,"eingang",false);
+B(wallR,2.4,H-.1,W+WALL,4.2,.12,.11,mt.frame,"eingang");
+[0,1].forEach(i=>B(wallL,2.95,.14+i*.2,-WALL-.035-i*.03,1.1,.3,.03,mt.orange,"garage"));
+// Stirn- und Heckwand
+function endWall(group,x,outline,holes,zone){const g=plate(outline,holes,WALL);g.rotateY(-Math.PI/2);
+  const m=new THREE.Mesh(g,mt.shell);m.position.x=x;group.add(tagMesh(m,zone));return m;}
+endWall(wallF,L+WALL,[[-WALL,BOT],[W+WALL,BOT],[W+WALL,TOP],[-WALL,TOP]],[[.83,.55,.7,.8,.08]],null);
+endWall(wallB,0,[[-WALL,CH],[W+WALL,CH],[W+WALL,TOP],[-WALL,TOP]],[[.7,1.34,.96,.36]],null);
+B(wallB,-.04,1.34,.7,.016,.36,.96,mt.glass,null,false);
+{const len=Math.hypot(CX+WALL,CH-BOT),a=Math.atan2(CH-BOT,CX+WALL);            // Schrägblech unten am Heck
+ const m=new THREE.Mesh(new THREE.BoxGeometry(len,.05,W+2*WALL),mt.shell);m.position.set((CX-WALL)/2,(CH+BOT)/2,W/2);m.rotation.z=-a;wallB.add(tagMesh(m,null));}
+// Boden
+B(cabin,CX,BOT,-WALL,L+WALL-CX,-BOT,W+2*WALL,mt.shell,null);
+B(cabin,0,0,0,L,.006,W,mt.floor,null,false).receiveShadow=true;
+// Dach mit Solar, Luken, Klima
+B(roofG,-WALL,H,-WALL,L+2*WALL,.075,W+2*WALL,mt.shell,"dach");
+const pv=M(0x14233a,{roughness:.25,metalness:.5});
+[[1.12,.04],[1.12,1.19],[2.88,.04],[2.88,1.19],[5.92,.04],[5.92,1.19]].forEach(a=>{
+  B(roofG,a[0],TOP+.03,a[1],1.72,.035,1.13,mt.alu,"dach");B(roofG,a[0]+.02,TOP+.052,a[1]+.02,1.68,.016,1.09,pv,"dach",false);
+  for(let i=1;i<6;i++)B(roofG,a[0]+i*.287,TOP+.062,a[1]+.02,.004,.008,1.09,mt.alu,null,false);});
+function hatch(x,z,s){B(roofG,x,TOP,z,s,.07,s,mt.frame,"dach");B(roofG,x+.04,TOP+.07,z+.04,s-.08,.03,s-.08,mt.glass,"dach",false);
+  B(roofG,x+.04,H-.012,z+.04,s-.08,.012,s-.08,mt.lamp,null,false);}
+hatch(.35,.88,.6);hatch(4.69,.9,.56);
+P(roofG,5.3,TOP,.78,.56,.22,.8,mt.white,"dach",.1);B(roofG,5.34,TOP+.05,.84,.48,.1,.02,mt.frame,null,false);
+C(roofG,.012,.5,"y",mt.frame,7.6,TOP+.25,2.2,"dach",6);
+mt.ceil=M(0xf3f0e8,{roughness:1,emissive:lin(0xf3f0e8),emissiveIntensity:.4});
+B(roofG,0,H-.005,0,L,.005,W,mt.ceil,null,false);                 // helle Deckenverkleidung
+// Deckenleuchten (LED-Bänder) und Innenlampen
+const lamps=[];
+[[6.0,7.6,.5],[6.0,7.6,1.86],[4.8,5.9,1.18],[1.7,3.4,1.18],[.2,1.3,1.18]].forEach(a=>{
+  B(roofG,a[0],H-.014,a[2]-.02,a[1]-a[0],.014,.04,mt.lamp,null,false);
+  const p=new THREE.PointLight(0xffd9a6,0,5.5,1.6);p.position.set((a[0]+a[1])/2,H-.25,a[2]);cabin.add(p);lamps.push(p);});
+/* ---------- Innenausbau: Heck ---------- */
+const covers=[];const cover=m=>{covers.push(m);return m;};
+// Elternbett quer über der Heckgarage
+B(cabin,0,.95,0,1.5,.05,W,mt.birch,"bett");
+B(cabin,1.47,0,0,.03,1.0,W,mt.birch,"garage");
+B(cabin,0,1.0,0,1.5,.13,.17,mt.birch,"bett");B(cabin,0,1.0,W-.17,1.5,.13,.17,mt.birch,"bett");
+P(cabin,.03,1.0,.19,1.44,.16,1.98,mt.linen,"bett",.06);
+P(cabin,.1,1.16,.24,.58,.09,.38,mt.pillow,"bett",.08);P(cabin,.8,1.16,.24,.58,.09,.38,mt.pillow,"bett",.08);
+P(cabin,.04,1.155,.8,1.42,.035,1.36,mt.olive,"bett",.05);
+P(cabin,.04,1.19,1.75,1.42,.03,.4,mt.oliveDark,"bett",.05);
+B(cabin,1.5,0,.83,.6,.33,.7,mt.birch,"bett");B(cabin,1.5,.33,.83,.3,.33,.7,mt.birch,"bett");     // zwei Stufen
+B(cabin,1.5,.325,.83,.6,.012,.7,mt.mat,null,false);B(cabin,1.5,.655,.83,.3,.012,.7,mt.mat,null,false);
+// Heckgarage: Räder, Kisten, Werkzeug
+function bike(x,col){const g=new THREE.Group();cabin.add(g);
+  [.55,1.55].forEach(z=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.3,.022,8,24),mt.tire);t.rotation.y=Math.PI/2;t.position.set(x,.34,z);g.add(tagMesh(t,"garage"));});
+  const bar=(z1,y1,z2,y2)=>{const len=Math.hypot(z2-z1,y2-y1),m=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,len,8),col);
+    m.position.set(x,(y1+y2)/2,(z1+z2)/2);m.rotation.x=Math.atan2(z2-z1,y2-y1);g.add(tagMesh(m,"garage"));};
+  bar(.55,.34,.9,.72);bar(.9,.72,1.42,.7);bar(1.42,.7,1.55,.34);bar(.9,.72,1.1,.36);bar(1.1,.36,1.42,.7);bar(1.1,.36,.55,.34);bar(.9,.72,.86,.86);bar(1.42,.7,1.4,.9);
+  B(g,x-.05,.86,.78,.1,.03,.2,mt.black,"garage");B(g,x-.2,.9,1.39,.4,.025,.025,mt.black,"garage");}
+bike(.72,mt.orange);bike(.98,mt.battery);
+B(cabin,.5,.02,1.78,.42,.3,.52,mt.grey,"garage");B(cabin,.95,.02,1.78,.42,.3,.52,mt.grey,"garage");B(cabin,.5,.32,1.78,.42,.28,.52,mt.sandDark,"garage");
+B(cabin,.52,.02,.06,.5,.22,.36,mt.red,"garage");C(cabin,.11,.4,"x",mt.red,1.2,.14,.2,"garage",14);
+C(cabin,.2,.12,"z",mt.orange,1.15,.5,2.2,"garage",18);                                       // Bergegurt auf Rolle
+// Kinderkojen: 2 × 2 Etagen beidseits des Gangs
+[[0,mt.k1,mt.k2,1],[W-.74,mt.k3,mt.k4,-1]].forEach(a=>{const z0=a[0],edge=a[3]>0?z0+.72:z0;
+  B(cabin,1.53,0,z0,.02,H,.74,mt.birch,"kojen");                                               // Kopfwand zum Elternbett
+  cover(B(cabin,1.55,0,z0,1.95,.38,.74,mt.birch,"kojen"));
+  B(cabin,1.72,.02,z0+.06,1.6,.34,.62,mt.water,"technik",false);                               // Frischwasser 350 l
+  cover(P(cabin,1.57,.38,z0+.02,1.9,.12,.7,mt.linen,"kojen",.05));
+  cover(P(cabin,2.1,.5,z0+.03,1.34,.03,.68,a[1],"kojen",.04));cover(P(cabin,1.6,.5,z0+.13,.36,.08,.48,mt.pillow,"kojen",.07));
+  B(cabin,1.55,1.2,z0,1.95,.04,.74,mt.birch,"kojen");
+  P(cabin,1.57,1.24,z0+.02,1.9,.11,.7,mt.linen,"kojen",.05);
+  P(cabin,2.1,1.35,z0+.03,1.34,.03,.68,a[2],"kojen",.04);P(cabin,1.6,1.35,z0+.13,.36,.08,.48,mt.pillow,"kojen",.07);
+  B(cabin,2.05,1.24,edge,1.1,.24,.02,mt.birch,"kojen");                                         // Rausfallschutz
+  [3.17,3.43].forEach(x=>B(cabin,x,0,edge,.025,1.5,.02,mt.birchDark,"kojen"));
+  [.3,.62,.94].forEach(y=>B(cabin,3.19,y,edge,.24,.025,.02,mt.birchDark,"kojen"));               // Leiter
+  [.74,1.56].forEach(y=>B(cabin,1.6,y,a[3]>0?z0+.02:z0+.68,.06,.05,.04,mt.lamp,null,false));    // Leselicht
+  B(cabin,3.5,0,z0,.03,H,.74,mt.shellIn,a[3]>0?"bad":"kojen");});                                // Trennwand zum Wohnraum
+B(cabin,3.468,0,.03,.022,1.96,.7,mt.birchDark,"kojen");                                          // Schiebetür, offen
+B(cabin,3.5,1.97,.74,.03,H-1.97,.88,mt.shellIn,"kojen");
+/* ---------- Innenausbau: Bad und Eingang ---------- */
+B(cabin,3.53,0,.92,.5,H,.03,mt.shellIn,"bad");B(cabin,4.63,0,.92,.15,H,.03,mt.shellIn,"bad");B(cabin,4.03,1.95,.92,.6,H-1.95,.03,mt.shellIn,"bad");
+B(cabin,4.75,0,0,.03,H,.95,mt.shellIn,"bad");
+B(cabin,3.56,0,.955,.52,1.94,.02,mt.birchDark,"bad");                                             // Schiebetür, offen
+B(cabin,3.53,0,0,1.22,.04,.92,mt.bath,"bad");B(wallL,3.53,.04,.002,1.22,1.28,.008,mt.bath,"bad",false);
+B(cabin,3.532,.04,0,.008,1.6,.92,mt.bath,"bad",false);B(cabin,4.742,.04,0,.008,1.6,.92,mt.bath,"bad",false);
+C(cabin,.045,.006,"y",mt.steel,4.2,.043,.5,"bad",14);                                             // Ablauf
+P(cabin,3.57,.04,.24,.42,.42,.42,mt.white,"bad",.1);P(cabin,3.58,.46,.25,.4,.03,.4,mt.grey,"bad",.1);   // Trenntoilette
+B(cabin,4.44,.04,.06,.3,.8,.5,mt.birch,"bad");B(cabin,4.42,.84,.04,.33,.03,.54,mt.top,"bad");
+C(cabin,.15,.07,"y",mt.white,4.58,.9,.31,"bad",20);C(cabin,.012,.2,"y",mt.chrome,4.7,.96,.31,"bad",8);B(cabin,4.6,1.05,.3,.11,.014,.02,mt.chrome,"bad",false);
+B(cabin,4.735,1.12,.1,.006,.5,.42,mt.inox,"bad",false);                                            // Spiegel
+C(cabin,.012,1.0,"y",mt.chrome,4.15,1.42,.04,"bad",8);C(cabin,.07,.02,"y",mt.chrome,4.15,1.92,.13,"bad",14);B(cabin,4.14,1.9,.03,.02,.02,.1,mt.chrome,"bad",false);
+B(cabin,3.6,1.15,.905,.3,.34,.012,mt.k3,"bad",false);                                              // Handtuch
+// Eingang: Garderobe, Matte, Bedienpanel, Feuerlöscher
+B(cabin,3.53,0,W-.6,.4,H,.6,mt.birch,"eingang");B(cabin,3.72,.08,W-.61,.006,1.9,.004,mt.birchDark,null,false);
+B(cabin,3.68,.95,W-.625,.014,.18,.014,mt.black,null,false);B(cabin,3.76,.95,W-.625,.014,.18,.014,mt.black,null,false);
+B(cabin,3.97,.006,W-.78,.66,.014,.74,mt.mat,"eingang",false);
+B(cabin,3.93,1.25,W-.52,.008,.2,.3,mt.panel,"technik",false);
+C(cabin,.045,.32,"y",mt.red,4.66,.3,W-.3,"eingang",12);
+
+/* ---------- Innenausbau: Küche ---------- */
+B(cabin,4.78,0,0,1.17,.86,.6,mt.birch,"kueche");B(cabin,4.78,.86,0,1.17,.04,.62,mt.top,"kueche");
+for(let i=0;i<3;i++){B(cabin,4.8+i*.385,.06,.6,.365,.78,.012,mt.birchDark,"kueche",false);
+  [.2,.48,.72].forEach(y=>B(cabin,4.9+i*.385,y,.612,.16,.014,.014,mt.black,null,false));}
+B(cabin,4.86,.895,.12,.44,.012,.38,mt.inox,"kueche",false);B(cabin,4.89,.9,.15,.38,.01,.32,mt.steel,"kueche",false);     // Spüle
+C(cabin,.014,.24,"y",mt.chrome,5.08,1.02,.08,"kueche",8);B(cabin,5.07,1.13,.08,.02,.02,.16,mt.chrome,"kueche",false);
+C(cabin,.01,.16,"y",mt.chrome,4.92,.98,.08,"kueche",8);B(cabin,4.915,1.05,.08,.012,.012,.1,mt.chrome,"kueche",false);      // Trinkwasserhahn
+B(cabin,5.4,.9,.1,.5,.008,.42,mt.black,"kueche",false);
+[[5.53,.23],[5.77,.39]].forEach(a=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.085,.006,6,24),mt.grey);r.rotation.x=Math.PI/2;r.position.set(a[0],.91,a[1]);cabin.add(r);});
+C(cabin,.095,.11,"y",mt.inox,5.53,.965,.23,"kueche",18);B(cabin,5.6,.99,.22,.14,.016,.02,mt.black,"kueche",false);         // Topf
+B(wallL,4.78,1.64,0,1.17,.39,.3,mt.birch,"kueche");B(wallL,4.8,1.63,.02,1.13,.012,.05,mt.lamp,null,false);
+B(wallL,5.365,1.66,.3,.006,.35,.004,mt.birchDark,null,false);
+// rechte Seite: Kühl-Gefrier-Kombi, Backofen, Oberschrank
+B(cabin,4.7,0,W-.62,.6,1.86,.62,mt.inox,"kueche");B(cabin,4.7,1.86,W-.62,.6,H-1.86,.62,mt.birch,"kueche");
+B(cabin,4.71,.62,W-.626,.58,.008,.004,mt.black,null,false);B(cabin,4.76,.72,W-.64,.02,.5,.02,mt.black,null,false);B(cabin,4.76,.3,W-.64,.02,.24,.02,mt.black,null,false);
+B(cabin,5.3,0,W-.6,.65,.86,.6,mt.birch,"kueche");B(cabin,5.3,.86,W-.62,.65,.04,.62,mt.top,"kueche");
+B(cabin,5.36,.28,W-.612,.53,.44,.012,mt.black,"kueche",false);B(cabin,5.4,.75,W-.625,.45,.016,.016,mt.inox,null,false);
+B(cabin,5.34,.06,W-.612,.57,.18,.012,mt.birchDark,"kueche",false);
+B(wallR,5.3,1.64,W-.3,.65,.39,.3,mt.birch,"kueche");B(wallR,5.32,1.63,W-.07,.61,.012,.05,mt.lamp,null,false);
+B(cabin,5.4,.9,W-.52,.34,.016,.24,mt.birchDark,"kueche",false);C(cabin,.07,.2,"y",mt.inox,5.82,1.0,W-.3,"kueche",14);       // Brett, Wasserkocher
+B(cabin,5.95,0,0,.03,.95,.62,mt.birch,"kueche");B(cabin,5.95,0,W-.62,.03,.95,.62,mt.birch,"kueche");
+B(roofG,5.32,H-.05,.9,.5,.05,.56,mt.white,"technik",false);                                                                  // Klima-Auslass
+
+/* ---------- Innenausbau: Sitzgruppe ---------- */
+cover(B(cabin,5.98,0,0,1.25,.4,.55,mt.birch,"sitzgruppe"));cover(B(cabin,5.98,0,W-.55,1.25,.4,.55,mt.birch,"sitzgruppe"));cover(B(cabin,7.23,0,0,.55,.4,W,mt.birch,"sitzgruppe"));
+cover(P(cabin,6.0,.4,.02,1.22,.1,.52,mt.olive,"sitzgruppe",.06));cover(P(cabin,6.0,.4,W-.54,1.22,.1,.52,mt.olive,"sitzgruppe",.06));
+cover(P(cabin,7.25,.4,.57,.5,.1,1.22,mt.olive,"sitzgruppe",.06));cover(P(cabin,7.25,.4,.02,.5,.1,.52,mt.olive,"sitzgruppe",.06));cover(P(cabin,7.25,.4,W-.54,.5,.1,.52,mt.olive,"sitzgruppe",.06));
+cover(P(cabin,6.02,.5,.01,1.72,.44,.1,mt.oliveDark,"sitzgruppe",.04));cover(P(cabin,6.02,.5,W-.11,1.72,.44,.1,mt.oliveDark,"sitzgruppe",.04));
+cover(P(cabin,7.66,.5,.13,.1,.44,.66,mt.oliveDark,"sitzgruppe",.04));cover(P(cabin,7.66,.5,1.57,.1,.44,.66,mt.oliveDark,"sitzgruppe",.04));
+P(cabin,7.5,.52,.16,.12,.3,.3,mt.k2,"sitzgruppe",.05);P(cabin,6.05,.52,W-.24,.3,.3,.12,mt.k1,"sitzgruppe",.05);                // Kissen
+P(cabin,6.22,.72,.68,.86,.035,1.0,mt.birch,"sitzgruppe",.09);C(cabin,.05,.7,"y",mt.inox,6.65,.36,1.18,"sitzgruppe",14);C(cabin,.2,.02,"y",mt.inox,6.65,.016,1.18,"sitzgruppe",20);
+B(cabin,6.36,.757,.86,.5,.003,.64,mt.linen,"sitzgruppe",false);B(cabin,6.42,.76,.94,.2,.002,.3,mt.water,null,false);B(cabin,6.66,.76,1.1,.14,.002,.26,mt.olive,null,false);   // Landkarte
+C(cabin,.04,.09,"y",mt.k2,6.98,.8,.82,"sitzgruppe",12);C(cabin,.04,.09,"y",mt.k3,6.34,.8,1.56,"sitzgruppe",12);                  // Becher
+B(wallL,6.0,1.66,0,1.78,.36,.28,mt.birch,"sitzgruppe");B(wallR,6.0,1.66,W-.28,1.78,.36,.28,mt.birch,"sitzgruppe");
+[0,1].forEach(i=>{B(wallL,6.59+i*.59,1.67,.28,.006,.34,.004,mt.birchDark,null,false);B(wallR,6.59+i*.59,1.67,W-.284,.006,.34,.004,mt.birchDark,null,false);});
+B(wallL,6.02,1.65,.05,1.74,.012,.05,mt.lamp,null,false);B(wallR,6.02,1.65,W-.1,1.74,.012,.05,mt.lamp,null,false);
+// Technik unter den Bänken
+for(let i=0;i<4;i++){B(cabin,6.03+i*.295,.02,W-.5,.27,.3,.42,mt.battery,"technik",false);B(cabin,6.08+i*.295,.32,W-.4,.05,.02,.05,mt.red,null,false);}
+B(cabin,6.03,.04,.05,.5,.3,.2,mt.panel,"technik",false);B(cabin,6.06,.25,.252,.44,.03,.004,mt.orange,null,false);                // Wechselrichter
+B(cabin,6.6,.02,.3,.46,.14,.17,mt.steel,"technik",false);C(cabin,.13,.42,"x",mt.white,6.86,.2,.17,"technik",16);                 // Heizung, Boiler
+[.72,.88,1.04].forEach((z,i)=>C(cabin,.055,.3,"y",i===2?mt.chrome:mt.k3,7.5,.17,z,"technik",12));                                 // Filterstufen + UV
+B(cabin,7.35,.02,1.3,.2,.14,.3,mt.steel,"technik",false);C(cabin,.02,.5,"z",mt.k3,7.6,.3,1.45,"technik",8);                       // Pumpe
+/* ---------- Zustand und Kamera ---------- */
+const $=id=>document.getElementById(id);
+const dock=$("dock"),card=$("card"),zonesEl=$("zones"),labelsEl=$("labels"),headerEl=document.querySelector("header");
+const RAD=Math.PI/180,ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const S={zone:0,cut:true,inside:false,night:false,tags:true,nightK:0,dirty:true};
+const orbit={t:new THREE.Vector3(),az:0,el:.5,r:20};        // Umlaufkamera
+const fp={p:new THREE.Vector3(),yaw:0,pitch:-.12};          // Innenansicht
+let anim=null,vw=1,vh=1,offY=0,offGoal=0,vel={az:0,el:0};
+
+function fitR(span,vf){
+  const usable=clamp(vh-dock.offsetHeight-headerEl.offsetHeight+40,vh*.3,vh);
+  const tv=Math.tan(38*RAD/2),th=tv*vw/vh;
+  if(vw<vh*.8)span*=1.32;
+  return Math.max(span/2/th,span*(vf||1.25)/2/(tv*usable/vh));}
+function zoneGoal(z){const p=vw<vh*.8&&z.azP!=null,at=p&&z.atP||z.at;return{t:world(at[0],at[1],at[2]),az:(p?z.azP:z.az)*RAD,el:(p?z.elP:z.el)*RAD,r:fitR(p?z.spanP:z.span,z.vf)};}
+function eyeGoal(z){return{p:world(z.eye[0],z.eye[1],z.eye[2]),yaw:z.eye[3]*RAD,pitch:z.eye[4]*RAD};}
+function fly(ms){
+  const z=ZONES[S.zone];
+  if(S.inside){const g=eyeGoal(z),a={p:fp.p.clone(),yaw:fp.yaw,pitch:fp.pitch};
+    let dy=(g.yaw-a.yaw)%(2*Math.PI);if(dy>Math.PI)dy-=2*Math.PI;if(dy<-Math.PI)dy+=2*Math.PI;
+    anim={t0:performance.now(),ms:ms,step:k=>{fp.p.lerpVectors(a.p,g.p,k);fp.yaw=a.yaw+dy*k;fp.pitch=a.pitch+(g.pitch-a.pitch)*k;}};}
+  else{const g=zoneGoal(z),a={t:orbit.t.clone(),az:orbit.az,el:orbit.el,r:orbit.r};
+    let da=(g.az-a.az)%(2*Math.PI);if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
+    anim={t0:performance.now(),ms:ms,step:k=>{orbit.t.lerpVectors(a.t,g.t,k);orbit.az=a.az+da*k;orbit.el=a.el+(g.el-a.el)*k;orbit.r=a.r+(g.r-a.r)*k;}};}
+  if(!ms){anim.step(1);anim=null;}
+  vel.az=vel.el=0;S.dirty=true;}
+function placeCamera(){
+  if(S.inside){camera.position.copy(fp.p);
+    const d=new THREE.Vector3(Math.cos(fp.pitch)*Math.cos(fp.yaw),Math.sin(fp.pitch),Math.cos(fp.pitch)*Math.sin(fp.yaw));
+    camera.lookAt(fp.p.clone().add(d));}
+  else{const c=Math.cos(orbit.el);
+    camera.position.set(orbit.t.x+orbit.r*c*Math.cos(orbit.az),orbit.t.y+orbit.r*Math.sin(orbit.el),orbit.t.z+orbit.r*c*Math.sin(orbit.az));
+    camera.lookAt(orbit.t);}
+  const fov=S.inside?(vw<vh?88:68):38;if(camera.fov!==fov){camera.fov=fov;}
+  if(Math.abs(offY)>.5&&!S.inside)camera.setViewOffset(vw,vh,0,offY,vw,vh);else camera.clearViewOffset();
+  camera.aspect=vw/vh;camera.updateProjectionMatrix();}
+
+/* ---------- Schnitt, Röntgen, Nacht ---------- */
+const ghost=new THREE.MeshStandardMaterial({color:lin(0xdcc49a),transparent:true,opacity:.16,roughness:1,depthWrite:false});
+let xrayOn=false;
+function setXray(on){if(on===xrayOn)return;xrayOn=on;
+  covers.forEach(m=>{if(on){m.userData.mat=m.material;m.material=ghost;m.castShadow=false;}else{m.material=m.userData.mat;m.castShadow=true;}});}
+function applyCut(){
+  const z=ZONES[S.zone],open=S.cut&&!S.inside&&!z.closed,c=camera.position;
+  wallR.visible=!(open&&c.z>0);wallL.visible=!(open&&c.z<=0);
+  roofG.visible=!(open&&!z.roof&&c.y>FLOOR+H+.4);
+  wallB.visible=!(open&&c.x<-1.5&&Math.abs(c.z)<3);
+  setXray(!!z.xray&&!S.inside);mt.glass.emissiveIntensity=(S.inside?.05:.55)*S.nightK;}
+const cBg=new THREE.Color(),cA=new THREE.Color(DAY.bg),cB=new THREE.Color(NIGHT.bg);
+function applyNight(k){
+  cBg.copy(cA).lerp(cB,k);scene.background.copy(cBg);scene.fog.color.copy(cBg).convertSRGBToLinear();
+  hemi.intensity=DAY.hemi+(NIGHT.hemi-DAY.hemi)*k;sun.intensity=DAY.sun+(NIGHT.sun-DAY.sun)*k;fill.intensity=.28*(1-k)+.1*k;
+  renderer.toneMappingExposure=DAY.exp+(NIGHT.exp-DAY.exp)*k;
+  lamps.forEach(p=>p.intensity=1.15*k);mt.ceil.emissiveIntensity=.4-.22*k;mt.lamp.emissiveIntensity=1.6*k;
+  mt.glass.emissive=mt.glass.emissive||new THREE.Color();mt.glass.emissive.setHex(0xffc680).convertSRGBToLinear();
+  document.documentElement.style.setProperty("--bg",k>.5?"#071317":"#0e2227");}
+
+/* ---------- Beschriftung ---------- */
+const tags=[];
+ZONES.forEach((z,i)=>{if(!z.tag)return;const b=document.createElement("button");b.className="tag";b.type="button";b.textContent=z.name;
+  b.addEventListener("click",()=>select(i,true));labelsEl.appendChild(b);tags.push({el:b,i:i,p:world(z.tag[0],z.tag[1],z.tag[2])});});
+const v3=new THREE.Vector3();let tagRects=[];
+function placeTags(){
+  const show=S.tags&&!S.inside,top=headerEl.offsetHeight-14,bot=vh-dock.offsetHeight+14;
+  const placed=tagRects=[];
+  tags.slice().sort((a,b)=>(b.i===S.zone)-(a.i===S.zone)).forEach(t=>{v3.copy(t.p).project(camera);
+    if(!t.w){t.w=t.el.offsetWidth;t.h=t.el.offsetHeight;}
+    const x=(v3.x*.5+.5)*vw,y=(-v3.y*.5+.5)*vh,hw=t.w/2+3,hh=t.h/2+3;
+    let ok=show&&v3.z<1&&x>hw&&x<vw-hw-(y<340?62:0)&&y>top&&y<bot;
+    if(ok&&placed.some(r=>Math.abs(r.x-x)<r.hw+hw&&Math.abs(r.y-y)<r.hh+hh))ok=false;   // überlappende Namen weichen
+    if(ok)placed.push({x:x,y:y,hw:hw,hh:hh,i:t.i});
+    t.el.classList.toggle("hide",!ok);t.el.classList.toggle("on",t.i===S.zone);
+    if(ok)t.el.style.transform="translate(-50%,-50%) translate("+x.toFixed(1)+"px,"+y.toFixed(1)+"px)";});}
+
+/* ---------- Karte und Zonenleiste ---------- */
+const chips=ZONES.map((z,i)=>{const b=document.createElement("button");b.className="chip";b.type="button";b.id="chip-"+z.id;b.setAttribute("role","tab");b.textContent=z.name;
+  b.addEventListener("click",()=>select(i,true));zonesEl.appendChild(b);return b;});
+function fillCard(){
+  const z=ZONES[S.zone];$("c-title").textContent=z.name;$("c-lead").textContent=z.lead;
+  $("c-pos").textContent=String(S.zone+1).padStart(2,"0")+" / "+ZONES.length;
+  const ul=$("c-list");ul.textContent="";
+  z.list.forEach(r=>{const li=document.createElement("li"),a=document.createElement("span"),b=document.createElement("span");a.textContent=r[0];b.textContent=r[1];li.append(a,b);ul.appendChild(li);});
+  const tr=$("c-trip");tr.textContent="";const h=document.createElement("b");h.textContent=z.trip[0];tr.append(h,document.createTextNode(z.trip[1]));}
+function select(i,move){
+  S.zone=(i+ZONES.length)%ZONES.length;
+  chips.forEach((c,k)=>{c.setAttribute("aria-current",k===S.zone?"true":"false");c.setAttribute("aria-selected",k===S.zone?"true":"false");});
+  const c=chips[S.zone];zonesEl.scrollTo({left:c.offsetLeft-(zonesEl.clientWidth-c.offsetWidth)/2,behavior:"smooth"});
+  fillCard();layout();
+  if(move)fly(matchMedia("(prefers-reduced-motion:reduce)").matches?0:1100);
+  try{history.replaceState(null,"","#"+ZONES[S.zone].id);}catch(e){}
+  S.dirty=true;}
+$("prev").addEventListener("click",()=>select(S.zone-1,true));
+$("next").addEventListener("click",()=>select(S.zone+1,true));
+$("toggle").addEventListener("click",()=>{const o=card.classList.toggle("open");$("toggle").setAttribute("aria-expanded",o);$("toggle-t").textContent=o?"Details schließen":"Details zeigen";layout();});
+function press(id,key,fn){const b=$(id);b.addEventListener("click",()=>{S[key]=!S[key];b.setAttribute("aria-pressed",S[key]);if(fn)fn();S.dirty=true;});}
+press("t-cut","cut");press("t-tags","tags");press("t-night","night");
+press("t-in","inside",()=>{if(S.inside){const d=new THREE.Vector3();camera.getWorldDirection(d);fp.p.copy(camera.position);fp.yaw=Math.atan2(d.z,d.x);fp.pitch=Math.asin(clamp(d.y,-1,1));}fly(1000);
+  showHint();});
+addEventListener("keydown",e=>{if(e.key==="ArrowRight")select(S.zone+1,true);else if(e.key==="ArrowLeft")select(S.zone-1,true);});
+addEventListener("hashchange",()=>{const k=ZONES.findIndex(z=>"#"+z.id===location.hash);if(k>=0&&k!==S.zone)select(k,true);});
+const fine=matchMedia("(pointer:fine)").matches;
+let hintT;function showHint(){const h=$("hint");h.textContent=S.inside?"Ziehen zum Umsehen · Zonen unten wechseln den Standort":(fine?"Ziehen dreht · Mausrad zoomt · Tippen wählt":"Ziehen dreht · zwei Finger zoomen · Tippen wählt");h.classList.remove("gone");clearTimeout(hintT);hintT=setTimeout(()=>h.classList.add("gone"),4200);}
+
+/* ---------- Größe ---------- */
+function layout(){
+  vw=stage.clientWidth||innerWidth;vh=stage.clientHeight||innerHeight;
+  renderer.setSize(vw,vh,false);
+  offGoal=(dock.offsetHeight-headerEl.offsetHeight)*.42;S.dirty=true;}
+addEventListener("resize",()=>{layout();if(!anim)fly(0);});
+/* ---------- Bedienung: ziehen, zoomen, tippen ---------- */
+const cv=renderer.domElement,pts=new Map();let tap=null,pinch=0,mid=null,touched=false;
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function shown(o){for(let p=o;p;p=p.parent)if(!p.visible)return false;return o.material!==ghost;}
+function pick(x,y){
+  const tg=tagRects.find(r=>Math.abs(r.x-x)<r.hw+4&&Math.abs(r.y-y)<r.hh+6);if(tg){select(tg.i,true);return;}
+  ndc.set(x/vw*2-1,-(y/vh)*2+1);ray.setFromCamera(ndc,camera);
+  const hit=ray.intersectObjects(pickable,false).find(h=>shown(h.object));
+  if(!hit)return;const k=ZONES.findIndex(z=>z.id===hit.object.userData.zone);if(k>=0)select(k,true);}
+function pan(dx,dy){
+  const s=orbit.r*Math.tan(camera.fov*RAD/2)*2/vh,right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0),up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);
+  orbit.t.addScaledVector(right,-dx*s).addScaledVector(up,dy*s);
+  orbit.t.set(clamp(orbit.t.x,-2,12),clamp(orbit.t.y,-.2,4.5),clamp(orbit.t.z,-4,4));}
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  tap=pts.size===1?{x:e.clientX,y:e.clientY,t:performance.now(),ok:true}:null;pinch=0;mid=null;vel.az=vel.el=0;});
+cv.addEventListener("pointermove",e=>{const p=pts.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>7)tap.ok=false;
+  if(tap&&tap.ok)return;
+  anim=null;touched=true;$("hint").classList.add("gone");
+  if(pts.size===1){
+    if(S.inside){fp.yaw-=dx*.0046;fp.pitch=clamp(fp.pitch+dy*.0046,-1.2,1.2);}
+    else if(e.shiftKey||e.buttons===2)pan(dx,dy);
+    else{vel.az=dx*.0058;vel.el=dy*.0058;orbit.az+=vel.az;orbit.el=clamp(orbit.el+vel.el,.02,1.5);}}
+  else if(pts.size===2&&!S.inside){const a=[...pts.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),m={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};
+    if(pinch)orbit.r=clamp(orbit.r*pinch/d,1.4,60);pinch=d;
+    if(mid)pan(m.x-mid.x,m.y-mid.y);mid=m;}
+  S.dirty=true;});
+function lift(e){pts.delete(e.pointerId);pinch=0;mid=null;
+  if(tap&&tap.ok&&performance.now()-tap.t<450&&e.type==="pointerup")pick(tap.x,tap.y);tap=null;}
+cv.addEventListener("pointerup",lift);cv.addEventListener("pointercancel",lift);
+cv.addEventListener("contextmenu",e=>e.preventDefault());
+cv.addEventListener("wheel",e=>{e.preventDefault();if(S.inside)return;anim=null;touched=true;orbit.r=clamp(orbit.r*Math.exp(e.deltaY*.0012),1.4,60);S.dirty=true;},{passive:false});
+
+/* ---------- Schleife ---------- */
+function frame(now){
+  requestAnimationFrame(frame);let live=S.dirty;
+  if(anim){const k=clamp((now-anim.t0)/anim.ms,0,1);anim.step(ease(k));if(k>=1)anim=null;live=true;}
+  if(!pts.size&&!S.inside&&(Math.abs(vel.az)>.0004||Math.abs(vel.el)>.0004)){orbit.az+=vel.az;orbit.el=clamp(orbit.el+vel.el,.02,1.5);vel.az*=.92;vel.el*=.92;live=true;}
+  if(Math.abs(offGoal-offY)>.5){offY+=(offGoal-offY)*.16;live=true;}
+  const nk=S.night?1:0;if(Math.abs(nk-S.nightK)>.003){S.nightK+=(nk-S.nightK)*.09;applyNight(S.nightK);live=true;}
+  if(!live)return;
+  placeCamera();camera.updateMatrixWorld();applyCut();renderer.render(scene,camera);placeTags();S.dirty=false;}
+
+/* ---------- Start ---------- */
+layout();offY=offGoal;applyNight(0);
+{const k=ZONES.findIndex(z=>"#"+z.id===location.hash);select(k>=0?k:0,false);layout();offY=offGoal;
+ const g=zoneGoal(ZONES[S.zone]);orbit.t.copy(g.t);orbit.el=g.el;
+ if(matchMedia("(prefers-reduced-motion:reduce)").matches){orbit.az=g.az;orbit.r=g.r;}
+ else{orbit.az=g.az+.5;orbit.r=g.r*1.12;fly(1700);}}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{tags.forEach(t=>t.w=0);layout();if(!touched&&!anim)fly(0);});
+showHint();requestAnimationFrame(frame);
+window.truck3d={select:select,state:S,orbit:orbit};
+</script>
+</body>
+</html>
