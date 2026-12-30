@@ -1,0 +1,2784 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>USS Gerald R. Ford (CVN-78) – Interaktive 3D-Visualisierung</title>
+<style>
+  :root {
+    --ink: #eef1f4;
+    --dim: rgba(238, 241, 244, .60);
+    --faint: rgba(238, 241, 244, .36);
+    --line: rgba(255, 255, 255, .13);
+    --glass: rgba(9, 13, 19, .50);
+    --accent: #ffb866;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #0b0f15; color: var(--ink);
+    font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; cursor: grab; }
+  #scene:active { cursor: grabbing; }
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 54%, rgba(0,0,0,.30) 100%);
+  }
+
+  /* ---------- Overlay oben links ---------- */
+  #ui {
+    position: fixed; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left));
+    width: 232px; padding: 12px; border-radius: 12px;
+    background: var(--glass); border: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(14px) saturate(1.25); backdrop-filter: blur(14px) saturate(1.25);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .28);
+    user-select: none; -webkit-user-select: none;
+    opacity: 0; transform: translateY(-6px); transition: opacity .6s ease, transform .6s ease;
+  }
+  body.ready #ui { opacity: 1; transform: none; }
+  #ui header { display: flex; align-items: center; gap: 9px; padding: 0 2px 10px; border-bottom: 1px solid var(--line); }
+  #ui .hull {
+    font: 700 11px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .08em;
+    padding: 5px 6px; border-radius: 5px; color: #10141a; background: var(--accent); white-space: nowrap;
+  }
+  #ui .ttl { font-weight: 650; font-size: 13.5px; letter-spacing: .01em; line-height: 1.2; }
+  #ui .ttl span { display: block; font-weight: 400; font-size: 11px; color: var(--dim); margin-top: 1px; }
+  #ui .cap { margin: 10px 2px 5px; font-size: 10px; letter-spacing: .13em; text-transform: uppercase; color: var(--faint); }
+
+  #views { display: grid; gap: 3px; }
+  #views button {
+    all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 9px; width: 100%;
+    padding: 6px 8px; border-radius: 7px; cursor: pointer; color: var(--dim);
+    border: 1px solid transparent; transition: background .18s, color .18s, border-color .18s;
+  }
+  #views button:hover { background: rgba(255, 255, 255, .07); color: var(--ink); }
+  #views button:focus-visible, #mode button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #views button[aria-pressed="true"] { background: rgba(255, 184, 102, .13); border-color: rgba(255, 184, 102, .34); color: var(--ink); }
+  #views kbd {
+    flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 4px;
+    font: 600 10px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--faint);
+    border: 1px solid var(--line);
+  }
+  #views button[aria-pressed="true"] kbd { color: var(--accent); border-color: rgba(255, 184, 102, .5); }
+  #views b { font-weight: 550; font-size: 12.5px; display: block; }
+  #views small { display: block; font-size: 10.5px; color: var(--faint); margin-top: -1px; }
+
+  #mode { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 8px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); }
+  #mode::before {
+    content: ""; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 6px;
+    background: rgba(255, 184, 102, .20); border: 1px solid rgba(255, 184, 102, .40);
+    transition: transform .35s cubic-bezier(.4, 0, .2, 1), background .35s, border-color .35s;
+  }
+  #mode.night::before { transform: translateX(100%); background: rgba(120, 160, 255, .20); border-color: rgba(140, 175, 255, .45); }
+  #mode button {
+    all: unset; position: relative; display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 5px 0; border-radius: 6px; cursor: pointer; font-size: 12px; color: var(--dim); transition: color .2s;
+  }
+  #mode button[aria-checked="true"] { color: var(--ink); }
+  #mode svg { width: 13px; height: 13px; flex: none; }
+  #ui .hint { margin: 10px 2px 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 10.5px; line-height: 1.5; color: var(--faint); }
+
+  /* ---------- Ladeanzeige / Fehler ---------- */
+  #boot {
+    position: fixed; inset: 0; display: grid; place-items: center; text-align: center;
+    background: radial-gradient(ellipse at 50% 60%, #1a2230 0%, #0b0f15 70%); transition: opacity .9s ease; z-index: 5;
+  }
+  body.ready #boot { opacity: 0; pointer-events: none; }
+  #boot .box { width: min(320px, 76vw); }
+  #boot .n { font: 700 34px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .1em; color: var(--accent); }
+  #boot .t { margin-top: 8px; font-size: 13px; color: var(--dim); }
+  #boot .bar { margin: 18px auto 10px; height: 2px; background: rgba(255, 255, 255, .12); border-radius: 2px; overflow: hidden; }
+  #boot .bar i { display: block; height: 100%; width: 4%; background: var(--accent); transition: width .25s ease; }
+  #boot .s { font-size: 11px; color: var(--faint); min-height: 1.4em; }
+  #boot.err .bar { display: none; }
+  #boot.err .s { color: #ffb4a8; font-size: 12.5px; line-height: 1.5; }
+
+  @media (max-width: 560px), (max-height: 460px) {
+    #ui { width: 204px; padding: 9px; }
+    #ui .ttl { font-size: 12.5px; white-space: nowrap; }
+    #ui .ttl span, #views small, #ui .hint, #ui .cap { display: none; }
+    #views { margin-top: 8px; } #mode { margin-top: 8px; }
+    #views button { padding: 5px 7px; }
+  }
+  @media (prefers-reduced-motion: reduce) { #ui, #boot, #mode::before { transition: none; } }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene" tabindex="0" aria-label="3D-Ansicht der USS Gerald R. Ford"></canvas>
+<div id="vignette"></div>
+
+<div id="ui">
+  <header>
+    <div class="hull">CVN-78</div>
+    <div class="ttl">USS Gerald R. Ford<span>Ford-Klasse · 337 × 78 m</span></div>
+  </header>
+
+  <div class="cap">Kamera</div>
+  <nav id="views" aria-label="Kamera-Presets">
+    <button type="button" data-view="totale" aria-pressed="true"><kbd>1</kbd><span><b>Totale</b><small>Seitenansicht</small></span></button>
+    <button type="button" data-view="anflug" aria-pressed="false"><kbd>2</kbd><span><b>Flugdeck-Anflug</b><small>Pilotenperspektive</small></span></button>
+    <button type="button" data-view="insel" aria-pressed="false"><kbd>3</kbd><span><b>Insel &amp; Radaranlage</b><small>Nahaufnahme</small></span></button>
+    <button type="button" data-view="heck" aria-pressed="false"><kbd>4</kbd><span><b>Heck</b><small>Kielwasser</small></span></button>
+  </nav>
+
+  <div class="cap">Tageszeit</div>
+  <div id="mode" role="radiogroup" aria-label="Tag oder Nacht">
+    <button type="button" role="radio" data-night="0" aria-checked="true" title="Tag (N)">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></svg>Tag
+    </button>
+    <button type="button" role="radio" data-night="1" aria-checked="false" title="Nacht (N)">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M13.4 9.8A5.8 5.8 0 0 1 6.2 2.6a5.8 5.8 0 1 0 7.2 7.2Z"/></svg>Nacht
+    </button>
+  </div>
+
+  <p class="hint">Ziehen: drehen · Rad/Pinch: zoomen<br>Rechtsklick: schwenken · Tasten 1–4, N</p>
+</div>
+
+<div id="boot">
+  <div class="box">
+    <div class="n">CVN-78</div>
+    <div class="t">USS Gerald R. Ford</div>
+    <div class="bar"><i id="bootbar"></i></div>
+    <div class="s" id="bootmsg">Three.js wird geladen …</div>
+  </div>
+</div>
+
+<script>
+  // Fallback, falls Three.js (CDN) oder WebGL nicht verfügbar ist
+  window.__bootFail = function (msg) {
+    var b = document.getElementById('boot'); if (!b) return;
+    b.classList.add('err'); document.body.classList.remove('ready');
+    document.getElementById('bootmsg').textContent = msg;
+  };
+  setTimeout(function () {
+    if (!window.CVN78) window.__bootFail('Three.js konnte nicht geladen werden. Die Bibliothek kommt von cdn.jsdelivr.net – bitte Internetverbindung prüfen und die Seite neu laden (benötigt einen aktuellen Browser mit WebGL 2).');
+  }, 12000);
+  window.addEventListener('error', function (e) {
+    if (!(window.CVN78 && window.CVN78.ready)) window.__bootFail('Beim Aufbau der Szene ist ein Fehler aufgetreten: ' + (e.message || 'unbekannt'));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    if (!(window.CVN78 && window.CVN78.ready)) window.__bootFail('Beim Aufbau der Szene ist ein Fehler aufgetreten: ' + ((e.reason && e.reason.message) || e.reason || 'unbekannt'));
+  });
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* =========================================================================
+   USS Gerald R. Ford (CVN-78) – prozedurale 3D-Visualisierung mit Three.js
+   Koordinaten: +X = Bug, +Y = oben, +Z = Steuerbord.  Einheit: 1 = 1 Meter.
+   Alles (Geometrie, Texturen, Shader) wird zur Laufzeit erzeugt.
+   ========================================================================= */
+
+const API = (window.CVN78 = { ready: false });
+const QS = new URLSearchParams(location.search);
+const $ = (s) => document.querySelector(s);
+const bootMsg = $('#bootmsg'), bootBar = $('#bootbar');
+$('#boot').classList.remove('err');                 // falls die Bibliothek sehr spät geladen wurde
+const tick = () => new Promise((r) => setTimeout(r, 24));
+async function stage(label, pct, fn) {
+  bootMsg.textContent = label; bootBar.style.width = pct + '%';
+  await tick();
+  return fn();
+}
+
+/* ------------------------------ Grundlagen ------------------------------ */
+const DEG = Math.PI / 180, TAU = Math.PI * 2;
+const { clamp, lerp } = THREE.MathUtils;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const dirAzEl = (azDeg, elDeg) => V3(Math.cos(elDeg * DEG) * Math.cos(azDeg * DEG), Math.sin(elDeg * DEG), Math.cos(elDeg * DEG) * Math.sin(azDeg * DEG));
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(78);
+const rr = (a, b) => a + (b - a) * rand();
+
+/* Kachelbares Value-Noise (Periode frei wählbar) für Canvas-Texturen */
+function makeNoise(seed) {
+  const N = 256, g = new Float32Array(N * N), r = mulberry32(seed);
+  for (let i = 0; i < g.length; i++) g[i] = r();
+  return function (x, y, per = 256) {
+    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const x0 = ((xi % per) + per) % per, x1 = (x0 + 1) % per, y0 = ((yi % per) + per) % per, y1 = (y0 + 1) % per;
+    const a = g[y0 * N + x0], b = g[y0 * N + x1], c = g[y1 * N + x0], d = g[y1 * N + x1];
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+}
+function fbm(n, x, y, oct, per) {
+  let s = 0, a = 0.5, t = 0, f = 1;
+  for (let i = 0; i < oct; i++) { s += a * n(x * f, y * f, per * f); t += a; a *= 0.5; f *= 2; }
+  return s / t;
+}
+
+/* ------------------------------ Renderer ------------------------------ */
+const canvas = $('#scene');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch (err) {
+  window.__bootFail('Dieser Browser stellt kein WebGL 2 bereit – die 3D-Ansicht kann nicht gestartet werden.');
+  throw err;
+}
+const MOBILE = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 820;
+const DPR = Math.min(window.devicePixelRatio || 1, MOBILE ? 1.5 : 2);
+renderer.setPixelRatio(DPR);
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const MAX_ANISO = Math.min(renderer.capabilities.getMaxAnisotropy(), 16);
+const MAX_TEX = renderer.capabilities.maxTextureSize;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 1, 40000);
+camera.position.set(-60, 80, 380);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.07;
+controls.minDistance = 4; controls.maxDistance = 2600;
+controls.maxPolarAngle = Math.PI * 0.497;
+controls.zoomSpeed = 0.9; controls.rotateSpeed = 0.55; controls.panSpeed = 0.8;
+controls.target.set(0, 16, 0);
+
+const BUILD = [];        // Aufbau-Schritte: { label, fn } – werden nacheinander mit Ladeanzeige ausgeführt
+const animators = [];    // pro Frame: (t, dt) => void
+
+/* Alles, was zum Schiff gehört, hängt an dieser Gruppe (leichtes Stampfen/Rollen). */
+const ship = new THREE.Group(); ship.name = 'CVN-78';
+scene.add(ship);
+
+/* ------------------------------ Canvas-/Textur-Helfer ------------------------------ */
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function tex(cv, { srgb = true, repeat = false, aniso = true } = {}) {
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = aniso ? MAX_ANISO : 1;
+  t.needsUpdate = true;
+  return t;
+}
+/* Graustufen-Rauschen als kachelbare Canvas (für Overlays, Bump- und Roughness-Maps) */
+function noiseCanvas(size, seed, { cells = 8, oct = 4, lo = 0, hi = 255, pow = 1, alphaOnly = false, rgb = [255, 255, 255] } = {}) {
+  const cv = makeCanvas(size, size), c = cv.getContext('2d'), img = c.createImageData(size, size), d = img.data;
+  const n = makeNoise(seed), k = cells / size;
+  for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i += 4) {
+    let v = fbm(n, x * k, y * k, oct, cells);
+    v = Math.pow(clamp((v - 0.2) / 0.6, 0, 1), pow);
+    const o = lo + (hi - lo) * v;
+    if (alphaOnly) { d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = o; }
+    else { d[i] = d[i + 1] = d[i + 2] = o; d[i + 3] = 255; }
+  }
+  c.putImageData(img, 0, 0);
+  return cv;
+}
+/* Höhenfeld -> Normal-Map (kachelbar) */
+function normalFromHeight(size, heightFn, strength) {
+  const h = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) h[y * size + x] = heightFn(x, y);
+  const cv = makeCanvas(size, size), c = cv.getContext('2d'), img = c.createImageData(size, size), d = img.data;
+  const at = (x, y) => h[((y + size) % size) * size + ((x + size) % size)];
+  for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i += 4) {
+    const dx = (at(x + 1, y) - at(x - 1, y)) * strength, dy = (at(x, y + 1) - at(x, y - 1)) * strength;
+    const l = 1 / Math.hypot(dx, dy, 1);
+    d[i] = (-dx * l * 0.5 + 0.5) * 255; d[i + 1] = (dy * l * 0.5 + 0.5) * 255; d[i + 2] = (l * 0.5 + 0.5) * 255; d[i + 3] = 255;
+  }
+  c.putImageData(img, 0, 0);
+  return cv;
+}
+
+/* ------------------------------ Mesh-Helfer ------------------------------ */
+const std = (color, rough = 0.6, metal = 0.2, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
+function box(w, h, d, mat, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; }
+function cyl(rt, rb, h, mat, x = 0, y = 0, z = 0, seg = 14) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat); m.position.set(x, y, z); return m; }
+function sph(r, mat, x = 0, y = 0, z = 0, ws = 18, hs = 12) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, ws, hs), mat); m.position.set(x, y, z); return m; }
+/* Stab zwischen zwei Punkten (Rohr, Strebe, Antenne …) */
+function rod(a, b, r, mat, seg = 6) {
+  const A = a.isVector3 ? a : V3(...a), B = b.isVector3 ? b : V3(...b);
+  const d = B.clone().sub(A), len = d.length();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), mat);
+  m.position.copy(A).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize());
+  return m;
+}
+/* Balken (rechteckig) zwischen zwei Punkten */
+function beam(a, b, w, h, mat) {
+  const A = a.isVector3 ? a : V3(...a), B = b.isVector3 ? b : V3(...b);
+  const d = B.clone().sub(A), len = d.length();
+  const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, w), mat);
+  m.position.copy(A).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(V3(1, 0, 0), d.normalize());
+  return m;
+}
+
+/* Viele Einzel-Meshes zu wenigen Draw-Calls zusammenbacken (ein Mesh pro Material). */
+function bake(root, { cast = true, receive = true } = {}) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const buckets = new Map(), m = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+  const keep = [];
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.userData.keep) { keep.push(o); return; }
+    let g = o.geometry; if (g.index) g = g.toNonIndexed();
+    m.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m);
+    const flip = m.determinant() < 0;
+    const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+    let b = buckets.get(o.material); if (!b) buckets.set(o.material, (b = { p: [], n: [], u: [] }));
+    for (let i = 0; i < P.count; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const j = i + (flip ? (k === 1 ? 2 : k === 2 ? 1 : 0) : k);
+        v.fromBufferAttribute(P, j).applyMatrix4(m); b.p.push(v.x, v.y, v.z);
+        if (N) { v.fromBufferAttribute(N, j).applyMatrix3(nm).normalize(); b.n.push(v.x, v.y, v.z); } else b.n.push(0, 1, 0);
+        if (U) b.u.push(U.getX(j), U.getY(j)); else b.u.push(0, 0);
+      }
+    }
+  });
+  const out = new THREE.Group(); out.name = root.name;
+  for (const [mat, b] of buckets) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
+    const mesh = new THREE.Mesh(g, mat); mesh.castShadow = cast; mesh.receiveShadow = receive;
+    out.add(mesh);
+  }
+  for (const o of keep) { // bewegliche Teile (Propeller, Radar …) unverändert übernehmen
+    const mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+    o.removeFromParent(); mw.decompose(o.position, o.quaternion, o.scale); out.add(o);
+  }
+  return out;
+}
+/* Gebackene Gruppe instanzieren (Geometrie und Material werden geteilt) */
+function instance(baked) {
+  const g = new THREE.Group(); g.name = baked.name;
+  for (const c of baked.children) {
+    if (!c.isMesh) continue;
+    const m = new THREE.Mesh(c.geometry, c.material); m.castShadow = c.castShadow; m.receiveShadow = c.receiveShadow;
+    m.position.copy(c.position); m.quaternion.copy(c.quaternion); m.scale.copy(c.scale); m.userData = c.userData;
+    g.add(m);
+  }
+  return g;
+}
+
+/* Extrudierte Platte aus einem XZ-Polygon: pts = [[x,z],…], Oberkante bei yTop */
+function slab(pts, yTop, thick, mat) {
+  const sh = new THREE.Shape(pts.map((p) => new THREE.Vector2(p[0], -p[1])));
+  const g = new THREE.ExtrudeGeometry(sh, { depth: thick, bevelEnabled: false });
+  g.rotateX(-Math.PI / 2); g.translate(0, yTop - thick, 0);
+  return new THREE.Mesh(g, mat);
+}
+/* Prisma zwischen zwei Polygonen gleicher Punktzahl (unten/oben), flach schattiert, mit Meter-UVs */
+function prism(bot, top, y0, y1, mat, { cap = true, uvScale = 1 / 8 } = {}) {
+  const n = bot.length, P = [], U = [];
+  let area = 0, u0 = 0;
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; area += bot[i][0] * bot[j][1] - bot[j][0] * bot[i][1]; }
+  if (area < 0) { bot = bot.slice().reverse(); top = top.slice().reverse(); }   // Außenflächen nach außen orientieren
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const a = [bot[i][0], y0, bot[i][1]], b = [bot[j][0], y0, bot[j][1]], c = [top[j][0], y1, top[j][1]], d = [top[i][0], y1, top[i][1]];
+    const len = Math.hypot(b[0] - a[0], b[2] - a[2]), u1 = u0 + len * uvScale, v0 = y0 * uvScale, v1 = y1 * uvScale;
+    P.push(...a, ...c, ...b, ...a, ...d, ...c);
+    U.push(u0, v0, u1, v1, u1, v0, u0, v0, u0, v1, u1, v1);
+    u0 = u1;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g.computeVertexNormals();
+  const grp = new THREE.Group();
+  grp.add(new THREE.Mesh(g, mat));
+  if (cap) {
+    const s = new THREE.ShapeGeometry(new THREE.Shape(top.map((p) => new THREE.Vector2(p[0], -p[1]))));
+    s.rotateX(-Math.PI / 2); s.translate(0, y1, 0);
+    const uv = s.attributes.uv, pos = s.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) * uvScale, pos.getZ(i) * uvScale);
+    grp.add(new THREE.Mesh(s, mat));
+  }
+  return grp;
+}
+
+
+/* =========================================================================
+   Schiffs-Layout (reale Proportionen der Ford-Klasse)
+   Länge ü. a. 337 m · Flugdeckbreite 78 m · Breite Wasserlinie 41 m · Tiefgang 12 m
+   ========================================================================= */
+const DECK_Y = 20.0;                 // Flugdeck über der Wasserlinie
+const HANGAR_Y = 9.0;                // Hangardeck
+const HANGAR_TOP = 16.3;             // Oberkante Hangartore
+const HULL = { xStern: -160, xAft: -122, xFwd: 60, xStemWL: 157, xStemTop: 168.0, yTop: 19.7, draft: 12, B: 20.5 };
+
+/* Vorsteven: X-Position des Stevens in Höhe y (ausfallender Bug) */
+function stemX(y) {
+  if (y >= 0) return HULL.xStemWL + (HULL.xStemTop - HULL.xStemWL) * Math.pow(Math.min(y / HULL.yTop, 1), 1.15);
+  return HULL.xStemWL - 6 * Math.pow(Math.min(-y / HULL.draft, 1), 2);
+}
+/* Kiel-Tiefe (zum Heck hin aufgeholt) */
+function keelY(x) {
+  if (x < HULL.xAft) return -(HULL.draft - 7.5 * Math.pow(Math.min((HULL.xAft - x) / 38, 1), 1.6));
+  return -HULL.draft;
+}
+/* Halbe Rumpfbreite an Spant x in Höhe y (y = 0 Wasserlinie) */
+function hullHalf(x, y) {
+  const ky = keelY(x);
+  if (y < ky - 1e-6 || x < HULL.xStern - 1e-6) return 0;
+  const t = clamp(y / HULL.yTop, 0, 1);
+  let f;
+  if (x > HULL.xFwd) {
+    const s = clamp((x - HULL.xFwd) / (stemX(y) - HULL.xFwd), 0, 1);
+    if (y >= 0) {
+      const p = 2.0 - 0.4 * t, q = 1.0 - 0.85 * Math.pow(t, 1.3);
+      f = Math.pow(Math.max(0, 1 - Math.pow(s, p)), q);
+    } else f = Math.max(0, 1 - s * s);
+  } else if (x < HULL.xAft) {
+    const u = Math.min(1, (HULL.xAft - x) / 38), wl = 1 - 0.26 * u * u, top = 1 - 0.19 * u * u;
+    f = y >= 0 ? wl + (top - wl) * t : wl;
+  } else f = 1;
+  let b = HULL.B * f;
+  if (y < 0) {                                     // Unterwasserschiff: Superellipse, zu den Enden hin V-förmiger
+    let n = 5;
+    if (x > HULL.xFwd) n = 5 - 3.2 * Math.min(1, (x - HULL.xFwd) / 97);
+    if (x < HULL.xAft) n = 5 - 2.5 * Math.min(1, (HULL.xAft - x) / 38);
+    const tt = Math.min(1, y / ky);
+    b *= Math.pow(Math.max(0, 1 - Math.pow(tt, n)), 1 / n);
+  }
+  return b;
+}
+
+/* ---- Flugzeugaufzüge: 2 × Steuerbord vor der Insel, 1 × Backbord achtern ---- */
+const ELEV = [
+  { id: 1, side: 1, x0: 34, x1: 60, zi: 20.5, ze: 34.0, zo: 36.6 },
+  { id: 2, side: 1, x0: -13, x1: 13, zi: 20.5, ze: 34.0, zo: 36.6 },
+  { id: 3, side: -1, x0: -120, x1: -94, zi: -20.5, ze: -25.5, zo: -36.6 },
+];
+
+/* ---- Umriss des Flugdecks [x, z], im Uhrzeigersinn von oben gesehen (Bug rechts) ---- */
+const DECK_OUTLINE = (() => {
+  const bowX = [];
+  for (let x = 167.99; x > 104.5; x -= x > 166 ? 0.2 : x > 160 ? 0.5 : x > 150 ? 1.25 : 4) bowX.push(x);
+  const edge = (x) => hullHalf(x, HULL.yTop) + 0.4;
+  const fx = (x) => x + 0.45 * sstep(155, 168, x);
+  const pts = [];
+  for (const x of bowX) pts.push([fx(x), edge(x)]);                       // Steuerbord-Bug
+  pts.push([104, edge(104)], [88, 34], [60, 34], [60, 20.5], [34, 20.5], [34, 34], [13, 34], [13, 20.5], [-13, 20.5], [-13, 34],
+    [-125, 34], [-141, 30.5], [-156, 27.5], [-168.6, 26.5],               // Steuerbord-Heck
+    [-168.6, -26.5], [-150, -26.5], [-140, -25.5], [-120, -25.5], [-120, -20.5], [-94, -20.5], [-94, -25.5],
+    [38, -42.5], [46.5, -40], [63, -24.5], [72, -edge(72)]);              // Winkeldeck (Backbord)
+  for (const x of [80, 88, 96, 104]) pts.push([x, -edge(x)]);
+  for (let i = bowX.length - 1; i >= 0; i--) pts.push([fx(bowX[i]), -edge(bowX[i])]);
+  return pts;
+})();
+
+/* Deckkante (z) an Position x für Steuerbord (+1) bzw. Backbord (−1) */
+function deckEdgeZ(x, side) {
+  let best = null;
+  const P = DECK_OUTLINE, n = P.length;
+  for (let i = 0; i < n; i++) {
+    const a = P[i], b = P[(i + 1) % n];
+    if (Math.abs(a[0] - b[0]) < 1e-9) continue;
+    const t = (x - a[0]) / (b[0] - a[0]);
+    if (t < 0 || t > 1) continue;
+    const z = a[1] + (b[1] - a[1]) * t;
+    if (best === null || (side > 0 ? z > best : z < best)) best = z;
+  }
+  return best === null ? 0 : best;
+}
+function insideDeck(x, z, margin = 0) {
+  return z < deckEdgeZ(x, 1) - margin && z > deckEdgeZ(x, -1) + margin && x > -168.6 + margin && x < 168.4 - margin;
+}
+
+/* ---- Abgewinkelte Landebahn (9° nach Backbord) ---- */
+const LA = { x0: -168.6, z0: 1.5, ang: 9 * DEG, len: 232, half: 12.5 };
+LA.dir = [Math.cos(LA.ang), -Math.sin(LA.ang)];
+LA.nrm = [Math.sin(LA.ang), Math.cos(LA.ang)];                              // zeigt nach Steuerbord
+const laPt = (s, o = 0) => [LA.x0 + LA.dir[0] * s + LA.nrm[0] * o, LA.z0 + LA.dir[1] * s + LA.nrm[1] * o];
+const WIRES = [54, 67, 80];                                                 // Fangseile: Abstand von der Heckkante
+
+/* ---- EMALS-Katapulte: a = hinteres Ende, b = vorderes Ende ---- */
+const CATS = [
+  { id: 1, a: [60, 10.5], b: [161, 6.2], jbdUp: true },
+  { id: 2, a: [68, -9.5], b: [163, -5.4], jbdUp: true },
+  { id: 3, a: [-40, -8.5], b: [52, -22.5], jbdUp: false },
+  { id: 4, a: [-56, -20.5], b: [34, -36.0], jbdUp: false },
+].map((c) => {
+  const dx = c.b[0] - c.a[0], dz = c.b[1] - c.a[1], len = Math.hypot(dx, dz);
+  c.len = len; c.dir = [dx / len, dz / len]; c.nrm = [-dz / len, dx / len];
+  c.at = (s, o = 0) => [c.a[0] + c.dir[0] * s + c.nrm[0] * o, c.a[1] + c.dir[1] * s + c.nrm[1] * o];
+  c.heading = Math.atan2(dz, dx);                 // Winkel von +X in Richtung +Z
+  c.jbd = c.at(-11);                              // Scharnierlinie des Jet Blast Deflectors
+  c.shuttle = c.at(6);                            // Position des Katapultschlittens (Startposition)
+  return c;
+});
+const JBD = { width: 11.0, depth: 4.3, angle: 52 * DEG };
+
+const ISLAND = { x: -73, z: 29.4 };
+const IFLOLS = { x: -50, z: -33.6 };
+
+
+/* =========================================================================
+   Himmel, Ozean und Licht
+   ========================================================================= */
+const SUN_DAY = dirAzEl(20, 9.0);          // tiefstehende Sonne, Steuerbord voraus
+const MOON_DIR = dirAzEl(48, 33);          // Mond an Steuerbord voraus
+const U = {                                 // von mehreren Shadern geteilte Uniforms
+  uSunDir: { value: SUN_DAY.clone() }, uMoonDir: { value: MOON_DIR.clone() },
+  uNight: { value: 0 }, uTime: { value: 0 },
+};
+
+const GLSL_SKY = /* glsl */ `
+uniform vec3 uSunDir; uniform vec3 uMoonDir; uniform float uNight; uniform float uTime;
+float hash21(vec2 p){ uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673U, 3812015801U); uint n = (q.x ^ q.y) * 1597334673U; return float(n) * (1.0 / 4294967295.0); }   // Ganzzahl-Hash: auf jeder GPU identisch
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x), mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm4(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ s += a * vnoise(p); p = p * 2.03 + vec2(17.1, 5.3); a *= 0.5; } return s / 0.9375; }
+float fbm5(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ s += a * vnoise(p); p = p * 2.03 + vec2(17.1, 5.3); a *= 0.5; } return s / 0.96875; }
+float sunAzimuth(vec3 d){
+  vec2 dh = d.xz / max(length(d.xz), 1e-4), sh = uSunDir.xz / max(length(uSunDir.xz), 1e-4);
+  float az = dot(dh, sh) * 0.5 + 0.5;
+  return az * az * (3.0 - 2.0 * az);
+}
+/* Himmelsfarbe ohne Sonnenscheibe/Wolken – wird auch für die Spiegelung im Wasser benutzt */
+vec3 skyBase(vec3 d){
+  float up = clamp(d.y, 0.0, 1.0);
+  float azs = sunAzimuth(d);
+  vec3 zen  = vec3(0.085, 0.190, 0.450);
+  vec3 midS = vec3(0.560, 0.470, 0.470), midA = vec3(0.225, 0.290, 0.500);
+  vec3 horS = vec3(1.080, 0.640, 0.320), horA = vec3(0.640, 0.455, 0.500);
+  vec3 hor = mix(horA, horS, pow(azs, 1.3)), mid = mix(midA, midS, azs);
+  vec3 day = mix(mix(hor, mid, 1.0 - exp(-up * 7.5)), zen, (1.0 - exp(-up * 2.3)) * 0.94);
+  float sd = max(dot(d, uSunDir), 0.0);
+  day += vec3(1.0, 0.55, 0.22) * (0.50 * pow(sd, 9.0) + 1.1 * pow(sd, 70.0));
+  vec3 night = mix(vec3(0.032, 0.050, 0.092), vec3(0.0060, 0.0110, 0.028), 1.0 - exp(-up * 3.2));
+  float md = max(dot(d, uMoonDir), 0.0);
+  night += vec3(0.085, 0.11, 0.17) * (0.45 * pow(md, 20.0) + 1.3 * pow(md, 350.0));
+  night += vec3(0.085, 0.036, 0.018) * pow(azs, 3.0) * exp(-up * 10.0);     // Restdämmerung
+  return mix(day, night, uNight);
+}
+`;
+
+/* ------------------------------ Himmelskuppel ------------------------------ */
+function makeSkyMaterial(envMode) {
+  return new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+    uniforms: { ...U, uEnv: { value: envMode ? 1 : 0 } },
+    vertexShader: /* glsl */ `
+      varying vec3 vDir;
+      void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.99995; }`,
+    fragmentShader: /* glsl */ `
+      varying vec3 vDir; uniform float uEnv;
+      ${GLSL_SKY}
+      vec3 stars(vec3 d){
+        vec3 p = d * 210.0, ip = floor(p), fp = fract(p) - 0.5;
+        float h = fract(sin(dot(ip, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+        float s = smoothstep(0.9962, 1.0, h) * pow(smoothstep(0.38, 0.0, length(fp)), 2.0);
+        float tw = 0.72 + 0.28 * sin(uTime * (1.5 + h * 30.0) + h * 80.0);
+        return s * tw * mix(vec3(1.0, 0.86, 0.72), vec3(0.75, 0.86, 1.0), fract(h * 91.7)) * 2.6;
+      }
+      void main(){
+        vec3 d = normalize(vDir);
+        vec3 col = skyBase(d);
+        float azs = sunAzimuth(d);
+        float sd = max(dot(d, uSunDir), 0.0), md = max(dot(d, uMoonDir), 0.0);
+        // Wolken: gestreckte Schleier + lockere Felder, von der tiefen Sonne angestrahlt
+        float cov = 0.0;
+        if (d.y > 0.004) {
+          vec2 cuv = d.xz / (d.y + 0.11);
+          float c1 = fbm5(cuv * vec2(0.42, 1.35) + vec2(uTime * 0.0012, 0.0) + 3.7);
+          float c2 = fbm5(cuv * 1.15 + 11.0 + c1 * 0.9 + vec2(uTime * 0.0008, 0.0));
+          cov = smoothstep(0.50, 0.83, c1 * 0.60 + c2 * 0.50);
+          cov *= smoothstep(0.004, 0.13, d.y) * (1.0 - 0.45 * smoothstep(0.45, 1.0, d.y));
+          vec3 cLit = mix(vec3(0.98, 0.62, 0.50), vec3(1.75, 1.02, 0.52), pow(sd, 2.2));
+          vec3 cShade = mix(vec3(0.33, 0.33, 0.45), vec3(0.52, 0.38, 0.42), azs);
+          vec3 cDay = mix(cShade, cLit, clamp(0.25 + 0.75 * azs * (0.55 + 0.9 * (c2 - 0.35)), 0.0, 1.0));
+          vec3 cNight = vec3(0.010, 0.014, 0.026) + vec3(0.07, 0.085, 0.12) * pow(md, 6.0);
+          col = mix(col, mix(cDay, cNight, uNight), cov * 0.88);
+        }
+        if (uEnv < 0.5) {
+          float day = 1.0 - uNight;
+          col += vec3(1.0, 0.72, 0.42) * 46.0 * smoothstep(0.999950, 0.999975, sd) * day * (1.0 - 0.8 * cov);   // Sonnenscheibe
+          float moon = smoothstep(0.99982, 0.99990, md);
+          col += vec3(0.92, 0.95, 1.0) * 5.5 * moon * uNight * (1.0 - 0.7 * cov);
+          col += stars(d) * uNight * (1.0 - cov) * (1.0 - moon) * smoothstep(0.0, 0.25, d.y + 0.05);
+        } else if (d.y < 0.0) {
+          // Für die Umgebungsbeleuchtung: untere Halbkugel = dunkles Meer
+          vec3 sea = mix(vec3(0.050, 0.085, 0.115), vec3(0.004, 0.007, 0.013), uNight);
+          col = mix(col, sea, smoothstep(0.0, -0.22, d.y));
+        }
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), makeSkyMaterial(false));
+sky.scale.setScalar(15000); sky.renderOrder = -1000; sky.frustumCulled = false;
+scene.add(sky);
+
+/* Umgebungs-Map (PMREM) aus demselben Himmel – für Reflexe auf Stahl, Glas und Lack */
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+const envSky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), makeSkyMaterial(true));
+envSky.scale.setScalar(500); envScene.add(envSky);
+let envRT = null;
+function refreshEnvironment() {
+  const rt = pmrem.fromScene(envScene, 0, 1, 2000);
+  scene.environment = rt.texture;
+  if (envRT) envRT.dispose();
+  envRT = rt;
+}
+
+/* ------------------------------ Ozean ------------------------------ */
+/* Wellenspektrum: 22 Teilwellen (Richtung, Wellenzahl, Amplitude, Kreisfrequenz, Phase) – einmal in JS berechnet */
+const WAVES = (() => {
+  const N = 22, K0 = 0.074, A0 = 0.36, DIR = 2.50, A = [], B = [];
+  for (let i = 0; i < N; i++) {
+    const ang = DIR + (0.75 + 0.10 * i) * Math.sin(i * 2.399 + 0.35) + 0.38 * Math.sin(i * 5.13 + 1.7);
+    const k = K0 * Math.pow(1.235, i) * (1 + 0.16 * Math.sin(i * 3.71 + 1.3));
+    A.push(new THREE.Vector4(Math.cos(ang), Math.sin(ang), k, A0 * Math.pow(0.815, i)));
+    B.push(new THREE.Vector3(Math.sqrt(9.81 * k), i * 2.7, 0));               // Tiefwasser-Dispersion ω = √(g·k)
+  }
+  let tail = 0;                                                               // Steigungsvarianz aller feineren Wellen (für die Rauigkeit in der Ferne)
+  for (let i = N - 1; i >= 0; i--) { const sl = A[i].w * A[i].z * 2.313; tail += sl * sl * 0.11; B[i].z = tail; }
+  return { A, B };
+})();
+const GLSL_WAVES = /* glsl */ `
+uniform float uAdv;            // vom Schiff zurückgelegter Weg (Wasser zieht nach achtern vorbei)
+uniform vec4 uWA[22];         // xy = Richtung, z = Wellenzahl k, w = Amplitude
+uniform vec3 uWB[22];         // x = Kreisfrequenz, y = Phase, z = Rest-Varianz
+const int W_GEO = 7;          // Wellen, die die Geometrie tatsächlich anheben
+const int W_ALL = 22;         // Wellen für die Normalen (feine Kräuselung)
+float wHash(vec2 p){ uvec2 q = uvec2(ivec2(p)) * uvec2(2246822519U, 3266489917U); uint n = (q.x ^ q.y) * 668265263U; return float(n) * (1.0 / 4294967295.0); }
+float wNoise(vec2 p){
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+/* Wellenkämme großräumig verbiegen und in Gruppen an-/abschwellen lassen -> kein regelmäßiges Muster */
+vec2 wWarp(vec2 p){ return p + 9.0 * vec2(wNoise(p * 0.0062), wNoise(p * 0.0062 + 37.1)) + 2.4 * vec2(wNoise(p * 0.031 + 11.0), wNoise(p * 0.031 + 5.0)); }
+float waveHeight(vec2 p, float t){
+  vec2 pw = wWarp(p);
+  float grp = 0.62 + 0.76 * wNoise(p * 0.011 + 3.0);
+  float h = 0.0;
+  for (int i = 0; i < W_GEO; i++){
+    vec4 w = uWA[i];
+    float ph = dot(w.xy, pw) * w.z - uWB[i].x * t + uWB[i].y;
+    h += w.w * (exp(sin(ph) - 1.0) * 2.313 - 1.157);
+  }
+  return h * grp;
+}
+float sq(float x){ return x * x; }
+/* halbe Rumpfbreite in der Wasserlinie (muss zur Rumpfgeometrie passen) */
+float hullHW(float x){
+  float f = 1.0;
+  if (x > 60.0) { float s = clamp((x - 60.0) / 97.0, 0.0, 1.0); f = 1.0 - s * s; }
+  else if (x < -122.0) { float u = clamp((-122.0 - x) / 38.0, 0.0, 1.0); f = 1.0 - 0.26 * u * u; }
+  return 20.5 * f;
+}
+/* Kelvin-Wellensystem des Schiffs: schräg ablaufende Bugwellen + Querwellen achteraus */
+float wakeH(vec2 q){
+  float xb = 150.0 - q.x; if (xb < 0.0) return 0.0;
+  float az = abs(q.y);
+  float cusp = 17.0 + xb * 0.335;
+  float band = exp(-sq((az - cusp) / (4.5 + xb * 0.05)));
+  float dec = exp(-xb / 560.0) * smoothstep(0.0, 30.0, xb);
+  float h = 0.46 * band * dec * sin(0.185 * (0.816 * q.x + 0.578 * az));
+  float xs = -160.0 - q.x;
+  if (xs > 0.0) h += 0.17 * smoothstep(cusp * 0.9, cusp * 0.5, az) * exp(-xs / 800.0) * smoothstep(0.0, 70.0, xs) * sin(0.121 * q.x);
+  return h;
+}
+`;
+
+const oceanUniforms = {
+  ...U,
+  uAdv: { value: 0 }, uWA: { value: WAVES.A }, uWB: { value: WAVES.B },
+  uLightDir: { value: SUN_DAY.clone() }, uLightCol: { value: new THREE.Color() }, uAmbCol: { value: new THREE.Color() },
+  uWaterDeep: { value: new THREE.Color() }, uWaterScat: { value: new THREE.Color() },
+  uPix: { value: 0.001 }, uShipCol: { value: new THREE.Color() },
+};
+const oceanMat = new THREE.ShaderMaterial({
+  uniforms: oceanUniforms, fog: false,
+  vertexShader: /* glsl */ `
+    uniform float uTime;
+    varying vec3 vWorld;
+    ${GLSL_WAVES}
+    void main(){
+      vec3 p = position;
+      float r = length(p.xz);
+      float fade = 1.0 - smoothstep(520.0, 1500.0, r);
+      if (fade > 0.0) p.y = waveHeight(p.xz + vec2(uAdv, 0.0), uTime) * fade + wakeH(p.xz);
+      vWorld = p;
+      gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+    }`,
+  fragmentShader: /* glsl */ `
+    varying vec3 vWorld;
+    uniform vec3 uLightDir, uLightCol, uAmbCol, uWaterDeep, uWaterScat, uShipCol;
+    uniform float uPix;
+    ${GLSL_SKY}
+    ${GLSL_WAVES}
+
+    vec2 waveGrad(vec2 p, float t, float foot, out float lost, out float hgt){
+      vec2 pw = wWarp(p);
+      float grp = 0.62 + 0.76 * wNoise(p * 0.011 + 3.0);
+      // kleinere Wellen treten fleckenweise stärker/schwächer auf und werden zusätzlich verbogen -> natürliches Glitzern
+      float m1 = 0.40 + 1.2 * wNoise(p * 0.043 + 17.0), m2 = 0.35 + 1.3 * wNoise(p * 0.097 + 5.0), m3 = 0.30 + 1.4 * wNoise(p * 0.21 + 29.0);
+      vec2 pf = pw + 0.9 * vec2(wNoise(p * 0.13 + 3.0), wNoise(p * 0.13 + 71.0));
+      vec2 g = vec2(0.0); lost = 0.0; hgt = 0.0;
+      for (int i = 0; i < W_ALL; i++){
+        vec4 w = uWA[i];
+        float kf = w.z * foot;
+        if (kf > 1.5) { lost += uWB[i].z; break; }               // alle feineren Wellen sind kleiner als ein Pixel
+        if (i == W_GEO) pw = pf;
+        float a = w.w * (i < W_GEO ? grp : (i < 12 ? m1 : (i < 17 ? m2 : m3)));
+        float ph = dot(w.xy, pw) * w.z - uWB[i].x * t + uWB[i].y;
+        float e = exp(sin(ph) - 1.0);
+        float sl = a * w.z * 2.313;
+        float vis = 1.0 - smoothstep(0.30, 1.25, kf);
+        g += w.xy * (sl * e * cos(ph) * vis);
+        lost += sl * sl * 0.11 * (1.0 - vis);
+        if (i < W_GEO) hgt += a * (e * 2.313 - 1.157);
+      }
+      return g;
+    }
+    float hullDist(vec2 q){ return max(abs(q.y) - hullHW(q.x), max(q.x - 157.0, -160.0 - q.x)); }
+
+    /* Vereinfachtes Distanzfeld des Schiffs (Rumpf mit Bugausfall, Flugdeck-Überhänge, Sponsons, Insel).
+       Damit werden Schlagschatten und Spiegelung des Schiffs auf dem Wasser berechnet. */
+    float hullHWy(float x, float y){
+      float t = clamp(y / 19.7, 0.0, 1.0);
+      if (x > 60.0) {
+        float s = clamp((x - 60.0) / (97.0 + 11.0 * pow(t, 1.15)), 0.0, 1.0);
+        return 20.5 * pow(max(1.0 - pow(s, 2.0 - 0.4 * t), 0.0), 1.0 - 0.85 * pow(t, 1.3));
+      }
+      if (x < -122.0) { float u = clamp((-122.0 - x) / 38.0, 0.0, 1.0); return 20.5 * (1.0 - mix(0.26, 0.19, t) * u * u); }
+      return 20.5;
+    }
+    float deckSB(float x){
+      if (x > 104.0) return hullHWy(x, 19.7) + 0.4;
+      if (x > 88.0) return mix(34.0, 20.1, (x - 88.0) / 16.0);
+      if (x > -125.0) return 34.0;
+      if (x > -141.0) return mix(30.5, 34.0, (x + 141.0) / 16.0);
+      if (x > -156.0) return mix(27.5, 30.5, (x + 156.0) / 15.0);
+      return 27.0;
+    }
+    float deckPT(float x){
+      if (x > 72.0) return hullHWy(x, 19.7) + 0.4;
+      if (x > 63.0) return mix(24.5, 20.8, (x - 63.0) / 9.0);
+      if (x > 46.5) return mix(40.0, 24.5, (x - 46.5) / 16.5);
+      if (x > 38.0) return mix(42.5, 40.0, (x - 38.0) / 8.5);
+      if (x > -94.0) return mix(25.5, 42.5, (x + 94.0) / 132.0);
+      if (x > -120.0) return 36.6;
+      return 26.0;
+    }
+    float sdBox(vec3 p, vec3 b){ vec3 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, max(d.y, d.z)), 0.0); }
+    float sdShip(vec3 p){
+      float sb = deckSB(p.x), pt = deckPT(p.x);
+      float dh = max(max(abs(p.z) - hullHWy(p.x, p.y), p.y - 19.7), max(-160.0 - p.x, -3.0 - p.y));
+      float dd = max(max(p.z - sb, -p.z - pt), max(abs(p.y - 18.7) - 1.3, max(p.x - 168.4, -168.6 - p.x)));
+      float tt = clamp((p.y - 10.5) / 6.9, 0.0, 1.0);
+      float ds = max(max(p.z - mix(20.5, sb, tt), -p.z - mix(20.5, pt, tt)), max(abs(p.y - 14.0) - 3.5, max(p.x - 104.0, -160.0 - p.x)));
+      float di = min(sdBox(p - vec3(-73.0, 31.0, 29.4), vec3(11.0, 11.0, 4.8)), sdBox(p - vec3(-74.0, 48.0, 29.4), vec3(4.5, 8.0, 4.0)));
+      return min(min(dh, dd), min(ds, di));
+    }
+    /* Strahl gegen die Hüllbox des Schiffs: liefert Ein-/Austrittsabstand */
+    bool shipBounds(vec3 ro, vec3 rd, out float tn, out float tf){
+      vec3 inv = 1.0 / (rd + vec3(1e-5));
+      vec3 t0 = (vec3(-170.0, -3.0, -44.0) - ro) * inv, t1 = (vec3(169.0, 66.0, 38.0) - ro) * inv;
+      vec3 tmin = min(t0, t1), tmax = max(t0, t1);
+      tn = max(max(max(tmin.x, tmin.y), tmin.z), 0.4); tf = min(min(tmax.x, tmax.y), tmax.z);
+      return tf > tn;
+    }
+    float shipShadow(vec3 ro){
+      if (uLightDir.y < 0.02) return 0.0;
+      float tn, tf;
+      if (!shipBounds(ro, uLightDir, tn, tf)) return 0.0;
+      float res = 1.0, t = tn;
+      for (int i = 0; i < 26; i++){
+        float d = sdShip(ro + uLightDir * t) * 0.8;
+        if (d < 0.04) return 1.0;
+        res = min(res, 14.0 * d / t);
+        t += clamp(d, 0.7, 50.0);
+        if (t > tf) break;
+      }
+      return 1.0 - clamp(res, 0.0, 1.0);
+    }
+    bool shipReflect(vec3 ro, vec3 rd, out vec3 hp){
+      float tn, tf;
+      if (!shipBounds(ro, rd, tn, tf)) return false;
+      float t = tn;
+      for (int i = 0; i < 22; i++){
+        hp = ro + rd * t;
+        float d = sdShip(hp) * 0.8;
+        if (d < 0.07) return true;
+        t += max(d, 0.5);
+        if (t > tf) break;
+      }
+      return false;
+    }
+
+    void main(){
+      vec3 toCam = cameraPosition - vWorld; float dist = length(toCam); vec3 V = toCam / dist;
+      vec2 q = vWorld.xz, wp = q + vec2(uAdv, 0.0);
+      float foot = dist * uPix * inversesqrt(max(V.y, 0.03));
+      float lost, hgt;
+      vec2 g = waveGrad(wp, uTime, foot, lost, hgt);
+      // feine Windkräuselung – nur aus der Nähe aufgelöst, sonst als Rauigkeit verbucht
+      float fk = 1.0 - smoothstep(0.10, 0.55, foot);
+      if (fk > 0.0) {
+        vec2 rp = wp * 2.3 + vec2(uTime * 1.1, uTime * 0.6), rq = wp * 5.3 - vec2(uTime * 1.7, uTime * 0.9);
+        float r0 = wNoise(rp), q0 = wNoise(rq);
+        g += (vec2(wNoise(rp + vec2(0.4, 0.0)) - r0, wNoise(rp + vec2(0.0, 0.4)) - r0) * 0.22 + vec2(wNoise(rq + vec2(0.4, 0.0)) - q0, wNoise(rq + vec2(0.0, 0.4)) - q0) * 0.12) * fk;
+      }
+      lost += 0.0035 * (1.0 - fk);
+
+      // Kielwasser-Geometrie
+      float xs = -160.0 - q.x, az = abs(q.y), xsp = max(xs, 0.0);
+      float wkHalf = 15.5 + xsp * 0.072;
+      float wkCore = smoothstep(wkHalf, wkHalf * 0.5, az) * smoothstep(-8.0, 12.0, xs);
+      float wkAge = exp(-xsp / 700.0);
+      g *= 1.0 - 0.6 * wkCore * wkAge;                         // verwirbeltes Wasser glättet die Kräuselung
+      float e = 0.8, w0 = wakeH(q);
+      g += vec2(wakeH(q + vec2(e, 0.0)) - w0, wakeH(q + vec2(0.0, e)) - w0) / e;
+      vec3 N = normalize(vec3(-g.x, 1.0, -g.y));
+
+      float sunVis = 1.0 - shipShadow(vWorld);
+      float NdV = max(dot(N, V), 0.0);
+      float F = 0.02 + 0.98 * pow(1.0 - min(NdV + 0.075, 1.0), 5.0);
+
+      // Himmelsspiegelung (+ gespiegeltes Schiff)
+      vec3 R = reflect(-V, N); R.y = abs(R.y) + 0.03 + 1.6 * sqrt(lost); R = normalize(R);
+      vec3 refl = skyBase(R);
+      vec3 hp, Rs = reflect(-V, normalize(vec3(-g.x * 0.4, 1.0, -g.y * 0.4))); Rs.y = abs(Rs.y) + 0.03; Rs = normalize(Rs);
+      if (shipReflect(vWorld, Rs, hp)) {
+        float side = step(hp.y, 17.0) * step(abs(hp.z), 21.5);                       // Bordwand (sonst Unterseiten/Insel)
+        float lit = max(dot(vec3(0.0, 0.0, sign(hp.z)), uLightDir), 0.0) * side + 0.25 * (1.0 - side) * max(uLightDir.z * sign(hp.z), 0.0);
+        vec3 paint = hp.y < 0.9 ? vec3(0.150, 0.035, 0.025) : (hp.y < 2.15 ? vec3(0.010, 0.011, 0.013) : uShipCol);
+        vec3 hc = paint * (uAmbCol * (1.5 + 1.3 * side) + uLightCol * lit * 1.9);
+        refl = mix(refl, hc, 0.90);
+      }
+
+      // Wasserkörper: tiefes Blaugrün, in den Wellenkämmen von der Sonne durchleuchtet
+      float toSun = clamp(dot(V, -normalize(vec3(uLightDir.x, 0.0, uLightDir.z))) * 0.5 + 0.5, 0.0, 1.0);
+      float crest = clamp(hgt * 0.8 + 0.55, 0.0, 1.6);
+      vec3 body = uWaterDeep + uWaterScat * (0.30 + 0.70 * sunVis) * (0.40 + 0.95 * pow(toSun, 3.0) * crest);
+      vec3 col = mix(body, refl, F);
+
+      // Sonnen-/Mondglitzern (GGX, Rauigkeit aus den weggefilterten Wellen)
+      vec3 H = normalize(uLightDir + V);
+      float NdH = max(dot(N, H), 0.0), NdL = max(dot(N, uLightDir), 0.0), VdH = max(dot(V, H), 0.0);
+      float alpha = clamp(sqrt(0.0014 + 1.7 * lost), 0.035, 0.34), a2 = alpha * alpha;
+      float dn = NdH * NdH * (a2 - 1.0) + 1.0;
+      float D = a2 / (3.14159 * dn * dn);
+      float kk = alpha * 0.5;
+      float vis = 0.25 / ((NdL * (1.0 - kk) + kk) * (NdV * (1.0 - kk) + kk));
+      float spec = D * (0.02 + 0.98 * pow(1.0 - VdH, 5.0)) * vis * NdL;
+      vec3 glint = uLightCol * min(spec, 60.0) * sunVis;
+
+      // ---------- Schaum ----------
+      float n1 = fbm4(wp * 0.19), n2 = fbm4(wp * 0.83 + 7.3);
+      float foam = 0.0;
+      if (q.x < 230.0 && q.x > -2800.0 && az < 70.0 + max(-q.x - 100.0, 0.0) * 0.42) {          // nur rund ums Schiff und im Kielwasser
+        float n3 = fbm4(wp * vec2(0.040, 0.105) + 3.1), n4 = fbm4(wp * 0.045 + 21.0);
+        float hd = hullDist(q);
+        float bow = smoothstep(40.0, 150.0, q.x);
+        float sideAmt = mix(0.30 + 0.85 * smoothstep(0.35, 0.75, n4), 1.0, bow);              // mittschiffs nur stellenweise
+        float foamHull = smoothstep(mix(1.6, 6.5, bow) + 3.6 * n1 * sideAmt, 0.1, hd) * smoothstep(-5.0, 0.2, hd) * (0.45 + 0.55 * n2) * sideAmt;
+        // abgelöste Bugwelle (läuft unter ~19° schräg nach achtern), zweite schwächere vom Achterschiff
+        float wob = (n4 - 0.5) * 9.0 + (n1 - 0.5) * 3.0;
+        float xsh = 64.0 - q.x, xsh2 = -92.0 - q.x;
+        float arm = exp(-sq((az + wob - (21.0 + xsh * 0.33)) / (2.2 + max(xsh, 0.0) * 0.045))) * smoothstep(-10.0, 14.0, xsh) * exp(-max(xsh, 0.0) / 150.0);
+        arm += 0.6 * exp(-sq((az + wob - (21.0 + xsh2 * 0.30)) / (2.0 + max(xsh2, 0.0) * 0.05))) * smoothstep(-6.0, 14.0, xsh2) * exp(-max(xsh2, 0.0) / 120.0);
+        arm = clamp(arm, 0.0, 1.0);
+        float foamArm = arm * smoothstep(0.34, 0.74, n1 * 0.62 + n2 * 0.5);
+        // Schraubenwasser: direkt am Heck kochend weiß, dahinter zerfallend
+        float inten = (0.30 + 0.70 * exp(-xsp / 120.0)) * exp(-xsp / 1100.0);
+        float pat = n3 * 0.62 + n2 * 0.46;
+        float foamWake = wkCore * smoothstep(0.66 - 0.50 * inten, 0.98 - 0.36 * inten, pat) * (0.35 + 0.55 * inten);
+        float edge = exp(-sq((az + wob * 0.35 - wkHalf * 0.86) / (2.2 + xsp * 0.016))) * smoothstep(2.0, 24.0, xs) * exp(-xsp / 520.0);
+        foamWake = max(foamWake, edge * smoothstep(0.25, 0.7, n2 * 0.6 + n1 * 0.5) * 0.8);
+        float boil = smoothstep(34.0, 2.0, xs) * smoothstep(-3.0, 3.0, xs) * smoothstep(17.5, 8.0, az) * (0.62 + 0.40 * n2);
+        foam = max(max(foamHull, foamArm), max(foamWake, boil));
+        // von Luftblasen aufgehelltes, türkises Wasser im Kielwasser und an der Bordwand
+        float aer = clamp(wkCore * (0.25 + 0.75 * inten) * (0.55 + 0.45 * n3) + 0.5 * foamHull + 0.35 * arm, 0.0, 1.0);
+        col = mix(col, (uWaterScat * 3.2 + uAmbCol * 0.20) * (0.45 + 0.55 * sunVis), aer * 0.55);
+      }
+      foam += smoothstep(0.84, 1.12, hgt * 0.60 + n1 * 0.46 + n2 * 0.22) * smoothstep(0.40, 0.68, n2) * 0.6 * (1.0 - smoothstep(300.0, 1200.0, dist));   // vereinzelte Schaumkronen
+      if (foam > 0.004) {                                                                        // Schaum löst sich an den Rändern in Fetzen und Schlieren auf
+        float fine = fbm4(wp * 2.6 + 1.7) * 0.7 + 0.3 * vnoise(wp * 9.0 + 4.0);
+        foam = smoothstep(0.34, 0.80, clamp(foam, 0.0, 1.0) * (0.42 + 1.15 * fine));
+      }
+      vec3 foamCol = 0.78 * (uLightCol * max(uLightDir.y, 0.0) * 0.3183 * sunVis * 7.0 + uAmbCol * 1.15);
+      col = mix(col + glint, foamCol, foam);
+
+      // Dunst zum Horizont
+      vec3 hz = skyBase(normalize(vec3(-V.x, 0.012, -V.z)));
+      float fog = 1.0 - exp(-pow(dist / 5200.0, 1.35));
+      col = mix(col, hz, fog);
+
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+});
+
+function buildOcean() {
+  const radii = [0];
+  let r = 0, step = 2.4;
+  while (r < 340) { r += step; radii.push(r); }
+  while (r < 16000) { step *= 1.05; r += step; radii.push(r); }
+  const seg = MOBILE ? 320 : 512, rings = radii.length;
+  const pos = new Float32Array(rings * seg * 3), idx = [];
+  for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) {
+    const a = (j / seg) * TAU, o = (i * seg + j) * 3;
+    pos[o] = Math.cos(a) * radii[i]; pos[o + 1] = 0; pos[o + 2] = Math.sin(a) * radii[i];
+  }
+  for (let i = 0; i < rings - 1; i++) for (let j = 0; j < seg; j++) {
+    const a = i * seg + j, b = i * seg + ((j + 1) % seg), c = a + seg, d = b + seg;
+    idx.push(a, b, c, b, d, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  const m = new THREE.Mesh(g, oceanMat);
+  m.frustumCulled = false; m.renderOrder = -900;
+  return m;
+}
+const ocean = buildOcean();
+scene.add(ocean);
+
+/* ------------------------------ Licht ------------------------------ */
+const sun = new THREE.DirectionalLight(0xffffff, 1);
+sun.castShadow = true;
+sun.shadow.mapSize.set(MOBILE ? 2048 : 4096, MOBILE ? 2048 : 4096);
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06;
+sun.shadow.autoUpdate = false;                 // wird in der Render-Schleife jedes zweite Bild aktualisiert
+scene.add(sun, sun.target);
+sun.target.position.set(0, 16, 0);
+const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
+scene.add(hemi);
+scene.fog = new THREE.FogExp2(0x9a8b90, 0.000055);
+
+/* Schattenkamera exakt um das Schiff legen */
+function fitShadow(dir) {
+  sun.position.copy(sun.target.position).addScaledVector(dir, 700);
+  const camInv = new THREE.Matrix4().lookAt(sun.position, sun.target.position, V3(0, 1, 0)).setPosition(sun.position).invert();
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+  const p = V3();
+  for (const x of [-172, 172]) for (const y of [-1, 67]) for (const z of [-46, 40]) {
+    p.set(x, y, z).applyMatrix4(camInv);
+    x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z);
+  }
+  const c = sun.shadow.camera;
+  c.left = x0 - 2; c.right = x1 + 2; c.bottom = y0 - 2; c.top = y1 + 2; c.near = Math.max(1, -z1 - 20); c.far = -z0 + 20;
+  c.updateProjectionMatrix();
+}
+
+/* Tageszeit: n = 0 (goldene Stunde) … 1 (Nacht). Alles Lichtabhängige wird hier gesetzt. */
+const TIME = { n: 0, target: 0, envAt: -1 };
+const _c1 = new THREE.Color(), _c2 = new THREE.Color();
+const mixCol = (out, a, b, t) => out.setRGB(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t));
+const nightHooks = [];                       // Callbacks (k) => … für Lampen, Emissive usw.
+function applyTime(n) {
+  TIME.n = n;
+  const k = n * n * (3 - 2 * n);
+  U.uNight.value = k;
+  // Sonne blendet aus, Mond blendet ein (Richtungswechsel im dunkelsten Moment)
+  const dayAmt = clamp(1 - n * 2.2, 0, 1), moonAmt = clamp(n * 2.2 - 1.2, 0, 1);
+  const dir = n < 0.5 ? SUN_DAY : MOON_DIR;
+  if (!sun.userData.dir || sun.userData.dir !== dir) { sun.userData.dir = dir; fitShadow(dir); }
+  if (n < 0.5) { sun.color.setRGB(1.0, 0.70, 0.43); sun.intensity = 7.0 * dayAmt; }
+  else { sun.color.setRGB(0.60, 0.72, 1.0); sun.intensity = 1.3 * moonAmt; }
+  hemi.color.copy(mixCol(_c1, [0.50, 0.52, 0.72], [0.085, 0.125, 0.25], k));
+  hemi.groundColor.copy(mixCol(_c2, [0.20, 0.17, 0.15], [0.010, 0.014, 0.022], k));
+  hemi.intensity = lerp(0.55, 2.4, k);
+  scene.environmentIntensity = lerp(0.85, 1.0, k);
+  renderer.toneMappingExposure = lerp(0.97, 1.22, k);
+  scene.fog.color.copy(mixCol(_c1, [0.62, 0.50, 0.50], [0.016, 0.024, 0.045], k));
+  // Ozean
+  oceanUniforms.uLightDir.value.copy(dir);
+  oceanUniforms.uLightCol.value.copy(sun.color).multiplyScalar(n < 0.5 ? 1.35 * dayAmt : 0.16 * moonAmt);
+  mixCol(oceanUniforms.uAmbCol.value, [0.30, 0.31, 0.40], [0.010, 0.015, 0.028], k);
+  mixCol(oceanUniforms.uWaterDeep.value, [0.006, 0.026, 0.047], [0.0020, 0.0050, 0.0105], k);
+  mixCol(oceanUniforms.uWaterScat.value, [0.012, 0.052, 0.066], [0.0008, 0.0030, 0.0045], k);
+  oceanUniforms.uShipCol.value.setRGB(0.085, 0.095, 0.11);
+  if (Math.abs(n - TIME.envAt) > 0.035 || ((n === 0 || n === 1) && TIME.envAt !== n)) { refreshEnvironment(); TIME.envAt = n; }
+  for (const h of nightHooks) h(k, n);
+}
+
+
+/* =========================================================================
+   Prozedurale Texturen (alles Canvas-basiert – keine externen Bilddateien)
+   ========================================================================= */
+const TEX = {};
+const PAINT = { white: '#d9d9d1', yellow: '#d3a416', red: '#a62a20', black: '#131416' };
+
+/* Blockziffern im Stil der US-Navy-Deckbeschriftung (Einheitshöhe 1, Breite 0.62) */
+function digitPath(c, d) {
+  const w = 0.62, t = 0.17, k = 0.10;
+  c.beginPath();
+  if (d === '7') {
+    c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w, t + 0.02); c.lineTo(0.36, 1); c.lineTo(0.13, 1); c.lineTo(0.40, t); c.lineTo(0, t); c.closePath();
+  } else if (d === '8') {
+    const oct = (x0, y0, x1, y1, q) => { c.moveTo(x0 + q, y0); c.lineTo(x1 - q, y0); c.lineTo(x1, y0 + q); c.lineTo(x1, y1 - q); c.lineTo(x1 - q, y1); c.lineTo(x0 + q, y1); c.lineTo(x0, y1 - q); c.lineTo(x0, y0 + q); c.closePath(); };
+    // Außenkontur mit leichter Taille
+    c.moveTo(k, 0); c.lineTo(w - k, 0); c.lineTo(w, k); c.lineTo(w, 0.5 - 0.06); c.lineTo(w - 0.04, 0.5); c.lineTo(w, 0.5 + 0.06); c.lineTo(w, 1 - k); c.lineTo(w - k, 1);
+    c.lineTo(k, 1); c.lineTo(0, 1 - k); c.lineTo(0, 0.5 + 0.06); c.lineTo(0.04, 0.5); c.lineTo(0, 0.5 - 0.06); c.lineTo(0, k); c.closePath();
+    oct(t, t, w - t, 0.5 - t * 0.42, 0.05);
+    oct(t, 0.5 + t * 0.42, w - t, 1 - t, 0.05);
+  }
+}
+function drawDigits(c, str, h, fill, wf = 1) {    // zeichnet ab (0,0) nach rechts, Höhe h nach unten; wf staucht die Breite
+  c.save(); c.scale(h * wf, h);
+  for (const d of str) { digitPath(c, d); c.fillStyle = fill; c.fill('evenodd'); c.translate(0.62 + 0.15, 0); }
+  c.restore();
+}
+const digitsWidth = (n, h, wf = 1) => (n * 0.62 + (n - 1) * 0.15) * h * wf;
+
+/* ---------- Flugdeck: rutschfester Belag + sämtliche Markierungen ---------- */
+function buildDeckTexture() {
+  const big = MAX_TEX >= 8192 && !MOBILE;
+  const W = big ? 8192 : 4096, H = W / 4, S = W / 340, X0 = -170, Z0 = -44;
+  const base = makeCanvas(W, H), b = base.getContext('2d');
+  const mk = makeCanvas(W, H), m = mk.getContext('2d');                // Farbschicht (wird "abgenutzt")
+  const meters = (c) => c.setTransform(S, 0, 0, S, -X0 * S, -Z0 * S); // x → rechts (Bug), z → unten (Steuerbord)
+  const pixels = (c) => c.setTransform(1, 0, 0, 1, 0, 0);
+  const line = (c, pts, w, col, dash) => {
+    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+    c.lineWidth = w; c.strokeStyle = col; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]);
+  };
+  const poly = (c, pts) => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); };
+  const stripe = (c, pts, w, colA, colB, seg) => { line(c, pts, w, colA); line(c, pts, w, colB, [seg, seg]); };
+
+  // --- Grundbelag ---
+  b.fillStyle = '#24272b'; b.fillRect(0, 0, W, H);
+  b.globalAlpha = 0.20; b.drawImage(noiseCanvas(512, 11, { cells: 7, oct: 5 }), 0, 0, W, H);
+  b.globalAlpha = 0.10; b.drawImage(noiseCanvas(512, 12, { cells: 32, oct: 3 }), 0, 0, W, H);
+  b.globalAlpha = 1;
+  meters(b);
+  const r = mulberry32(4711), R = (a, c2) => a + (c2 - a) * r();
+  for (let i = 0; i < 110; i++) {                                     // nachbeschichtete Flächen (leicht anderer Grauton)
+    const lt = r() > 0.55;
+    b.fillStyle = lt ? `rgba(120,124,130,${R(0.03, 0.09)})` : `rgba(0,0,0,${R(0.05, 0.16)})`;
+    b.fillRect(R(-168, 160), R(-42, 34), R(5, 34), R(3, 15));
+  }
+  // blank gelaufene Rollwege
+  for (const [x0, x1, z, w] of [[-60, 100, 15, 7], [60, 150, 10.2, 5], [70, 150, -8.5, 5], [-120, 40, -14, 9]]) {
+    const g = b.createLinearGradient(0, z - w, 0, z + w);
+    g.addColorStop(0, 'rgba(130,132,136,0)'); g.addColorStop(0.5, 'rgba(130,132,136,0.07)'); g.addColorStop(1, 'rgba(130,132,136,0)');
+    b.fillStyle = g; b.fillRect(x0, z - w, x1 - x0, 2 * w);
+  }
+  // Zurrpunkte (Padeyes) im 2,4-m-Raster
+  if (big) {
+    b.fillStyle = 'rgba(6,7,8,0.55)';
+    for (let x = -167; x < 168; x += 2.4) for (let z = -42; z < 37; z += 2.4) b.fillRect(x - 0.07, z - 0.07, 0.14, 0.14);
+  }
+  // Reifenabrieb in der Landezone
+  b.lineCap = 'round';
+  for (let i = 0; i < 420; i++) {
+    const s = R(30, 105), len = R(12, 95) * (0.4 + r()), o = (r() + r() + r() - 1.5) * 7.5, da = R(-0.012, 0.012);
+    const a = laPt(s, o), e = laPt(s + len, o + len * da);
+    line(b, [a, e], R(0.10, 0.34), `rgba(4,4,5,${R(0.04, 0.2)})`);
+    if (r() > 0.6) { const a2 = laPt(s, o + 3.1), e2 = laPt(s + len, o + 3.1 + len * da); line(b, [a2, e2], R(0.10, 0.3), `rgba(4,4,5,${R(0.04, 0.16)})`); }
+  }
+  for (const s of WIRES) line(b, [laPt(s, -17), laPt(s, 17)], 0.7, 'rgba(8,8,9,0.45)');
+  // Katapult-Tröge und Abgas-Schmauch hinter den Jet Blast Deflectors
+  for (const cat of CATS) {
+    line(b, [cat.at(-1.5), cat.at(cat.len + 1.5)], 1.9, 'rgba(10,10,11,0.8)');
+    b.save(); b.translate(cat.jbd[0], cat.jbd[1]); b.rotate(cat.heading);
+    const g = b.createRadialGradient(4, 0, 1, 4, 0, 16);
+    g.addColorStop(0, 'rgba(0,0,0,0.42)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    b.scale(1.6, 0.6); b.fillStyle = g; b.fillRect(-14, -18, 36, 36); b.restore();
+    b.fillStyle = 'rgba(14,15,17,0.9)';                               // JBD-Grube
+    b.save(); b.translate(cat.jbd[0], cat.jbd[1]); b.rotate(cat.heading); b.fillRect(-JBD.depth - 0.15, -JBD.width / 2 - 0.15, JBD.depth + 0.3, JBD.width + 0.3); b.restore();
+  }
+  // Öl-/Hydraulikflecken
+  for (let i = 0; i < 260; i++) {
+    const x = R(-165, 160), z = R(-40, 34), rad = R(0.4, 2.6);
+    const g = b.createRadialGradient(x, z, 0, x, z, rad);
+    g.addColorStop(0, `rgba(0,0,0,${R(0.05, 0.2)})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    b.fillStyle = g; b.fillRect(x - rad, z - rad, 2 * rad, 2 * rad);
+  }
+  // Luken der Waffenaufzüge (Stahlplatten)
+  const hatches = [[-30, 14.5, 6.2, 4.6], [-50, 9.5, 6.2, 4.6], [22, 2.5, 6.6, 4.6], [97, 0.4, 6.6, 4.6], [-104, 13, 6.2, 4.6]];
+  for (const [x, z, w, d] of hatches) { b.fillStyle = 'rgba(70,74,80,0.55)'; b.fillRect(x - w / 2, z - d / 2, w, d); }
+
+  // --- Markierungen ---
+  meters(m); m.lineJoin = 'miter'; m.lineCap = 'butt';
+  // umlaufende weiße Sicherheitslinie an der Deckkante
+  m.save(); poly(m, DECK_OUTLINE); m.clip();
+  poly(m, DECK_OUTLINE); m.lineWidth = 2.1; m.strokeStyle = PAINT.white; m.stroke();
+  m.globalCompositeOperation = 'destination-out'; poly(m, DECK_OUTLINE); m.lineWidth = 1.4; m.strokeStyle = '#000'; m.stroke();
+  m.restore(); m.globalCompositeOperation = 'source-over';
+  // Landebahn: Mittellinie gelb/weiß, weiße Randlinien, rot-weiße Foul Line
+  stripe(m, [laPt(0), laPt(LA.len)], 0.95, PAINT.white, PAINT.yellow, 6);
+  line(m, [laPt(0, -LA.half), laPt(LA.len, -LA.half)], 0.55, PAINT.white);
+  line(m, [laPt(0, LA.half), laPt(LA.len - 14, LA.half)], 0.55, PAINT.white);
+  stripe(m, [laPt(0, LA.half + 3.3), laPt(LA.len - 30, LA.half + 3.3)], 0.5, PAINT.white, PAINT.red, 3);
+  for (let i = 0; i < 8; i++) {                                        // Aufsetzzonen-Balken beidseits der Mittellinie
+    const s = 36 + i * 9;
+    for (const o of [-7.5, 7.5]) line(m, [laPt(s, o - 2.2), laPt(s, o + 2.2)], 0.5, PAINT.white);
+  }
+  line(m, [laPt(1.2, -LA.half), laPt(1.2, LA.half)], 1.0, PAINT.white); // Schwelle an der Heckkante
+  // Katapulte: Spurbegrenzung, gelbe Einweiselinie, rot-weiße Sicherheitslinie
+  for (const cat of CATS) {
+    for (const o of [-1.45, 1.45]) line(m, [cat.at(-1, o), cat.at(cat.len + 1, o)], 0.2, PAINT.white);
+    line(m, [cat.at(-10.4), cat.at(-1.6)], 0.28, PAINT.yellow);
+    line(m, [cat.at(cat.len + 1, -1.45), cat.at(cat.len + 1, 1.45)], 0.45, PAINT.yellow);
+    if (cat.id <= 2) { const o = cat.id === 1 ? 8.4 : -8.4; stripe(m, [cat.at(-6, o), cat.at(92, o * 0.9)], 0.42, PAINT.white, PAINT.red, 2.4); }
+    // Warnrahmen um den Jet Blast Deflector
+    m.save(); m.translate(cat.jbd[0], cat.jbd[1]); m.rotate(cat.heading);
+    m.lineWidth = 0.45; m.strokeStyle = PAINT.yellow; m.strokeRect(-JBD.depth - 0.8, -JBD.width / 2 - 0.8, JBD.depth + 1.6, JBD.width + 1.6);
+    m.strokeStyle = PAINT.red; m.setLineDash([1.1, 1.1]); m.strokeRect(-JBD.depth - 0.8, -JBD.width / 2 - 0.8, JBD.depth + 1.6, JBD.width + 1.6); m.setLineDash([]);
+    m.restore();
+  }
+  // Aufzüge: gelb-rote Warnstreifen an der Deckkante und auf der Plattform
+  for (const e of ELEV) {
+    const s = e.side, o = 0.75;
+    const pts = [[e.x0 - o, e.ze], [e.x0 - o, e.zi - s * o], [e.x1 + o, e.zi - s * o], [e.x1 + o, e.ze]];
+    line(m, pts, 0.6, PAINT.yellow); line(m, pts, 0.6, PAINT.red, [1.3, 1.3]);
+    const pf = elevatorOutline(e);
+    m.save(); poly(m, pf); m.clip();
+    poly(m, pf); m.lineWidth = 2.3; m.strokeStyle = PAINT.yellow; m.stroke();
+    poly(m, pf); m.setLineDash([1.3, 1.3]); m.strokeStyle = PAINT.red; m.stroke(); m.setLineDash([]);
+    m.globalCompositeOperation = 'destination-out'; poly(m, pf); m.lineWidth = 1.0; m.strokeStyle = '#000'; m.stroke();
+    m.restore(); m.globalCompositeOperation = 'source-over';
+  }
+  // Waffenaufzug-Luken: gelb-schwarzer Rahmen
+  for (const [x, z, w, d] of hatches) {
+    m.lineWidth = 0.36; m.strokeStyle = PAINT.yellow; m.strokeRect(x - w / 2, z - d / 2, w, d);
+    m.strokeStyle = PAINT.black; m.setLineDash([0.7, 0.7]); m.strokeRect(x - w / 2, z - d / 2, w, d); m.setLineDash([]);
+  }
+  // Hubschrauber-Landepunkte auf dem Winkeldeck
+  for (const s of [112, 142, 172]) {
+    const p = laPt(s, -4);
+    m.lineWidth = 0.3; m.strokeStyle = PAINT.white; m.beginPath(); m.arc(p[0], p[1], 3.2, 0, TAU); m.stroke();
+    line(m, [[p[0] - 1.2, p[1]], [p[0] + 1.2, p[1]]], 0.3, PAINT.white); line(m, [[p[0], p[1] - 1.2], [p[0], p[1] + 1.2]], 0.3, PAINT.white);
+  }
+  // Große Rumpfnummer am Bug (von vorn lesbar) und kleinere am Heck (im Anflug lesbar)
+  // (Deckziffern sind in Längsrichtung gestreckt, damit sie aus flachem Blickwinkel lesbar bleiben)
+  const hB = 17.5, wfB = 0.52, wB = digitsWidth(2, hB, wfB);
+  m.save(); m.translate(141, 0.35); m.rotate(-Math.PI / 2); m.translate(-wB / 2, -hB / 2);
+  m.save(); m.translate(0.3, 0.3); drawDigits(m, '78', hB, 'rgba(0,0,0,0.55)', wfB); m.restore();
+  drawDigits(m, '78', hB, PAINT.white, wfB); m.restore();
+  const hS = 8.5, wfS = 0.55, wS = digitsWidth(2, hS, wfS);
+  m.save(); m.translate(-152, 20.5); m.rotate(Math.PI / 2); m.translate(-wS / 2, -hS / 2); drawDigits(m, '78', hS, PAINT.white, wfS); m.restore();
+
+  // Farbe abnutzen: unregelmäßig ausradieren
+  pixels(m); m.globalCompositeOperation = 'destination-out';
+  const wear1 = noiseCanvas(256, 31, { cells: 24, oct: 3, lo: 0, hi: 190, pow: 2.3, alphaOnly: true });
+  const wear2 = noiseCanvas(256, 32, { cells: 5, oct: 4, lo: 0, hi: 120, pow: 1.6, alphaOnly: true });
+  m.fillStyle = m.createPattern(wear1, 'repeat'); m.fillRect(0, 0, W, H);
+  m.save(); m.scale(3.7, 3.7); m.fillStyle = m.createPattern(wear2, 'repeat'); m.fillRect(0, 0, W / 3.7 + 1, H / 3.7 + 1); m.restore();
+  m.globalCompositeOperation = 'source-over';
+
+  pixels(b); b.globalAlpha = 0.93; b.drawImage(mk, 0, 0); b.globalAlpha = 1;
+  // Schmutz über der Farbe: Abrieb über Mittellinie/Zahlen, feine Körnung
+  meters(b); b.lineCap = 'round';
+  for (let i = 0; i < 90; i++) {
+    const s = R(40, 150), len = R(10, 60), o = (r() + r() - 1) * 5, a = laPt(s, o), e = laPt(s + len, o);
+    line(b, [a, e], R(0.12, 0.3), `rgba(4,4,5,${R(0.05, 0.16)})`);
+  }
+  pixels(b);
+  b.globalCompositeOperation = 'multiply'; b.globalAlpha = 0.28;
+  b.fillStyle = b.createPattern(noiseCanvas(256, 33, { cells: 128, oct: 1, lo: 150, hi: 255 }), 'repeat'); b.fillRect(0, 0, W, H);
+  b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1;
+
+  const t = tex(base);
+  t.userData = { X0, Z0, w: 340, d: 85 };
+  return t;
+}
+/* UV-Abbildung Deck-Textur: Weltkoordinaten (x, z) -> (u, v) */
+function deckUV(geo) {
+  const p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + 170) / 340, 1 - (p.getZ(i) + 44) / 85);
+  uv.needsUpdate = true;
+}
+/* Umriss einer Aufzugsplattform (fünf-/sechseckig, außen abgeschrägt) */
+function elevatorOutline(e) {
+  const s = e.side, ch = 3.4;
+  const zc = s > 0 ? Math.max(e.ze, e.zo - 2.6) : Math.min(e.ze - 5, e.zo + 6);
+  return [[e.x0, e.zi], [e.x1, e.zi], [e.x1, zc], [e.x1 - ch, e.zo], [e.x0 + ch, e.zo], [e.x0, zc]];
+}
+
+/* ---------- Rumpf: Marinegrau, Antifouling, Plattenstöße, Rost- und Schmutzfahnen ---------- */
+function buildHullTexture() {
+  const W = 4096, H = 512, X0 = -170, Y0 = -13, sx = W / 340, sy = H / 33;
+  const cv = makeCanvas(W, H), c = cv.getContext('2d');
+  const r = mulberry32(1978), R = (a, b) => a + (b - a) * r();
+  c.setTransform(sx, 0, 0, -sy, -X0 * sx, H + Y0 * sy);              // Meter: x → rechts, y → oben
+  c.fillStyle = '#4b525a'; c.fillRect(-170, -13, 340, 33);
+  // Unterwasseranstrich + schwarzer Wasserpass
+  c.fillStyle = '#6b2b22'; c.fillRect(-170, -13, 340, 13.9);
+  c.fillStyle = '#17191c'; c.fillRect(-170, 0.9, 340, 1.25);
+  for (let i = 0; i < 900; i++) {                                     // fleckiges Antifouling
+    c.fillStyle = r() > 0.5 ? `rgba(140,70,50,${R(0.04, 0.16)})` : `rgba(40,14,10,${R(0.05, 0.2)})`;
+    c.fillRect(R(-170, 170), R(-6, 0.9), R(0.5, 6), R(0.1, 0.7));
+  }
+  // einzelne Stahlplatten leicht unterschiedlich getönt
+  for (let y = -13; y < 20; y += 2.45) {
+    let x = -170 - R(0, 8);
+    while (x < 170) {
+      const w = R(7, 13);
+      c.fillStyle = r() > 0.5 ? `rgba(255,255,255,${R(0, 0.035)})` : `rgba(0,0,0,${R(0, 0.06)})`;
+      c.fillRect(x, y, w, 2.45);
+      c.fillStyle = 'rgba(0,0,0,0.20)'; c.fillRect(x, y, 0.09, 2.45);
+      x += w;
+    }
+    c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(-170, y, 340, 0.075);
+    c.fillStyle = 'rgba(255,255,255,0.05)'; c.fillRect(-170, y - 0.075, 340, 0.075);
+  }
+  // Öffnungen in der Bordwand (Stationen, Lüfter, Festmacherklüsen)
+  const openings = [[112, 11.2, 5, 2.6], [123, 11.2, 3.5, 2.6], [135, 11.6, 6, 2.4], [146.5, 12.2, 3.2, 2.0], [-128, 11, 5, 2.8], [-141, 11, 6, 2.8], [-152, 11, 4, 2.8],
+    [-86, 5.6, 7, 2.6], [-44, 5.6, 5, 2.4], [24, 5.6, 6, 2.6], [78, 5.8, 5, 2.4], [-108, 5.4, 4, 2.2], [98, 12.5, 4, 2.2]];
+  for (const [x, y, w, h] of openings) {
+    c.fillStyle = 'rgba(7,8,10,0.94)'; c.fillRect(x, y, w, h);
+    const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(60,66,74,0.5)'); g.addColorStop(0.45, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.fillRect(x, y, w, h);
+    c.strokeStyle = 'rgba(120,128,136,0.6)'; c.lineWidth = 0.12; c.strokeRect(x, y, w, h);
+    for (let k = 1; k < w / 1.6; k++) { c.fillStyle = 'rgba(95,102,110,0.55)'; c.fillRect(x + k * 1.6, y, 0.1, h); }
+    c.fillStyle = 'rgba(95,102,110,0.5)'; c.fillRect(x, y + 1.0, w, 0.06);
+  }
+  for (let i = 0; i < 46; i++) {                                      // kleine Lüftungsgitter
+    const x = R(-160, 160), y = R(3.5, 9.3);
+    c.fillStyle = 'rgba(15,17,20,0.75)'; c.fillRect(x, y, R(0.6, 1.4), R(0.4, 0.8));
+  }
+  // Rostfahnen (rotbraun) und Schmutzläufer (dunkel)
+  const streak = (x, y, len, w, rgb, a) => {
+    const g = c.createLinearGradient(0, y, 0, y - len);
+    g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.35, `rgba(${rgb},${a * 0.55})`); g.addColorStop(1, `rgba(${rgb},0)`);
+    c.fillStyle = g; c.fillRect(x - w / 2, y - len, w, len);
+  };
+  for (const [x, y, w] of openings) for (let k = 0; k < 4; k++) streak(x + R(0, w), y, R(1.5, 5.5), R(0.15, 0.5), '122,62,30', R(0.25, 0.6));
+  for (let i = 0; i < 300; i++) streak(R(-165, 166), R(4, 19.5), R(1.2, 7), R(0.12, 0.55), r() > 0.45 ? '118,60,30' : '22,24,27', R(0.1, 0.42));
+  for (let i = 0; i < 160; i++) streak(R(-165, 166), 19.7, R(1, 5), R(0.2, 0.9), '20,22,25', R(0.08, 0.3));
+  for (const ax of [150]) for (let k = 0; k < 9; k++) streak(ax + R(-1.5, 1.5), 8.6, R(3, 7.5), R(0.2, 0.7), '128,62,26', R(0.3, 0.65));   // unter dem Anker
+  // Salz- und Spritzwasserschleier über dem Wasserpass, Bewuchs an der Wasserlinie
+  for (let i = 0; i < 520; i++) {
+    const x = R(-165, 166), bw = sstep(20, 150, x);
+    c.fillStyle = `rgba(205,210,214,${R(0.02, 0.07 + 0.10 * bw)})`; c.fillRect(x, R(2.1, 4.5 + 5 * bw), R(1, 9), R(0.08, 0.5));
+  }
+  for (let i = 0; i < 1400; i++) { c.fillStyle = `rgba(${r() > 0.5 ? '38,58,42' : '170,172,160'},${R(0.08, 0.3)})`; c.fillRect(R(-165, 166), R(-0.4, 1.3), R(0.3, 3), R(0.06, 0.3)); }
+  // Tiefgangsmarken an Bug und Heck
+  c.fillStyle = 'rgba(225,225,220,0.85)';
+  for (const x of [149, -154]) for (let y = 1.4; y < 7.5; y += 0.6) { c.fillRect(x, y, 0.5, 0.12); c.fillRect(x + 0.7, y, 0.18, 0.3); }
+  // feine Körnung
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.16;
+  c.fillStyle = c.createPattern(noiseCanvas(256, 41, { cells: 128, oct: 1, lo: 170, hi: 255 }), 'repeat'); c.fillRect(0, 0, W, H);
+  c.globalAlpha = 0.16; c.drawImage(noiseCanvas(512, 42, { cells: 5, oct: 3, lo: 150, hi: 255 }), 0, 0, W, H);
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  return tex(cv);
+}
+
+/* ---------- kachelbare Detailtexturen ---------- */
+function buildSteelTexture(seed, { plateW = 4, plateH = 2, size = 1024, span = 16, streaks = 60 } = {}) {
+  const cv = makeCanvas(size, size), c = cv.getContext('2d'), s = size / span, r = mulberry32(seed), R = (a, b) => a + (b - a) * r();
+  c.fillStyle = '#cfd2d5'; c.fillRect(0, 0, size, size);
+  for (let y = 0, row = 0; y < span; y += plateH, row++) for (let x = (row % 2) * plateW * 0.5 - plateW; x < span; x += plateW) {
+    c.fillStyle = r() > 0.5 ? `rgba(255,255,255,${R(0, 0.06)})` : `rgba(0,0,0,${R(0, 0.05)})`;
+    c.fillRect(x * s, y * s, plateW * s, plateH * s);
+    c.fillStyle = 'rgba(0,0,0,0.20)'; c.fillRect(x * s, y * s, 1.5, plateH * s);
+    c.fillStyle = 'rgba(0,0,0,0.5)';
+    for (let k = 0.25; k < plateW; k += 0.5) c.fillRect((x + k) * s, y * s + 3, 1.2, 1.2);
+  }
+  for (let y = 0; y < span; y += plateH) { c.fillStyle = 'rgba(0,0,0,0.24)'; c.fillRect(0, y * s, size, 1.6); c.fillStyle = 'rgba(255,255,255,0.20)'; c.fillRect(0, y * s + 1.6, size, 1.2); }
+  for (let i = 0; i < streaks; i++) {
+    const x = R(0, size), y = R(0, size), len = R(30, 220), w = R(2, 9);
+    const g = c.createLinearGradient(0, y, 0, y + len); const rust = r() > 0.7;
+    g.addColorStop(0, rust ? `rgba(150,90,55,${R(0.15, 0.4)})` : `rgba(40,44,50,${R(0.1, 0.3)})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.fillRect(x, y, w, len); c.fillRect(x, y - size, w, len);
+  }
+  c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.35;
+  c.drawImage(noiseCanvas(256, seed + 5, { cells: 8, oct: 4, lo: 150, hi: 255 }), 0, 0, size, size);
+  c.fillStyle = c.createPattern(noiseCanvas(128, seed + 6, { cells: 64, oct: 1, lo: 190, hi: 255 }), 'repeat'); c.fillRect(0, 0, size, size);
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  return tex(cv, { repeat: true });
+}
+
+/* Deckkante: dunkle Catwalk-Nische mit Stützen, Reling und Rettungsinsel-Behältern (20 m × 2,55 m) */
+function buildFasciaTexture() {
+  const W = 2048, H = 256, cv = makeCanvas(W, H), c = cv.getContext('2d'), sx = W / 20, sy = H / 2.55, r = mulberry32(88), R = (a, b) => a + (b - a) * r();
+  c.fillStyle = '#4b525a'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#0b0c0e'; c.fillRect(0, 0.42 * sy, W, 1.45 * sy);                       // Nische
+  const g = c.createLinearGradient(0, 0.42 * sy, 0, 1.87 * sy); g.addColorStop(0, 'rgba(0,0,0,0.7)'); g.addColorStop(1, 'rgba(70,76,84,0.55)');
+  c.fillStyle = g; c.fillRect(0, 0.42 * sy, W, 1.45 * sy);
+  for (let x = 0; x < 20; x += 2.5) {
+    const kind = r();
+    if (kind > 0.62) { c.fillStyle = '#d9dcda'; for (let k = 0; k < 2; k++) { const cx = (x + 0.55 + k * 0.95) * sx; c.beginPath(); c.ellipse(cx, 1.42 * sy, 0.36 * sx, 0.33 * sy, 0, 0, TAU); c.fill(); c.fillStyle = '#b9bcba'; c.fillRect(cx - 0.36 * sx, 1.40 * sy, 0.72 * sx, 0.05 * sy); c.fillStyle = '#d9dcda'; } }
+    else if (kind > 0.34) { c.fillStyle = `rgba(${90 + 40 * r()},${96 + 40 * r()},${104 + 40 * r()},0.9)`; c.fillRect((x + R(0.4, 1.0)) * sx, R(1.0, 1.3) * sy, R(0.5, 1.2) * sx, 0.62 * sy); }
+    else if (kind > 0.24) { c.fillStyle = '#a23a2a'; c.fillRect((x + 1.0) * sx, 1.15 * sy, 0.45 * sx, 0.5 * sy); }
+    c.fillStyle = '#59616a'; c.fillRect(x * sx, 0.42 * sy, 0.14 * sx, 1.45 * sy);         // Stütze
+  }
+  c.fillStyle = 'rgba(150,158,166,0.9)'; c.fillRect(0, 0.95 * sy, W, 0.035 * sy); c.fillRect(0, 1.3 * sy, W, 0.035 * sy); c.fillRect(0, 1.6 * sy, W, 0.03 * sy);
+  c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(0, 0.40 * sy, W, 0.03 * sy); c.fillRect(0, 1.87 * sy, W, 0.03 * sy);
+  c.fillStyle = 'rgba(210,212,208,0.5)'; c.fillRect(0, 0, W, 0.05 * sy);
+  for (let i = 0; i < 70; i++) { const x = R(0, W), w = R(2, 9), y = 1.9 * sy, len = R(8, 60); const gg = c.createLinearGradient(0, y, 0, y + len); gg.addColorStop(0, r() > 0.5 ? 'rgba(120,62,30,0.5)' : 'rgba(20,22,25,0.45)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gg; c.fillRect(x, y, w, len); }
+  c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.3; c.fillStyle = c.createPattern(noiseCanvas(128, 89, { cells: 32, oct: 2, lo: 150, hi: 255 }), 'repeat'); c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  const t = tex(cv, { repeat: true }); return t;
+}
+
+/* Sicherheitsnetz (Alpha) */
+function buildNetTexture() {
+  const S = 128, cv = makeCanvas(S, S), c = cv.getContext('2d');
+  c.clearRect(0, 0, S, S); c.strokeStyle = 'rgba(190,196,200,0.85)'; c.lineWidth = 1.3;
+  for (let i = -S; i < 2 * S; i += 12) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + S, S); c.stroke(); c.beginPath(); c.moveTo(i + S, 0); c.lineTo(i, S); c.stroke(); }
+  c.fillStyle = 'rgba(122,130,138,1)'; c.fillRect(0, 0, 5, S); c.fillRect(0, 0, S, 6); c.fillRect(0, S - 5, S, 5); c.fillRect(S / 2 - 2, 0, 4, S);
+  return tex(cv, { repeat: true });
+}
+
+/* EMALS-Katapultbahn: Abdeckplatten mit Querfugen, Schrauben und Nut (1,5 m × 12 m) */
+function buildCatTexture() {
+  const W = 128, H = 1024, cv = makeCanvas(W, H), c = cv.getContext('2d'), r = mulberry32(5), R = (a, b) => a + (b - a) * r();
+  c.fillStyle = '#858a90'; c.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 64) {
+    c.fillStyle = r() > 0.5 ? `rgba(255,255,255,${R(0, 0.10)})` : `rgba(0,0,0,${R(0, 0.14)})`; c.fillRect(0, y, W, 64);
+    c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(0, y, W, 2);
+    c.fillStyle = 'rgba(20,20,22,0.8)'; for (const x of [8, 40, 88, 120]) for (const yy of [10, 32, 54]) { c.beginPath(); c.arc(x, y + yy, 2.2, 0, TAU); c.fill(); }
+  }
+  c.fillStyle = '#060607'; c.fillRect(W / 2 - 7, 0, 14, H);                                // Nut für den Schlitten
+  c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(W / 2 - 22, 0, 4, H); c.fillRect(W / 2 + 18, 0, 4, H); c.fillRect(20, 0, 3, H); c.fillRect(W - 23, 0, 3, H);
+  c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(W / 2 - 11, 0, 3, H); c.fillRect(W / 2 + 8, 0, 3, H);
+  for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(10,10,12,${R(0.05, 0.25)})`; c.fillRect(R(0, W), R(0, H), R(2, 8), R(20, 160)); }
+  return tex(cv, { repeat: true });
+}
+
+/* Jet Blast Deflector: gekühlte Paneele mit Hitzespuren */
+function buildJbdTexture() {
+  const S = 512, cv = makeCanvas(S, S), c = cv.getContext('2d'), r = mulberry32(9), R = (a, b) => a + (b - a) * r();
+  c.fillStyle = '#3a3d41'; c.fillRect(0, 0, S, S);
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) {
+    c.fillStyle = r() > 0.5 ? `rgba(255,255,255,${R(0, 0.07)})` : `rgba(0,0,0,${R(0, 0.14)})`; c.fillRect((i * S) / 6, (j * S) / 4, S / 6, S / 4);
+    c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 2; c.strokeRect((i * S) / 6, (j * S) / 4, S / 6, S / 4);
+  }
+  const g = c.createRadialGradient(S / 2, S * 0.6, 10, S / 2, S * 0.6, S * 0.6);
+  g.addColorStop(0, 'rgba(8,6,5,0.75)'); g.addColorStop(0.5, 'rgba(60,40,28,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.fillRect(0, 0, S, S);
+  for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(0,0,0,${R(0.05, 0.2)})`; c.fillRect(R(0, S), R(0, S), R(2, 6), R(30, 160)); }
+  return tex(cv);
+}
+
+/* Phased-Array-Radarfläche (AN/SPY-3 / Volume Search Radar): feines Elementraster */
+function buildRadarTexture() {
+  const S = 512, cv = makeCanvas(S, S), c = cv.getContext('2d');
+  c.fillStyle = '#b9bcb6'; c.fillRect(0, 0, S, S);
+  c.fillStyle = 'rgba(70,74,74,0.42)';
+  for (let y = 4; y < S; y += 8) for (let x = (Math.round(y / 8) % 2) * 4 + 2; x < S; x += 8) c.fillRect(x, y, 3, 3);
+  c.strokeStyle = 'rgba(60,64,66,0.5)'; c.lineWidth = 2;
+  for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo((i * S) / 4, 0); c.lineTo((i * S) / 4, S); c.moveTo(0, (i * S) / 4); c.lineTo(S, (i * S) / 4); c.stroke(); }
+  const g = c.createRadialGradient(S / 2, S / 2, S * 0.2, S / 2, S / 2, S * 0.55); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(40,40,36,0.4)');
+  c.fillStyle = g; c.fillRect(0, 0, S, S);
+  return tex(cv);
+}
+
+/* Hangar: Wand, Boden, Decke (Decke/Wand dienen zugleich als Emissive-Map) */
+function buildHangarTextures() {
+  const mk = (w, h, fn) => { const cv = makeCanvas(w, h); fn(cv.getContext('2d'), w, h); return cv; };
+  const wall = mk(1024, 256, (c, w, h) => {
+    c.fillStyle = '#9aa0a0'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#6d7476'; c.fillRect(0, h * 0.62, w, h * 0.38);
+    c.fillStyle = '#c9a21c'; c.fillRect(0, h * 0.60, w, 5);
+    for (let x = 0; x < w; x += 64) { c.fillStyle = 'rgba(40,44,46,0.75)'; c.fillRect(x, 0, 7, h); c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(x + 7, 0, 3, h); }
+    for (let x = 20; x < w; x += 128) { c.fillStyle = '#a13a2c'; c.fillRect(x + 22, h * 0.68, 16, 34); c.fillStyle = '#d8d8d0'; c.fillRect(x + 70, h * 0.25, 30, 20); }
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(0, 0, w, 14);
+  });
+  const floor = mk(1024, 512, (c, w, h) => {
+    c.fillStyle = '#3a3d40'; c.fillRect(0, 0, w, h);
+    c.globalAlpha = 0.25; c.drawImage(noiseCanvas(256, 71, { cells: 8, oct: 4 }), 0, 0, w, h); c.globalAlpha = 1;
+    c.fillStyle = 'rgba(8,8,9,0.6)'; for (let x = 12; x < w; x += 24) for (let y = 12; y < h; y += 24) c.fillRect(x, y, 3, 3);
+    c.fillStyle = '#c9a21c'; c.fillRect(0, h * 0.5 - 3, w, 6);
+    c.strokeStyle = 'rgba(215,215,205,0.7)'; c.lineWidth = 4; c.setLineDash([40, 30]); c.beginPath(); c.moveTo(0, h * 0.2); c.lineTo(w, h * 0.2); c.moveTo(0, h * 0.8); c.lineTo(w, h * 0.8); c.stroke();
+  });
+  const ceil = mk(512, 256, (c, w, h) => {
+    c.fillStyle = '#54595c'; c.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 32) { c.fillStyle = 'rgba(20,22,24,0.8)'; c.fillRect(x, 0, 5, h); }
+    for (let y = 0; y < h; y += 64) { c.fillStyle = 'rgba(20,22,24,0.8)'; c.fillRect(0, y, w, 6); }
+    c.fillStyle = '#fff6da'; for (let x = 16; x < w; x += 64) for (let y = 30; y < h; y += 64) c.fillRect(x, y, 26, 7);
+  });
+  const ceilGlow = mk(512, 256, (c, w, h) => {
+    c.fillStyle = '#1c1d1c'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#ffffff'; for (let x = 16; x < w; x += 64) for (let y = 30; y < h; y += 64) c.fillRect(x, y, 26, 7);
+  });
+  return { wall: tex(wall, { repeat: true }), floor: tex(floor, { repeat: true }), ceil: tex(ceil, { repeat: true }), ceilGlow: tex(ceilGlow, { repeat: true }) };
+}
+
+/* Insel-Kennung „78“: Farbschicht + Glühlampen-Emissive für die Nacht */
+function buildIslandNumber() {
+  const W = 512, H = 384, hD = 300, wD = digitsWidth(2, hD);
+  const col = makeCanvas(W, H), c = col.getContext('2d');
+  c.clearRect(0, 0, W, H);
+  c.save(); c.translate((W - wD) / 2 + 9, (H - hD) / 2 + 9); drawDigits(c, '78', hD, 'rgba(12,14,17,0.9)'); c.restore();
+  c.save(); c.translate((W - wD) / 2, (H - hD) / 2); drawDigits(c, '78', hD, '#e6e6de'); c.restore();
+  const glow = makeCanvas(W, H), g = glow.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  g.save(); g.translate((W - wD) / 2, (H - hD) / 2);
+  g.save(); g.scale(hD, hD); g.lineWidth = 0.028; g.lineCap = 'round'; g.setLineDash([0.001, 0.085]); g.strokeStyle = '#fff3c4';
+  let off = 0; for (const d of '78') { g.save(); g.translate(off, 0); digitPath(g, d); g.stroke(); g.restore(); off += 0.77; }
+  g.restore();
+  g.globalAlpha = 0.16; drawDigits(g, '78', hD, '#ffe9b0');
+  g.restore();
+  return { map: tex(col), glow: tex(glow) };
+}
+/* Schriftzüge als Decal */
+function textDecal(text, { w = 1024, h = 128, font = '700 86px "Helvetica Neue", Arial, sans-serif', color = '#101214', bg = null, spacing = 0 } = {}) {
+  const cv = makeCanvas(w, h), c = cv.getContext('2d');
+  c.clearRect(0, 0, w, h);
+  if (bg) { c.fillStyle = bg; c.fillRect(0, 0, w, h); }
+  c.font = font; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color;
+  if (spacing && 'letterSpacing' in c) c.letterSpacing = spacing + 'px';
+  let size = parseFloat(font.match(/(\d+)px/)[1]);
+  while (c.measureText(text).width > w * 0.94 && size > 10) { size -= 2; c.font = font.replace(/\d+px/, size + 'px'); }
+  c.fillText(text, w / 2, h / 2 + size * 0.04);
+  return tex(cv);
+}
+/* US-Flagge für den Mast */
+function buildFlagTexture() {
+  const W = 380, H = 200, cv = makeCanvas(W, H), c = cv.getContext('2d');
+  for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#e9e6df' : '#a22a2e'; c.fillRect(0, (i * H) / 13, W, H / 13 + 1); }
+  c.fillStyle = '#28315e'; c.fillRect(0, 0, W * 0.4, (H * 7) / 13);
+  c.fillStyle = '#e9e6df';
+  for (let rw = 0; rw < 9; rw++) for (let k = 0; k < (rw % 2 ? 5 : 6); k++) { c.beginPath(); c.arc((W * 0.4 * (k + (rw % 2 ? 1 : 0.5))) / 6, (H * 7 * (rw + 0.5)) / (13 * 9), 3.1, 0, TAU); c.fill(); }
+  return tex(cv);
+}
+/* Flugzeughaut: Panel-Linien und leichte Verschmutzung (kachelbar, wird mit der Lackfarbe multipliziert) */
+function buildSkinTexture() {
+  const S = 512, cv = makeCanvas(S, S), c = cv.getContext('2d'), r = mulberry32(35), R = (a, b) => a + (b - a) * r();
+  c.fillStyle = '#e4e6e7'; c.fillRect(0, 0, S, S);
+  c.globalAlpha = 0.14; c.drawImage(noiseCanvas(256, 36, { cells: 6, oct: 4, lo: 170, hi: 255 }), 0, 0, S, S); c.globalAlpha = 1;
+  c.strokeStyle = 'rgba(30,34,38,0.38)'; c.lineWidth = 1.2;
+  for (let i = 0; i < 9; i++) { const y = (i + R(0.2, 0.8)) * (S / 9); c.beginPath(); c.moveTo(0, y); c.lineTo(S, y); c.stroke(); }
+  for (let i = 0; i < 11; i++) { const x = (i + R(0.2, 0.8)) * (S / 11), y0 = R(0, S), len = R(60, 260); c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y0 + len); c.moveTo(x, y0 - S); c.lineTo(x, y0 + len - S); c.stroke(); }
+  c.fillStyle = 'rgba(30,34,38,0.30)'; for (let i = 0; i < 26; i++) { const x = R(0, S), y = R(0, S), w = R(14, 44), h = R(10, 30); c.strokeRect(x, y, w, h); }
+  for (let i = 0; i < 50; i++) { const g = c.createLinearGradient(0, 0, 80, 0); const x = R(0, S), y = R(0, S); c.save(); c.translate(x, y); g.addColorStop(0, `rgba(30,30,30,${R(0.04, 0.16)})`); g.addColorStop(1, 'rgba(30,30,30,0)'); c.fillStyle = g; c.fillRect(0, 0, 80, R(2, 7)); c.restore(); }
+  return tex(cv, { repeat: true });
+}
+/* Weicher Lichtpunkt für alle Lampen (additiv) */
+function buildGlowTexture() {
+  const S = 128, cv = makeCanvas(S, S), c = cv.getContext('2d');
+  const g = c.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.10, 'rgba(255,255,255,0.85)'); g.addColorStop(0.28, 'rgba(255,255,255,0.28)'); g.addColorStop(0.6, 'rgba(255,255,255,0.06)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g; c.fillRect(0, 0, S, S);
+  return tex(cv, { srgb: false });
+}
+
+BUILD.push({
+  label: 'Texturen werden gemalt …',
+  fn() {
+    TEX.deck = buildDeckTexture();
+    TEX.hull = buildHullTexture();
+    TEX.steel = buildSteelTexture(101);
+    TEX.steelFine = buildSteelTexture(202, { plateW: 2.4, plateH: 1.2, span: 9.6, streaks: 90 });
+    TEX.fascia = buildFasciaTexture();
+    TEX.net = buildNetTexture();
+    TEX.cat = buildCatTexture();
+    TEX.jbd = buildJbdTexture();
+    TEX.radar = buildRadarTexture();
+    TEX.hangar = buildHangarTextures();
+    TEX.number = buildIslandNumber();
+    TEX.flag = buildFlagTexture();
+    TEX.skin = buildSkinTexture();
+    TEX.glow = buildGlowTexture();
+    { // weicher Kontaktschatten
+      const cv = makeCanvas(128, 128), c = cv.getContext('2d'), g = c.createRadialGradient(64, 64, 6, 64, 64, 64);
+      g.addColorStop(0, 'rgba(0,0,0,0.85)'); g.addColorStop(0.55, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.fillRect(0, 0, 128, 128); TEX.blob = tex(cv);
+    }
+    // rutschfester Belag: feinkörnige Normal- und Roughness-Map
+    const n1 = makeNoise(501), n2 = makeNoise(502);
+    TEX.gritN = tex(normalFromHeight(512, (x, y) => fbm(n1, x * 0.25, y * 0.25, 2, 128) * 0.7 + n2(x * 0.5, y * 0.5, 256) * 0.5, 2.4), { srgb: false, repeat: true });
+    TEX.gritR = tex(noiseCanvas(256, 503, { cells: 64, oct: 2, lo: 185, hi: 255 }), { srgb: false, repeat: true });
+    // leichte Beulen im Stahl ("oil canning") für Rumpf und Aufbauten
+    const n3 = makeNoise(504);
+    TEX.dentN = tex(normalFromHeight(256, (x, y) => fbm(n3, x * (12 / 256), y * (12 / 256), 3, 12), 5.0), { srgb: false, repeat: true });
+  },
+});
+
+
+/* =========================================================================
+   Rumpf, Seitenausleger (Sponsons), Flugdeck, Aufzüge, Hangar
+   ========================================================================= */
+const MAT = {};
+const repTex = (t, x, y) => { const c = t.clone(); c.repeat.set(x, y); c.needsUpdate = true; return c; };
+function buildMaterials() {
+  const V2 = (a) => new THREE.Vector2(a, a);
+  MAT.hull = std(0xffffff, 0.64, 0.32, { map: TEX.hull, normalMap: repTex(TEX.dentN, 340 / 26, 33 / 13), normalScale: V2(0.16), side: THREE.DoubleSide });
+  MAT.deck = std(0xffffff, 0.95, 0.04, { map: TEX.deck, normalMap: repTex(TEX.gritN, 340 / 2.4, 85 / 2.4), normalScale: V2(0.6), roughnessMap: repTex(TEX.gritR, 340 / 3.1, 85 / 3.1) });
+  MAT.deckEdge = std(0x2f3338, 0.8, 0.25);
+  MAT.steel = std(0x5e6670, 0.62, 0.34, { map: TEX.steel, side: THREE.DoubleSide });          // Rumpfgrau #4b525a (Textur hell → Farbe gleicht aus)
+  MAT.fascia = std(0xffffff, 0.72, 0.25, { map: TEX.fascia, side: THREE.DoubleSide });
+  MAT.net = new THREE.MeshStandardMaterial({ map: TEX.net, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.8, metalness: 0.3, color: 0xc2c8cd });
+  MAT.plain = std(0x4b525a, 0.65, 0.3);
+  MAT.plainLight = std(0x6b737c, 0.6, 0.3);
+  MAT.dark = std(0x111315, 0.85, 0.2);
+  MAT.darkMetal = std(0x26292d, 0.48, 0.75);
+  MAT.bare = std(0x8c9298, 0.38, 0.85);
+  MAT.white = std(0xd9dcdd, 0.55, 0.08);
+  MAT.yellow = std(0xd0a015, 0.6, 0.12);
+  MAT.red = std(0xa22a20, 0.6, 0.12);
+  MAT.rubber = std(0x0c0c0d, 0.92, 0.0);
+  MAT.fantail = std(0x3d434a, 0.8, 0.2, { side: THREE.BackSide });
+  MAT.cat = std(0xffffff, 0.42, 0.8, { map: TEX.cat });
+  MAT.jbd = std(0xffffff, 0.55, 0.6, { map: TEX.jbd });
+  MAT.wire = std(0x1b1c1e, 0.45, 0.85);
+  const hg = TEX.hangar;
+  MAT.hangarWall = std(0xffffff, 0.8, 0.1, { map: hg.wall, emissive: 0xffffff, emissiveMap: hg.wall, emissiveIntensity: 0.3 });
+  MAT.hangarFloor = std(0xffffff, 0.8, 0.1, { map: hg.floor, emissive: 0xffffff, emissiveMap: hg.floor, emissiveIntensity: 0.25 });
+  MAT.hangarCeil = std(0xffffff, 0.8, 0.1, { map: hg.ceil, emissive: 0xfff2d0, emissiveMap: hg.ceilGlow, emissiveIntensity: 2.2 });
+  nightHooks.push((k) => {
+    MAT.hangarWall.emissiveIntensity = lerp(0.30, 0.55, k); MAT.hangarFloor.emissiveIntensity = lerp(0.25, 0.45, k); MAT.hangarCeil.emissiveIntensity = lerp(2.2, 4.5, k);
+  });
+}
+
+/* ---------- Rumpfschale (gelofted aus der Spantfunktion hullHalf) ---------- */
+const HULL_BELOW = [1, 0.94, 0.84, 0.70, 0.54, 0.38, 0.22, 0.09];
+const HULL_ABOVE = [0, 0.9, 2.15, 3.6, 5.2, 7.0, HANGAR_Y, 10.8, 12.6, 14.4, HANGAR_TOP, 17.4, 18.6, HULL.yTop];
+const DOOR_INSET = 1.5;                                         // Hangartor ist etwas schmaler als der Aufzug
+function buildHullShell() {
+  const nb = HULL_BELOW.length, rows = nb + HULL_ABOVE.length;
+  const xs = new Set();
+  for (let x = HULL.xStern; x <= HULL.xFwd + 1e-6; x += 2) xs.add(x);
+  for (const e of ELEV) { xs.add(e.x0 + DOOR_INSET); xs.add(e.x1 - DOOR_INSET); }
+  const xa = [...xs].sort((a, b) => a - b), NB = 72, cols = xa.length + NB;
+  const vert = (ci, ri) => {
+    let x, y;
+    if (ci < xa.length) { x = xa[ci]; y = ri < nb ? keelY(x) * HULL_BELOW[ri] : HULL_ABOVE[ri - nb]; }
+    else {
+      const s = 1 - Math.pow(1 - (ci - xa.length + 1) / NB, 2.2);
+      y = ri < nb ? -HULL.draft * HULL_BELOW[ri] : HULL_ABOVE[ri - nb];
+      x = HULL.xFwd + s * (stemX(y) - HULL.xFwd);
+    }
+    return [x, y, hullHalf(x, y)];
+  };
+  const pos = [], uv = [], idx = [];
+  for (const side of [1, -1]) {
+    const base = pos.length / 3;
+    for (let ci = 0; ci < cols; ci++) for (let ri = 0; ri < rows; ri++) {
+      const [x, y, h] = vert(ci, ri);
+      pos.push(x, y, side * h); uv.push((x + 170) / 340, (y + 13) / 33);
+    }
+    for (let ci = 0; ci < cols - 1; ci++) for (let ri = 0; ri < rows - 1; ri++) {
+      if (ci < xa.length - 1 && ri >= nb + 6 && ri < nb + 10) {          // Hangartor aussparen
+        const x0 = xa[ci], x1 = xa[ci + 1];
+        if (ELEV.some((e) => e.side === side && x0 >= e.x0 + DOOR_INSET - 1e-6 && x1 <= e.x1 - DOOR_INSET + 1e-6)) continue;
+      }
+      const a = base + ci * rows + ri, b = a + rows, c = b + 1, d = a + 1;
+      if (side > 0) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, MAT.hull); m.castShadow = m.receiveShadow = true; m.name = 'Rumpf';
+  return m;
+}
+
+/* Spiegelheck mit offener Achterdeck-Nische (Fantail) */
+function buildTransom() {
+  const grp = new THREE.Group(), x = HULL.xStern;
+  const ys = [...HULL_BELOW.map((f) => keelY(x) * f), ...HULL_ABOVE], pts = [];
+  for (const y of ys) pts.push(new THREE.Vector2(hullHalf(x, y), y));
+  for (let i = ys.length - 1; i > 0; i--) pts.push(new THREE.Vector2(-hullHalf(x, ys[i]), ys[i]));
+  const sh = new THREE.Shape(pts), hole = new THREE.Path();
+  const hz = 12.5, hy0 = 9.6, hy1 = 15.4;
+  hole.moveTo(-hz, hy0); hole.lineTo(hz, hy0); hole.lineTo(hz, hy1); hole.lineTo(-hz, hy1); hole.closePath();
+  sh.holes.push(hole);
+  const g = new THREE.ShapeGeometry(sh); g.rotateY(-Math.PI / 2); g.translate(x, 0, 0);
+  const p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (4 + p.getZ(i) * 0.15) / 340, (p.getY(i) + 13) / 33);
+  const m = new THREE.Mesh(g, MAT.hull); m.castShadow = m.receiveShadow = true; grp.add(m);
+  // Nische
+  const depth = 9.5, inner = box(depth, hy1 - hy0, 2 * hz, MAT.fantail, x + depth / 2, (hy0 + hy1) / 2, 0);
+  inner.receiveShadow = true; grp.add(inner);
+  const det = new THREE.Group();
+  det.add(box(2.4, 1.6, 3.2, MAT.plainLight, x + 5.5, hy0 + 0.8, -7), box(1.4, 2.2, 1.4, MAT.plain, x + 7, hy0 + 1.1, 6.5), box(3.5, 0.9, 1.6, MAT.yellow, x + 4, hy0 + 0.45, 2.5));
+  const eng = cyl(0.55, 0.45, 4.2, MAT.bare, x + 5, hy0 + 1.5, -1.5, 14); eng.rotation.z = Math.PI / 2; det.add(eng);     // Triebwerk auf dem Prüfstand
+  det.add(box(4.4, 0.25, 1.3, MAT.plain, x + 5, hy0 + 0.8, -1.5));
+  for (let z = -hz; z <= hz + 0.01; z += 2.5) det.add(box(0.07, 1.1, 0.07, MAT.plainLight, x - 0.05, hy0 + 0.55, z));          // Reling
+  for (const h of [0.45, 0.8, 1.1]) det.add(box(0.05, 0.05, 2 * hz, MAT.plainLight, x - 0.05, hy0 + h, 0));
+  grp.add(bake(det, { cast: false }));
+  // Schiffsname am Heck
+  const name = new THREE.Mesh(new THREE.PlaneGeometry(22, 2.1), new THREE.MeshStandardMaterial({ map: textDecal('GERALD R. FORD', { w: 1024, h: 100, font: '700 84px "Helvetica Neue", Arial, sans-serif', color: '#0c0d0f', spacing: 10 }), transparent: true, roughness: 0.7, metalness: 0.2, polygonOffset: true, polygonOffsetFactor: -2 }));
+  name.rotation.y = -Math.PI / 2; name.position.set(x - 0.06, 7.2, 0); grp.add(name);
+  return grp;
+}
+
+/* Fläche aus Profil-Stationen (flach schattiert): stations = [[P0, P1], …], P = [x, y, z] */
+function stripGeometry(stations, uvFn, only = null) {
+  const P = [], U = [];
+  for (let i = 0; i < stations.length - 1; i++) {
+    const s0 = stations[i], s1 = stations[i + 1];
+    if (s0.skip && s1.skip) continue;
+    if (only && only !== (s0.skip || s1.skip ? 'end' : 'run')) continue;
+    const a = s0.p[0], b = s1.p[0], c = s1.p[1], d = s0.p[1];
+    P.push(...a, ...b, ...c, ...a, ...c, ...d);
+    const ua = uvFn(s0, 0), ub = uvFn(s1, 0), uc = uvFn(s1, 1), ud = uvFn(s0, 1);
+    U.push(...ua, ...ub, ...uc, ...ua, ...uc, ...ud);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+/* Sponsons: schräge Unterseite vom Rumpf zur Deckkante + senkrechte Galerie-Blende */
+const SP_Y0 = 10.5, SP_Y1 = 17.2, SP_Y2 = 19.72;
+function buildSponsons() {
+  const grp = new THREE.Group();
+  for (const side of [1, -1]) {
+    const xs = [];
+    for (let x = HULL.xStern; x <= 166.5; x += 1.5) xs.push(x);
+    for (const b of side > 0 ? [60, 34, 13, -13] : [-120, -94]) xs.push(b - 0.02, b + 0.02);
+    for (const p of DECK_OUTLINE) if (Math.sign(p[1]) === side && p[0] > HULL.xStern + 0.1 && p[0] < 166.4) xs.push(p[0]);
+    xs.sort((a, b) => a - b);
+    let run = 0, prev = null;
+    const mk = (x, forceCollapse) => {
+      const zE = deckEdgeZ(x, side) - side * 0.3;
+      const h0 = hullHalf(x, SP_Y0), h1 = hullHalf(x, SP_Y1), h2 = hullHalf(x, SP_Y2);
+      const collapsed = forceCollapse || Math.abs(zE) - h1 < 0.9;
+      const st = { x, skip: collapsed };
+      if (collapsed) { st.a = [x, SP_Y0, side * (h0 - 0.25)]; st.b = [x, SP_Y1, side * (h1 - 0.25)]; st.c = [x, SP_Y2, side * (h2 - 0.25)]; }
+      else { st.a = [x, SP_Y0, side * (h0 - 0.04)]; st.b = [x, SP_Y1, zE]; st.c = [x, SP_Y2, zE]; }
+      if (prev) run += Math.hypot(st.b[0] - prev.b[0], st.b[2] - prev.b[2]);
+      st.run = run; prev = st;
+      return st;
+    };
+    const st = [mk(HULL.xStern - 0.02, true), ...xs.map((x) => mk(x, false)), mk(166.52, true)];
+    const under = stripGeometry(st.map((s) => ({ ...s, p: [s.a, s.b] })), (s, k) => [s.x / 8, k ? Math.hypot(s.b[1] - s.a[1], s.b[2] - s.a[2]) / 8 : 0]);
+    const fst = st.map((s) => ({ ...s, p: [s.b, s.c] }));
+    const fasc = stripGeometry(fst, (s, k) => [s.run / 20, k], 'run'), ends = stripGeometry(fst, (s, k) => [s.x / 8, k * 0.3], 'end');
+    for (const [g, m] of [[under, MAT.steel], [fasc, MAT.fascia], [ends, MAT.steel]]) { const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = true; grp.add(mesh); }
+  }
+  // Überhang des Flugdecks hinter dem Spiegelheck
+  const sh = new THREE.Shape([new THREE.Vector2(HULL.xStern + 0.02, SP_Y2), new THREE.Vector2(-168.3, SP_Y2), new THREE.Vector2(-168.3, 18.5), new THREE.Vector2(HULL.xStern + 0.02, 15.4)]);
+  const wg = new THREE.ExtrudeGeometry(sh, { depth: 52.4, bevelEnabled: false }); wg.translate(0, 0, -26.2);
+  const wedge = new THREE.Mesh(wg, MAT.plain); wedge.castShadow = wedge.receiveShadow = true; grp.add(wedge);
+  return grp;
+}
+
+/* Kantennormalen eines Polygons (zeigt nach außen) */
+function outwardNormal(poly, i) {
+  let area = 0; const n = poly.length;
+  for (let k = 0; k < n; k++) { const a = poly[k], b = poly[(k + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
+  const a = poly[i], b = poly[(i + 1) % n], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez) || 1, s = area > 0 ? 1 : -1;
+  return [(s * ez) / l, (-s * ex) / l];
+}
+/* Sicherheitsnetz-Streifen entlang einer Kante a→b, nach außen (nrm) geneigt */
+function netQuads(P, U, a, b, nrm, y, width = 1.75) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]), rep = Math.max(1, Math.round(len / 1.9));
+  const yi = y - 0.24, yo = y + 0.16;
+  const A = [a[0], yi, a[1]], B = [b[0], yi, b[1]], C = [b[0] + nrm[0] * width, yo, b[1] + nrm[1] * width], D = [a[0] + nrm[0] * width, yo, a[1] + nrm[1] * width];
+  P.push(...A, ...B, ...C, ...A, ...C, ...D); U.push(0, 0, rep, 0, rep, 1, 0, 0, rep, 1, 0, 1);
+}
+function netMesh(P, U) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, MAT.net); m.renderOrder = 5; return m;
+}
+
+/* Deckkanten-Abschnitte (ohne Aufzugsnischen, Heckkante und Inselbereich): für Netze, Randlichter, Antennen */
+const EDGE_SEGS = [];
+function collectEdgeSegments() {
+  const P = DECK_OUTLINE, n = P.length;
+  for (let i = 0; i < n; i++) {
+    let a = P[i], b = P[(i + 1) % n];
+    const notch = ELEV.some((e) => Math.abs(a[1] - e.zi) < 0.01 || Math.abs(b[1] - e.zi) < 0.01);
+    if (notch) continue;
+    if (a[0] < -168.5 && b[0] < -168.5) continue;                                   // Heckkante (Round-down)
+    const nrm = outwardNormal(P, i);
+    if (Math.abs(a[1] - 34) < 0.01 && Math.abs(b[1] - 34) < 0.01 && Math.min(a[0], b[0]) < ISLAND.x - 13 && Math.max(a[0], b[0]) > ISLAND.x + 13) {
+      const hi = Math.max(a[0], b[0]), lo = Math.min(a[0], b[0]);                    // Insel steht bündig an der Kante
+      EDGE_SEGS.push({ a: [hi, 34], b: [ISLAND.x + 13.5, 34], nrm }, { a: [ISLAND.x - 13.5, 34], b: [lo, 34], nrm });
+      continue;
+    }
+    EDGE_SEGS.push({ a, b, nrm });
+  }
+}
+
+function buildDeck() {
+  const grp = new THREE.Group();
+  const deck = slab(DECK_OUTLINE, DECK_Y, 0.3, [MAT.deck, MAT.deckEdge]); deckUV(deck.geometry);
+  deck.castShadow = deck.receiveShadow = true; deck.name = 'Flugdeck'; grp.add(deck);
+  // Sicherheitsnetze rund ums Deck
+  const P = [], Uv = [];
+  for (const s of EDGE_SEGS) netQuads(P, Uv, s.a, s.b, s.nrm, DECK_Y);
+  grp.add(netMesh(P, Uv));
+  // abgerundete Heckkante (Round-down) mit Fallinie
+  const rd = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 53, 10, 1, true, Math.PI, Math.PI / 2), MAT.deckEdge);
+  rd.rotation.x = Math.PI / 2; rd.position.set(-168.6, DECK_Y - 1.25, 0); rd.castShadow = rd.receiveShadow = true; grp.add(rd);
+  grp.add(box(0.1, 6.0, 0.36, MAT.plainLight, -168.36, 15.5, LA.z0));                       // Träger der roten Fall-Linien-Leuchten
+  return grp;
+}
+
+/* ---------- Flugzeugaufzüge ---------- */
+const elevators = [];
+function buildElevators() {
+  for (const e of ELEV) {
+    const g = new THREE.Group(); g.name = 'Aufzug ' + e.id;
+    const pf = elevatorOutline(e);
+    const plat = slab(pf, 0, 1.0, [MAT.deck, MAT.deckEdge]); deckUV(plat.geometry);
+    plat.castShadow = plat.receiveShadow = true; g.add(plat);
+    const sub = new THREE.Group(), zc = (e.zi + e.zo) / 2, zw = Math.abs(e.zo - e.zi);
+    for (const k of [0.12, 0.38, 0.62, 0.88]) sub.add(box(0.45, 1.5, zw - 2.2, MAT.plain, lerp(e.x0, e.x1, k), -1.75, zc));
+    for (const k of [0.25, 0.75]) sub.add(box(e.x1 - e.x0 - 1, 1.1, 0.45, MAT.plain, (e.x0 + e.x1) / 2, -1.55, lerp(e.zi, e.zo, k)));
+    g.add(bake(sub));
+    const P = [], Uv = [];
+    for (const i of [2, 3, 4]) netQuads(P, Uv, pf[i], pf[i + 1], outwardNormal(pf, i), 0);
+    if (e.side < 0) { netQuads(P, Uv, [pf[1][0], e.ze], pf[2], outwardNormal(pf, 1), 0); netQuads(P, Uv, pf[5], [pf[0][0], e.ze], outwardNormal(pf, 5), 0); }
+    g.add(netMesh(P, Uv));
+    g.position.y = DECK_Y; g.userData.elev = e;
+    ship.add(g); elevators.push(g);
+    // Führungsschienen und Torrahmen an der Bordwand
+    const fr = new THREE.Group(), z = e.zi + e.side * 0.12, d0 = e.x0 + DOOR_INSET, d1 = e.x1 - DOOR_INSET;
+    for (const x of [e.x0 + 0.5, e.x1 - 0.5]) fr.add(box(0.7, DECK_Y - 6.5, 0.5, MAT.plain, x, (DECK_Y + 6.5) / 2 - 0.4, z));
+    fr.add(box(d1 - d0 + 0.8, 0.5, 0.75, MAT.plain, (d0 + d1) / 2, HANGAR_TOP + 0.25, e.zi - e.side * 0.1), box(d1 - d0 + 0.8, 0.3, 0.75, MAT.plain, (d0 + d1) / 2, HANGAR_Y - 0.15, e.zi - e.side * 0.1));
+    for (const x of [d0 - 0.2, d1 + 0.2]) fr.add(box(0.4, HANGAR_TOP - HANGAR_Y, 0.75, MAT.plain, x, (HANGAR_TOP + HANGAR_Y) / 2, e.zi - e.side * 0.1));
+    // teilweise zugeschobenes Rolltor
+    fr.add(box((d1 - d0) * 0.24, HANGAR_TOP - HANGAR_Y, 0.16, MAT.plainLight, d0 + (d1 - d0) * 0.12, (HANGAR_TOP + HANGAR_Y) / 2, e.zi - e.side * 0.2));
+    ship.add(bake(fr));
+  }
+  // Aufzug 2 pendelt langsam zwischen Hangar- und Flugdeck
+  const el2 = elevators[1], cyc = 64;
+  animators.push((t) => {
+    const p = (t + 12) % cyc;                      // 0–18 oben · 18–32 ab · 32–50 unten · 50–64 auf
+    let k = p < 18 ? 0 : p < 32 ? (p - 18) / 14 : p < 50 ? 1 : 1 - (p - 50) / 14;
+    k = k * k * (3 - 2 * k);
+    el2.position.y = lerp(DECK_Y, HANGAR_Y, k);
+  });
+}
+
+/* ---------- Hangardeck (durch die Tore sichtbar, eigene Beleuchtung) ---------- */
+function buildHangar() {
+  const grp = new THREE.Group(), x0 = -124, x1 = 62, zw = 20.2, y0 = HANGAR_Y, y1 = HANGAR_TOP + 0.1, L = x1 - x0, H = y1 - y0;
+  const plane = (w, h, mat, rx, ry, x, y, z, ru, rv) => {
+    const g = new THREE.PlaneGeometry(w, h); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * ru, uv.getY(i) * rv);
+    const m = new THREE.Mesh(g, mat); m.rotation.set(rx, ry, 0); m.position.set(x, y, z); grp.add(m); return m;
+  };
+  plane(L, 2 * zw, MAT.hangarFloor, -Math.PI / 2, 0, (x0 + x1) / 2, y0 + 0.02, 0, L / 26, 2).receiveShadow = true;
+  plane(L, 2 * zw, MAT.hangarCeil, Math.PI / 2, 0, (x0 + x1) / 2, y1, 0, L / 16, 5);
+  const walls = (side, ranges) => { for (const [a, b] of ranges) plane(b - a, H, MAT.hangarWall, 0, side > 0 ? Math.PI : 0, (a + b) / 2, (y0 + y1) / 2, side * zw, (b - a) / 30, 1); };
+  const doors = (side) => ELEV.filter((e) => e.side === side).map((e) => [e.x0 + DOOR_INSET, e.x1 - DOOR_INSET]).sort((a, b) => a[0] - b[0]);
+  for (const side of [1, -1]) {
+    const rg = []; let c = x0;
+    for (const [a, b] of doors(side)) { rg.push([c, a]); c = b; }
+    rg.push([c, x1]); walls(side, rg);
+  }
+  plane(2 * zw, H, MAT.hangarWall, 0, Math.PI / 2, x0, (y0 + y1) / 2, 0, 1.4, 1);
+  plane(2 * zw, H, MAT.hangarWall, 0, -Math.PI / 2, x1, (y0 + y1) / 2, 0, 1.4, 1);
+  return grp;
+}
+
+BUILD.push({
+  label: 'Rumpf und Flugdeck …',
+  fn() {
+    buildMaterials();
+    collectEdgeSegments();
+    ship.add(buildHullShell(), buildTransom(), buildSponsons(), buildDeck(), buildHangar());
+    buildElevators();
+  },
+});
+
+
+/* =========================================================================
+   Decksausrüstung: EMALS-Katapulte, Jet Blast Deflectors, Fangseile,
+   Landehilfe (IFLOLS), Waffenstationen, Antennen, Anker, Lampen
+   ========================================================================= */
+
+/* Alle Lichtpunkte des Schiffs werden hier gesammelt und später als ein einziges Punkt-Objekt gezeichnet.
+   day = Helligkeit bei Tag (0…1), blink = [Frequenz Hz, Phase, Einschaltanteil] */
+const LAMPS = [];
+function lamp(x, y, z, color, size = 0.9, { day = 0, blink = null, power = 1 } = {}) {
+  const c = new THREE.Color(color);
+  LAMPS.push({ x, y, z, r: c.r * power, g: c.g * power, b: c.b * power, size, day, blink: blink || [0, 0, 1] });
+}
+const COL = { blue: 0x2f6dff, white: 0xfff1d6, cool: 0xdfeaff, red: 0xff2a1c, green: 0x30ff6a, amber: 0xffa51e, sodium: 0xffb057 };
+
+function yawFromHeading(h) { return -h; }                 // Kurswinkel (von +X nach +Z) -> rotation.y
+
+function buildCatapults() {
+  const grp = new THREE.Group(), parts = new THREE.Group();
+  for (const c of CATS) {
+    // Abdeckplatten mit Nut
+    const L = c.len + 3, pg = new THREE.PlaneGeometry(L, 1.5), uv = pg.attributes.uv;
+    for (let i = 0; i < uv.count; i++) { const u = uv.getX(i), v = uv.getY(i); uv.setXY(i, v, (u * L) / 12); }
+    pg.rotateX(-Math.PI / 2);
+    const track = new THREE.Mesh(pg, MAT.cat); const mid = c.at(c.len / 2);
+    track.position.set(mid[0], DECK_Y + 0.045, mid[1]); track.rotation.y = yawFromHeading(c.heading); track.receiveShadow = true;
+    grp.add(track);
+    const g = new THREE.Group(); g.position.set(c.a[0], DECK_Y, c.a[1]); g.rotation.y = yawFromHeading(c.heading);
+    for (const o of [-0.78, 0.78]) g.add(box(L, 0.07, 0.07, MAT.darkMetal, c.len / 2, 0.035, o));          // Randleisten
+    g.add(box(2.6, 0.10, 2.1, MAT.bare, c.len + 1.6, 0.05, 0));                                             // Bremse am Bahnende
+    g.add(box(1.0, 0.16, 1.2, MAT.darkMetal, c.len + 1.6, 0.13, 0));
+    // Schlitten (Shuttle)
+    const sx = c.jbdUp ? 6 : 2.5;
+    g.add(box(1.05, 0.2, 0.46, MAT.bare, sx, 0.13, 0), box(0.35, 0.3, 0.16, MAT.darkMetal, sx + 0.35, 0.25, 0));
+    // Jet Blast Deflector: drei Paneele, Scharnier vorn
+    const j = new THREE.Group(); j.position.set(-11, 0, 0);
+    const pw = (JBD.width - 0.3) / 3;
+    for (let k = 0; k < 3; k++) {
+      const pv = new THREE.Group(); pv.position.set(0, 0.04, (k - 1) * (pw + 0.15));
+      pv.add(box(JBD.depth, 0.2, pw, MAT.jbd, -JBD.depth / 2, 0, 0));
+      pv.add(box(JBD.depth, 0.06, 0.12, MAT.darkMetal, -JBD.depth / 2, 0.12, -pw / 2 + 0.06), box(JBD.depth, 0.06, 0.12, MAT.darkMetal, -JBD.depth / 2, 0.12, pw / 2 - 0.06));
+      if (c.jbdUp) {
+        pv.rotation.z = -JBD.angle;
+        const top = V3(-Math.cos(JBD.angle) * JBD.depth * 0.72, Math.sin(JBD.angle) * JBD.depth * 0.72, (k - 1) * (pw + 0.15));
+        for (const o of [-pw * 0.3, pw * 0.3]) j.add(rod(V3(-JBD.depth * 0.95, 0.05, top.z + o), V3(top.x, top.y, top.z + o), 0.09, MAT.bare, 8));   // Hydraulikstützen
+      }
+      j.add(pv);
+    }
+    g.add(j);
+    parts.add(g);
+  }
+  grp.add(bake(parts));
+  return grp;
+}
+
+function buildArrestingGear() {
+  const parts = new THREE.Group(), y = DECK_Y + 0.16;
+  for (const s of WIRES) {
+    const a = laPt(s, -16.2), b = laPt(s, 16.2);
+    parts.add(rod(V3(a[0], y, a[1]), V3(b[0], y, b[1]), 0.05, MAT.wire, 8));
+    for (const p of [a, b]) {                                                    // Seilscheiben-Gehäuse
+      const h = box(0.7, 0.26, 1.5, MAT.darkMetal, p[0], DECK_Y + 0.13, p[1]); h.rotation.y = yawFromHeading(-LA.ang); parts.add(h);
+    }
+    for (let o = -13.5; o <= 13.6; o += 3.0) {                                   // Federbügel, die das Seil anheben
+      const p = laPt(s, o), f = box(0.9, 0.05, 0.1, MAT.bare, p[0], DECK_Y + 0.09, p[1]); f.rotation.y = yawFromHeading(-LA.ang); f.rotation.z = 0.14; parts.add(f);
+    }
+  }
+  return bake(parts);
+}
+
+/* IFLOLS („Meatball“): Fresnel-Linsenstapel mit grünen Datum-Leuchten an Backbord */
+function buildIFLOLS() {
+  const g = new THREE.Group(); g.position.set(IFLOLS.x, DECK_Y - 0.5, IFLOLS.z);
+  const parts = new THREE.Group();
+  parts.add(box(5.2, 0.3, 4.4, MAT.plain, 0, -0.15, 0.4));
+  parts.add(beam(V3(0, -0.3, 2.4), V3(0, -5.5, 5.2), 0.35, 0.35, MAT.plain), beam(V3(2, -0.3, 2.4), V3(2, -5.5, 5.2), 0.3, 0.3, MAT.plain));
+  const unit = new THREE.Group(); unit.rotation.y = yawFromHeading(Math.PI - LA.ang);        // blickt nach achtern, dem anfliegenden Piloten entgegen
+  unit.add(box(0.7, 1.0, 0.9, MAT.plainLight, 0, 0.5, 0), box(0.55, 2.0, 0.62, MAT.dark, 0.1, 2.0, 0));
+  unit.add(box(0.2, 0.12, 6.6, MAT.dark, 0.25, 2.0, 0), box(0.2, 1.3, 0.14, MAT.dark, 0.25, 2.35, -1.0), box(0.2, 1.3, 0.14, MAT.dark, 0.25, 2.35, 1.0));
+  const lens = new THREE.MeshStandardMaterial({ color: 0x2a1c05, emissive: 0xffa51e, emissiveIntensity: 0.5, roughness: 0.3 });
+  unit.add(box(0.05, 1.8, 0.42, lens, 0.39, 2.0, 0));
+  const grn = new THREE.MeshStandardMaterial({ color: 0x06280f, emissive: 0x30ff6a, emissiveIntensity: 2.2 });
+  const redOff = std(0x3a0906, 0.4, 0.1);
+  for (let k = 0; k < 6; k++) for (const s of [-1, 1]) unit.add(box(0.06, 0.16, 0.16, grn, 0.37, 2.0, s * (0.75 + k * 0.45)));
+  for (let k = 0; k < 4; k++) for (const s of [-1, 1]) unit.add(box(0.06, 0.2, 0.2, redOff, 0.37, 1.75 + k * 0.4, s * 1.0));
+  parts.add(unit);
+  g.add(bake(parts));
+  // Lichtpunkte (bei Tag gedimmt sichtbar)
+  unit.updateMatrixWorld(true);
+  const W = (lx, ly, lz) => { const v = V3(lx, ly, lz).applyMatrix4(unit.matrixWorld); return [v.x + IFLOLS.x, v.y + DECK_Y - 0.5, v.z + IFLOLS.z]; };
+  lamp(...W(0.55, 2.02, 0), COL.amber, 1.0, { day: 0.5, power: 2.0 });
+  for (let k = 0; k < 6; k++) for (const s of [-1, 1]) lamp(...W(0.5, 2.0, s * (0.75 + k * 0.45)), COL.green, 0.5, { day: 0.4, power: 1.5 });
+  return g;
+}
+
+/* LSO-Plattform (Landesignaloffiziere) an Backbord achtern */
+const LSO = { x: -139, z: -28.3 };
+function buildLSO() {
+  const p = new THREE.Group();
+  p.add(box(5.0, 0.25, 3.0, MAT.plain, LSO.x, DECK_Y - 0.95, LSO.z));
+  const ws = box(0.1, 2.5, 4.4, MAT.plainLight, LSO.x + 2.7, DECK_Y + 0.25, LSO.z + 0.4); ws.rotation.z = 0.32; p.add(ws);       // Windschutz
+  p.add(box(0.9, 1.0, 0.7, MAT.dark, LSO.x + 1.6, DECK_Y - 0.35, LSO.z - 0.8));
+  p.add(beam(V3(LSO.x, DECK_Y - 1.1, LSO.z + 1), V3(LSO.x, DECK_Y - 4.6, LSO.z + 5), 0.3, 0.3, MAT.plain));
+  return bake(p);
+}
+
+/* Nahbereichs-Waffen auf auskragenden Plattformen */
+function weapon(kind) {
+  const g = new THREE.Group();
+  if (kind === 'ciws') {                                 // Phalanx
+    g.add(box(1.7, 0.4, 1.7, MAT.plain, 0, 0.2, 0), cyl(0.5, 0.6, 0.8, MAT.plain, 0, 0.8, 0));
+    const head = new THREE.Group(); head.position.y = 1.5;
+    head.add(box(1.0, 0.8, 1.2, MAT.plainLight, 0, 0, 0), cyl(0.44, 0.44, 1.5, MAT.white, 0, 1.0, 0.1, 16), sph(0.44, MAT.white, 0, 1.75, 0.1));
+    const gun = cyl(0.11, 0.11, 1.7, MAT.darkMetal, 0, 0.0, 1.2, 8); gun.rotation.x = Math.PI / 2 - 0.25; head.add(gun);
+    g.add(head);
+  } else if (kind === 'ram') {                           // RIM-116 Rolling Airframe Missile
+    g.add(box(1.6, 0.4, 1.6, MAT.plain, 0, 0.2, 0), cyl(0.45, 0.55, 1.0, MAT.plain, 0, 0.9, 0));
+    const l = new THREE.Group(); l.position.y = 1.9; l.rotation.x = -0.45;
+    l.add(box(1.5, 1.3, 1.9, MAT.plainLight, 0, 0, 0), box(1.3, 1.1, 0.06, MAT.dark, 0, 0, 0.96)); g.add(l);
+  } else {                                               // ESSM-Starter Mk 29
+    g.add(box(2.4, 0.4, 2.4, MAT.plain, 0, 0.2, 0), cyl(0.6, 0.7, 1.1, MAT.plain, 0, 0.95, 0));
+    const l = new THREE.Group(); l.position.y = 2.1; l.rotation.x = -0.6;
+    for (const s of [-1, 1]) l.add(box(1.25, 1.35, 2.7, MAT.plainLight, s * 0.85, 0, 0), box(1.1, 1.2, 0.06, MAT.dark, s * 0.85, 0, 1.36));
+    l.add(box(0.5, 0.5, 1.2, MAT.plain, 0, 0, 0)); g.add(l);
+  }
+  return g;
+}
+function buildWeaponStations() {
+  const p = new THREE.Group();
+  const station = (x, side, zOut, y, kinds, len = 8) => {
+    const zi = side * (hullHalf(x, y) - 0.3), zc = (zi + side * zOut) / 2, w = Math.abs(side * zOut - zi);
+    p.add(box(len, 0.3, w, MAT.plain, x, y - 0.15, zc));
+    p.add(beam(V3(x - len * 0.3, y - 0.3, side * zOut - side * 0.6), V3(x - len * 0.3, y - 4.2, zi + side * 0.2), 0.3, 0.3, MAT.plain), beam(V3(x + len * 0.3, y - 0.3, side * zOut - side * 0.6), V3(x + len * 0.3, y - 4.2, zi + side * 0.2), 0.3, 0.3, MAT.plain));
+    const rl = [[x - len / 2, zi + side * 0.3], [x - len / 2, side * zOut], [x + len / 2, side * zOut], [x + len / 2, zi + side * 0.3]];
+    railing(p, rl, y, { h: 1.0 });
+    kinds.forEach((k, i) => {
+      const wpn = weapon(k); wpn.position.set(x + (i - (kinds.length - 1) / 2) * 4.2, y, side * zOut - side * 2.0);
+      wpn.rotation.y = side > 0 ? 0 : Math.PI; p.add(wpn);
+    });
+  };
+  station(113, 1, 24.5, 14.4, ['ram']);
+  station(98, -1, 26.5, 14.4, ['essm', 'ciws'], 11);
+  station(-151, 1, 32.5, 14.2, ['essm', 'ciws'], 11);
+  station(-151, -1, 31.5, 14.2, ['ram', 'ciws'], 11);
+  return bake(p);
+}
+
+/* Reling entlang einer Punktfolge [[x,z],…] in Höhe y */
+function railing(grp, pts, y, { h = 1.05, closed = false, post = 1.7, mat = null } = {}) {
+  const m = mat || MAT.rail, n = pts.length;
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const a = pts[i], b = pts[(i + 1) % n], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 0.05) continue;
+    for (const k of [1, 0.66, 0.34]) grp.add(beam(V3(a[0], y + h * k, a[1]), V3(b[0], y + h * k, b[1]), 0.045, 0.045, m));
+    const np = Math.max(1, Math.round(len / post));
+    for (let j = 0; j <= np; j++) { const t = j / np; grp.add(box(0.055, h, 0.055, m, lerp(a[0], b[0], t), y + h / 2, lerp(a[1], b[1], t))); }
+  }
+}
+
+function buildAntennasAndAnchors() {
+  const p = new THREE.Group();
+  // umklappbare Peitschenantennen an der Deckkante (im Flugbetrieb waagerecht ausgeschwenkt)
+  const whips = [[-30, 1], [-36, 1], [-48, 1], [96, 1], [-110, 1], [-118, 1], [-4, -1], [6, -1], [-70, -1], [-146, -1], [120, -1], [126, 1]];
+  for (const [x, side] of whips) {
+    const z = deckEdgeZ(x, side), b = V3(x, DECK_Y - 0.7, z + side * 0.5);
+    p.add(box(0.5, 0.5, 0.5, MAT.plain, b.x, b.y, b.z));
+    p.add(rod(b, V3(x + 0.6, DECK_Y + 1.4, z + side * 9.5), 0.03, MAT.plainLight, 5));
+  }
+  // Buganker in ihren Klüsen
+  for (const side of [1, -1]) {
+    const x = 150, y = 8.6, e = 0.5;
+    const h = hullHalf(x, y), dx = (hullHalf(x + e, y) - hullHalf(x - e, y)) / (2 * e), dy = (hullHalf(x, y + e) - hullHalf(x, y - e)) / (2 * e);
+    const nrm = V3(-dx, -dy, 1).normalize(); nrm.z *= side;
+    const a = new THREE.Group(); a.position.set(x, y, side * (h + 0.15));
+    a.quaternion.setFromUnitVectors(V3(0, 0, 1), nrm);
+    a.add(cyl(1.25, 1.25, 0.3, MAT.dark, 0, 0.6, -0.1, 18).rotateX(Math.PI / 2));
+    a.add(box(0.5, 3.0, 0.45, MAT.darkMetal, 0, -0.6, 0.2), box(2.9, 0.6, 0.6, MAT.darkMetal, 0, -2.1, 0.2));
+    for (const s of [-1, 1]) { const f = box(0.55, 1.5, 0.4, MAT.darkMetal, s * 1.15, -1.5, 0.25); f.rotation.z = s * 0.35; a.add(f); }
+    p.add(a);
+  }
+  p.add(rod(V3(168.2, DECK_Y - 0.2, 0), V3(168.9, DECK_Y + 4.2, 0), 0.05, MAT.white, 6));                  // Göschstock am Bug
+  return bake(p);
+}
+
+/* Positions-, Rand- und Landebahnlichter registrieren */
+function registerDeckLamps() {
+  // blaue Deckrandlichter
+  for (const s of EDGE_SEGS) {
+    const len = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), n = Math.max(1, Math.round(len / 7.5));
+    for (let i = 0; i <= n; i++) {
+      if (i === n && len < 7.5) continue;
+      const t = i / n, x = lerp(s.a[0], s.b[0], t) - s.nrm[0] * 0.45, z = lerp(s.a[1], s.b[1], t) - s.nrm[1] * 0.45;
+      lamp(x, DECK_Y + 0.12, z, COL.blue, 0.85, { power: 1.5 });
+    }
+  }
+  // Landebahn: Mittellinie mit durchlaufendem Blitz, Randbefeuerung, Schwelle, rote Fall-Linie am Heck
+  for (let s = 5; s < LA.len - 26; s += 7.5) lamp(...xz(laPt(s)), COL.white, 0.9, { blink: [0.55, -s / 250, 0.86], power: 1.5 });
+  for (let s = 8; s < LA.len - 20; s += 15) for (const o of [-LA.half, LA.half]) { const p = laPt(s, o); if (insideDeck(p[0], p[1], 0.6)) lamp(p[0], DECK_Y + 0.1, p[1], COL.white, 0.75); }
+  for (let o = -LA.half; o <= LA.half + 0.01; o += 2.5) lamp(...xz(laPt(1.6, o)), COL.green, 0.8, { power: 1.3 });
+  for (let y = 18.4; y > 12; y -= 0.9) lamp(-168.6, y, LA.z0, COL.red, 0.8, { power: 1.6 });
+  lamp(-168.5, 16.2, 14, COL.cool, 0.8); lamp(-168.5, 16.2, -14, COL.cool, 0.8);
+  for (const z of [-7, 0, 7]) lamp(-157.5, 14.9, z, COL.sodium, 1.6, { day: 0.25, power: 1.1 });                       // Licht in der Achterdeck-Nische                           // Hecklichter
+  // Katapulte: gelbgrüne Spurleuchten der Bug-Katapulte
+  for (const c of CATS) if (c.id <= 2) for (let s = 4; s < c.len; s += 9) lamp(...xz(c.at(s, 1.1)), COL.amber, 0.5, { power: 0.8 });
+  // gedämpftes Licht in den Catwalk-Nischen entlang der Bordwand
+  for (const s of EDGE_SEGS) {
+    const len = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
+    if (len < 14) continue;
+    for (let d = 6; d < len - 4; d += 13) { const t = d / len, x = lerp(s.a[0], s.b[0], t), z = lerp(s.a[1], s.b[1], t); if (x < 104 && x > -160) lamp(x - s.nrm[0] * 0.2, 18.3, z - s.nrm[1] * 0.2, COL.sodium, 0.9, { power: 0.75 }); }
+  }
+  // Warnleuchten an den Aufzugsecken
+  for (const e of ELEV) for (const x of [e.x0 - 0.8, e.x1 + 0.8]) lamp(x, DECK_Y + 0.15, e.zi - e.side * 0.8, COL.red, 0.7);
+}
+const xz = (p) => [p[0], DECK_Y + 0.1, p[1]];
+
+BUILD.push({
+  label: 'Katapulte, Fangseile und Decksausrüstung …',
+  fn() {
+    MAT.rail = std(0x7c848c, 0.55, 0.5);
+    ship.add(buildCatapults(), buildArrestingGear(), buildIFLOLS(), buildLSO(), buildWeaponStations(), buildAntennasAndAnchors());
+    registerDeckLamps();
+  },
+});
+
+
+/* =========================================================================
+   Insel der Ford-Klasse: kompakt, kantig, weit achtern an Steuerbord.
+   Lokale Koordinaten: Ursprung = Inselfuß auf dem Flugdeck (+x Bug, +z Steuerbord)
+   ========================================================================= */
+function buildIsland() {
+  const root = new THREE.Group(); root.position.set(ISLAND.x, DECK_Y, ISLAND.z); root.name = 'Insel';
+  const S = new THREE.Group();                                   // statische Teile (werden gebacken)
+  const wall = std(0x747d88, 0.6, 0.3, { map: TEX.steelFine });
+  const wallDk = std(0x58606a, 0.65, 0.3, { map: TEX.steelFine });
+  const trim = std(0x4c535b, 0.6, 0.35);
+  const glass = new THREE.MeshStandardMaterial({ color: 0x0a0f15, roughness: 0.05, metalness: 0.92, envMapIntensity: 1.7, emissive: 0x5a1206, emissiveIntensity: 0 });
+  const glassPF = new THREE.MeshStandardMaterial({ color: 0x0c1218, roughness: 0.05, metalness: 0.9, envMapIntensity: 1.7, emissive: 0x7a6a3a, emissiveIntensity: 0 });
+  const radar = std(0xffffff, 0.7, 0.05, { map: TEX.radar });
+  const radarFrame = std(0x3c4249, 0.6, 0.4);
+  const dome = std(0xe4e6e4, 0.42, 0.02);
+  const lampOn = new THREE.MeshStandardMaterial({ color: 0x33302a, emissive: 0xffc27a, emissiveIntensity: 0 });
+  nightHooks.push((k) => { glass.emissiveIntensity = 0.32 * k; glassPF.emissiveIntensity = 0.30 * k; lampOn.emissiveIntensity = 6 * k; });
+  const add = (o) => { S.add(o); return o; };
+  const grow = (poly, d) => {                                    // Polygon um d nach außen versetzen (einfache Eck-Mittelung)
+    const n = poly.length;
+    return poly.map((p, i) => {
+      const n0 = outwardNormal(poly, (i + n - 1) % n), n1 = outwardNormal(poly, i);
+      const mx = n0[0] + n1[0], mz = n0[1] + n1[1], l = Math.hypot(mx, mz) || 1, c = Math.max(0.35, (n0[0] * n1[0] + n0[1] * n1[1] + 1) / 2);
+      return [p[0] + (mx / l) * d / Math.sqrt(c), p[1] + (mz / l) * d / Math.sqrt(c)];
+    });
+  };
+  /* Fensterband entlang einer Polygonkante (dunkle, nach außen geneigte Scheiben zwischen Pfosten) */
+  const windows = (poly, i, y0, y1, { m0 = 0.5, m1 = 0.5, pane = 1.2, gap = 0.16, tilt = 0.2, mat = glass, f0 = 0, f1 = 1 } = {}) => {
+    const a = poly[i], b = poly[(i + 1) % poly.length], nrm = outwardNormal(poly, i);
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
+    const s0 = len * f0 + m0, s1 = len * f1 - m1, use = s1 - s0;
+    if (use < pane) return;
+    const n = Math.max(1, Math.floor((use + gap) / (pane + gap))), w = (use - (n - 1) * gap) / n, h = y1 - y0;
+    const g = new THREE.Group(); g.position.set(a[0], 0, a[1]); g.rotation.y = Math.atan2(nrm[0], nrm[1]);
+    // lokale Achsen: +X entlang der Kante (Richtung ggf. gespiegelt), +Z nach außen
+    const sign = (ux * nrm[1] - uz * nrm[0]) > 0 ? 1 : -1;
+    for (let k = 0; k < n; k++) {
+      const s = s0 + w / 2 + k * (w + gap);
+      const pn = box(w, h / Math.cos(tilt), 0.07, mat, sign * s, (y0 + y1) / 2, 0.06 + Math.sin(tilt) * h * 0.5); pn.rotation.x = tilt; g.add(pn);
+    }
+    const mid = sign * (s0 + s1) / 2;
+    g.add(box(use + 0.5, 0.14, 0.34 + Math.sin(tilt) * h, trim, mid, y1 + 0.12, 0.12 + Math.sin(tilt) * h * 0.5));      // Blende über den Fenstern
+    g.add(box(use + 0.5, 0.12, 0.22, trim, mid, y0 - 0.1, 0.08));                                                      // Fensterbank
+    add(g);
+  };
+
+  // ---- Baukörper ----
+  const A = [[-11, -4.4], [8.2, -4.4], [11, -2.3], [11, 2.6], [8.6, 4.6], [-11, 4.6]];              // Sockel
+  const B = [[-9.5, -5.5], [9.4, -5.5], [12.6, -2.9], [12.6, 3.0], [9.6, 5.0], [-9.5, 5.0]];        // Flaggbrücke
+  const C = [[-6, -6.1], [10.2, -6.1], [13.5, -3.2], [13.5, 3.3], [10.2, 5.3], [-6, 5.3]];          // Navigationsbrücke
+  const PF = [[-12.6, -7.0], [-11.4, -8.5], [-5.4, -8.5], [-5.4, -3.4], [-12.6, -3.4]];             // Primary Flight Control
+  add(prism(A, A, 0, 11, wall, { cap: true, uvScale: 1 / 9.6 }));
+  add(slab(grow(B, 0.35), 11.0, 0.3, trim));
+  add(prism(B, B, 11, 14.6, wall, { cap: false, uvScale: 1 / 9.6 }));
+  add(slab(grow(C, 0.4), 14.72, 0.3, trim));
+  add(slab(grow(B, 0.1), 14.6, 0.2, wallDk));
+  add(prism(C, C, 14.6, 18.4, wall, { cap: false, uvScale: 1 / 9.6 }));
+  add(slab(grow(C, 0.45), 18.62, 0.3, trim));
+  add(slab(PF, 14.3, 0.3, trim));
+  add(prism(PF, grow(PF, 0.25), 14.3, 18.5, wallDk, { cap: false, uvScale: 1 / 9.6 }));
+  add(slab(grow(PF, 0.55), 18.78, 0.3, trim));
+  for (const x of [-11.2, -7]) add(beam(V3(x, 14.1, -8.0), V3(x, 9.8, -4.5), 0.35, 0.3, trim));                         // Konsolen unter Pri-Fly
+
+  // ---- Fensterbänder ----
+  for (const i of [1, 2, 3]) windows(B, i, 12.35, 13.85);
+  windows(B, 0, 12.35, 13.85, { f0: 0.48 }); windows(B, 4, 12.35, 13.85, { f1: 0.5 });
+  for (const i of [1, 2, 3]) windows(C, i, 15.85, 17.6, { pane: 1.3 });
+  windows(C, 0, 15.85, 17.6, { f0: 0.3, pane: 1.3 }); windows(C, 4, 15.85, 17.6, { f1: 0.7, pane: 1.3 });
+  const PFg = grow(PF, 0.1);
+  for (const i of [0, 1, 2, 4]) windows(PFg, i, 15.5, 18.0, { pane: 1.35, tilt: 0.27, mat: glassPF, m0: 0.3, m1: 0.3 });
+
+  // ---- Galerien, Brückennocken, Relings ----
+  const gal = [[11.9, -5.6], [-0.5, -5.6], [-0.5, -4.4], [8.2, -4.4], [11, -2.3], [11, 2.6], [8.6, 4.6], [9.2, 5.6], [12.2, 3.1], [12.2, -3.0]];
+  add(slab(gal, 7.6, 0.18, trim)); railing(S, [[-0.5, -5.6], [11.9, -5.6], [12.2, -3.0], [12.2, 3.1], [9.2, 5.6]], 7.6);
+  for (const x of [1, 5, 9]) add(beam(V3(x, 7.4, -5.5), V3(x, 6.2, -4.45), 0.14, 0.14, trim));
+  add(box(4.6, 0.2, 2.9, trim, 7.6, 14.72, -7.4)); railing(S, [[5.3, -6.2], [5.3, -8.85], [9.9, -8.85], [9.9, -6.2]], 14.82);       // Backbord-Nock
+  add(box(4.6, 0.2, 2.6, trim, 7.6, 14.72, 6.5)); railing(S, [[5.3, 5.4], [5.3, 7.8], [9.9, 7.8], [9.9, 5.4]], 14.82);              // Steuerbord-Nock
+  railing(S, grow(C, 0.35), 18.62, { closed: true });
+  railing(S, [[-9.4, -3.3], [-9.4, 4.9], [-6.1, 4.9]], 14.72);
+  // Türen, Lüfter, Schlauchkästen, Leitern am Sockel
+  const door = (x, z, ry) => { const d = new THREE.Group(); d.position.set(x, 0, z); d.rotation.y = ry; d.add(box(1.0, 2.05, 0.08, trim, 0, 1.08, 0), box(0.8, 1.85, 0.1, wallDk, 0, 1.08, 0.02), box(0.25, 0.25, 0.14, std(0x14171a, 0.2, 0.8), 0, 1.5, 0.03)); add(d); };
+  for (const x of [-8.5, -2.4, 4.6]) door(x, -4.44, Math.PI);
+  door(11.04, 0.2, Math.PI / 2); door(-11.04, 1.5, -Math.PI / 2); door(-6, 4.64, 0);
+  for (const [x, y] of [[-5.4, 1.2], [1.4, 1.2], [6.6, 1.2]]) add(box(0.7, 0.9, 0.3, MAT.red, x, y, -4.55));
+  for (const [x, y, w, h] of [[-9.5, 9.2, 1.6, 1.0], [2.5, 9.6, 2.2, 0.8], [6.2, 5.0, 1.2, 1.2]]) add(box(w, h, 0.18, std(0x23272b, 0.7, 0.4), x, y, -4.48));
+  for (let y = 0.4; y < 10.8; y += 0.38) add(box(0.5, 0.04, 0.12, trim, -10.2, y, -4.48));                               // Steigleiter
+  for (const s of [-0.27, 0.27]) add(box(0.05, 10.6, 0.08, trim, -10.2 + s, 5.4, -4.5));
+  for (let k = 0; k < 5; k++) { add(box(0.55, 0.3, 0.45, trim, -6.5 + k * 3.6, 10.55, -5.2)); add(box(0.42, 0.06, 0.36, lampOn, -6.5 + k * 3.6, 10.38, -5.25)); }   // Deckstrahler
+  // Warnschriftzug am Inselfuß
+  const warn = new THREE.Mesh(new THREE.PlaneGeometry(17.5, 0.95), new THREE.MeshStandardMaterial({ map: textDecal('BEWARE OF JET BLAST  PROPELLERS  AND ROTORS', { w: 2048, h: 112, font: '700 78px "Helvetica Neue", Arial, sans-serif', color: '#f1efe6', bg: '#a52a20', spacing: 4 }), roughness: 0.7, metalness: 0.1 }));
+  warn.rotation.y = Math.PI; warn.position.set(-0.6, 3.25, -4.45); warn.userData.keep = true; root.add(warn);
+  // Rumpfnummer 78 auf beiden Seiten (nachts durch Glühlampen nachgezeichnet)
+  const numMat = new THREE.MeshStandardMaterial({ map: TEX.number.map, transparent: true, roughness: 0.65, metalness: 0.05, emissive: 0xffffff, emissiveMap: TEX.number.glow, emissiveIntensity: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  nightHooks.push((k) => { numMat.emissiveIntensity = 5.5 * k; });
+  const n1 = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 7.2), numMat); n1.position.set(-0.8, 6.3, 4.64); root.add(n1);
+  const n2 = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 5.4), numMat); n2.rotation.y = Math.PI; n2.position.set(-5.2, 7.4, -4.44); root.add(n2);
+
+  // ---- Radarturm: sechseckig, drei große geneigte Flächen mit je zwei Achteck-Arrays (Dual Band Radar) ----
+  const ax = -0.4, az = 0.2, d1 = 4.2, d2 = 5.5, Y0 = 18.62, Y1 = 30.2, taper = 0.76;
+  const line = (k) => { const ph = k * 60 * DEG; return { n: [Math.cos(ph), Math.sin(ph)], d: k % 2 ? d2 : d1 }; };
+  const hex = (sc) => Array.from({ length: 6 }, (_, k) => {
+    const L1 = line(k), L2 = line((k + 1) % 6), det = L1.n[0] * L2.n[1] - L1.n[1] * L2.n[0];
+    return [ax + sc * (L1.d * L2.n[1] - L2.d * L1.n[1]) / det, az + sc * (L2.d * L1.n[0] - L1.d * L2.n[0]) / det];
+  });
+  const H0 = hex(1), H1 = hex(taper);
+  add(prism(H0, H1, Y0, Y1, wall, { cap: false, uvScale: 1 / 9.6 }));
+  add(slab(grow(H1, 0.5), Y1 + 0.25, 0.3, trim));
+  railing(S, grow(H1, 0.42), Y1 + 0.25, { closed: true, h: 1.0 });
+  const octa = (r, t, mat) => { const g = new THREE.CylinderGeometry(r, r, t, 8); g.rotateY(Math.PI / 8); g.rotateX(Math.PI / 2); return new THREE.Mesh(g, mat); };
+  const lean = Math.atan((d1 * (1 - taper)) / (Y1 - Y0));
+  for (const k of [0, 2, 4]) {                                    // Hauptflächen: voraus, achtern-Steuerbord, achtern-Backbord
+    const n = line(k).n, f = new THREE.Group();
+    const dm = d1 * (1 + taper) / 2;
+    f.position.set(ax + n[0] * dm, (Y0 + Y1) / 2, az + n[1] * dm); f.rotation.order = 'YXZ'; f.rotation.set(-lean, Math.atan2(n[0], n[1]), 0);
+    const big = octa(2.45, 0.2, radar); big.position.set(0, -2.0, 0.12);
+    const bigF = octa(2.7, 0.14, radarFrame); bigF.position.set(0, -2.0, 0.06);
+    const sm = octa(1.5, 0.2, radar); sm.position.set(0, 3.0, 0.12);
+    const smF = octa(1.7, 0.14, radarFrame); smF.position.set(0, 3.0, 0.06);
+    f.add(big, bigF, sm, smF);
+    f.add(box(6.2, 0.1, 0.1, trim, 0, 0.95, 0.05), box(1.2, 0.8, 0.14, wallDk, -2.6, 4.6, 0.06), box(0.9, 1.4, 0.12, wallDk, 2.7, 0.2, 0.06));
+    add(f);
+  }
+  for (const k of [1, 3, 5]) {                                    // schmale Zwischenflächen: Sensorkästen
+    const n = line(k).n, f = new THREE.Group(), dm = d2 * (1 + taper) / 2;
+    f.position.set(ax + n[0] * dm, (Y0 + Y1) / 2, az + n[1] * dm); f.rotation.order = 'YXZ'; f.rotation.set(-Math.atan((d2 * (1 - taper)) / (Y1 - Y0)), Math.atan2(n[0], n[1]), 0);
+    f.add(box(1.5, 1.5, 0.3, wallDk, 0, 2.6, 0.1), box(1.1, 1.1, 0.12, radarFrame, 0, 2.6, 0.28), box(1.3, 2.2, 0.24, wallDk, 0, -2.2, 0.1));
+    add(f);
+  }
+
+  // ---- Radome, Antennen, Sensoren ----
+  const radome = (x, y, z, r, ped = 0.8) => { add(cyl(r * 0.42, r * 0.5, ped, trim, x, y + ped / 2, z, 12)); add(sph(r, dome, x, y + ped + r * 0.82, z, 22, 16)); };
+  radome(11.2, 18.62, -1.8, 0.85); radome(11.2, 18.62, 2.2, 0.85);
+  radome(-3.8, 18.62, -4.6, 0.7, 0.5); radome(6.2, 18.62, 3.9, 0.6, 0.5);
+  add(box(5.4, 0.3, 5.2, trim, -13.4, 11.0, 1.2)); add(beam(V3(-15.6, 10.8, 1.2), V3(-11.1, 7.4, 1.2), 0.3, 0.3, trim));
+  railing(S, [[-11.1, -1.3], [-16.0, -1.3], [-16.0, 3.7], [-11.1, 3.7]], 11.0);
+  radome(-13.6, 11.0, 1.2, 1.75, 1.0);                                                                          // großes SATCOM-Radom achtern
+  radome(-2.9, Y1 + 0.25, -1.3, 0.7, 0.5); radome(-2.9, Y1 + 0.25, 1.7, 0.7, 0.5);
+  for (const [x, z, h] of [[12.6, -3.0, 5.5], [12.6, 3.1, 5.5], [-5.6, 5.0, 7], [-5.8, -3.0, 6], [0, -5.8, 4.5]]) { add(box(0.3, 0.5, 0.3, trim, x, 18.9, z)); add(rod(V3(x, 19.1, z), V3(x, 19.1 + h, z), 0.035, MAT.white, 5)); }
+  for (const z of [-5.6, 5.1]) add(box(2.4, 1.7, 1.1, wallDk, -6.5, 12.8, z));                                   // ESM-/Störsender-Kästen
+  add(box(1.0, 0.7, 0.6, MAT.white, 9.5, 19.0, 0.2), cyl(0.28, 0.28, 0.5, MAT.dark, 9.5, 19.5, 0.2));           // Signalscheinwerfer
+  for (const [x, z] of [[4.5, -6.5], [4.5, 5.7], [-9.0, 5.3]]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.09, 8, 16), std(0xd9541e, 0.6, 0)); r.position.set(x, 15.5, z + (z < 0 ? -0.1 : 0.1)); add(r); }   // Rettungsringe
+
+  // ---- Hauptmast ----
+  const MB = Y1 + 0.25, mx = 0.0, mz = 0.2;
+  const mastPoly = (s) => [[mx - s, mz - s * 0.8], [mx + s, mz - s * 0.8], [mx + s, mz + s * 0.8], [mx - s, mz + s * 0.8]];
+  add(prism(mastPoly(0.95), mastPoly(0.42), MB, MB + 12.2, wallDk, { cap: true, uvScale: 1 / 6 }));
+  const plat = (y, sx, sz) => { add(box(sx, 0.14, sz, trim, mx, y, mz)); railing(S, [[mx - sx / 2, mz - sz / 2], [mx + sx / 2, mz - sz / 2], [mx + sx / 2, mz + sz / 2], [mx - sx / 2, mz + sz / 2]], y + 0.07, { closed: true, h: 0.9, post: 1.3 }); };
+  plat(MB + 3.0, 3.6, 3.6); plat(MB + 7.4, 2.8, 2.8);
+  const yard = (y, half, r = 0.12) => {
+    add(rod(V3(mx, y, mz - half), V3(mx, y, mz + half), r, wallDk, 8));
+    for (const s of [-1, 1]) { add(rod(V3(mx, y - 1.6, mz + s * 0.5), V3(mx, y, mz + s * half * 0.72), 0.06, trim, 6)); add(rod(V3(mx, y, mz + s * half), V3(mx, y + 0.9, mz + s * half), 0.03, MAT.white, 5)); add(sph(0.16, trim, mx, y + 0.2, mz + s * half * 0.55)); }
+  };
+  yard(MB + 5.2, 6.2); yard(MB + 9.4, 3.6, 0.09);
+  add(cyl(1.15, 1.15, 0.55, wallDk, mx, MB + 8.2, mz, 20));                                                     // IFF-Ringantenne
+  add(cyl(0.5, 0.56, 1.2, dome, mx, MB + 12.8, mz, 16), sph(0.5, dome, mx, MB + 13.4, mz));                     // TACAN
+  add(rod(V3(mx, MB + 13.8, mz), V3(mx, MB + 16.3, mz), 0.03, MAT.white, 5));                                   // Blitzableiter
+  for (const s of [-1, 1]) add(rod(V3(mx + 0.3, MB + 9.4, mz + s * 3.4), V3(mx + 0.3, MB + 11.2, mz + s * 3.4), 0.025, MAT.white, 5));
+  add(box(0.9, 0.5, 0.9, trim, mx + 2.2, MB + 3.4, mz), box(1.0, 0.3, 0.5, trim, mx - 1.9, MB + 7.7, mz));
+  add(beam(V3(mx - 0.5, MB + 9.0, mz), V3(mx - 3.4, MB + 10.6, mz), 0.08, 0.08, trim));                          // Gaffel für die Flagge
+  // drehende Navigationsradare
+  const nav1 = box(0.22, 0.26, 2.9, MAT.white, mx + 2.2, MB + 3.95, mz); nav1.userData.keep = true; S.add(nav1);
+  const nav2 = box(0.18, 0.22, 2.1, MAT.white, mx - 1.9, MB + 8.1, mz); nav2.userData.keep = true; S.add(nav2);
+  // Flaggleinen (dünne Linien)
+  const lines = [];
+  for (const s of [-1, 1]) { lines.push(mx, MB + 5.2, mz + s * 5.6, -5.4, 18.9, s * 4.6, mx, MB + 5.2, mz + s * 3.4, -4.4, 18.9, s * 3.0); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+  root.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x2c3034, transparent: true, opacity: 0.6 })));
+  // Signalflaggen an der Backbord-Leine
+  const flagCols = [0xd3a416, 0x1f4fa8, 0xa62a20, 0xe8e8e0];
+  for (let k = 0; k < 4; k++) {
+    const t = 0.18 + k * 0.13, p0 = V3(mx, MB + 5.2, mz - 5.6), p1 = V3(-5.4, 18.9, -4.6), p = p0.clone().lerp(p1, t);
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), new THREE.MeshStandardMaterial({ color: flagCols[k], side: THREE.DoubleSide, roughness: 0.8 }));
+    f.position.copy(p).add(V3(-0.5, -0.1, 0)); f.rotation.y = 0.2; f.userData.keep = true; root.add(f);
+  }
+  // Nationalflagge an der Gaffel (weht im Fahrtwind)
+  const fg = new THREE.PlaneGeometry(2.5, 1.35, 14, 6); fg.translate(-1.25, 0, 0);
+  const flag = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: TEX.flag, side: THREE.DoubleSide, roughness: 0.85 }));
+  flag.position.set(mx - 3.3, MB + 9.85, mz); flag.castShadow = true; root.add(flag);
+  const fp = fg.attributes.position, fBase = Float32Array.from(fp.array);
+  animators.push((t, dt) => {
+    for (let i = 0; i < fp.count; i++) {
+      const x = fBase[i * 3], y = fBase[i * 3 + 1], amp = (-x / 2.5);
+      fp.setZ(i, Math.sin(-x * 3.2 - t * 9.0 + y * 1.3) * 0.16 * amp + Math.sin(-x * 1.4 - t * 5.2) * 0.1 * amp);
+      fp.setY(i, y - amp * amp * 0.12 + Math.sin(-x * 2.2 - t * 7.0) * 0.03 * amp);
+    }
+    fp.needsUpdate = true; fg.computeVertexNormals();
+    nav1.rotateY(dt * 2.6); nav2.rotateY(-dt * 3.4);
+  });
+
+  // ---- kleiner Bordkran hinter der Insel ----
+  const cr = new THREE.Group(); cr.position.set(-15.6, 0, 3.0);
+  cr.add(cyl(0.55, 0.7, 2.6, trim, 0, 1.3, 0, 14), box(1.5, 1.2, 1.7, MAT.yellow, 0, 3.1, 0), box(0.8, 0.8, 0.9, glass, 0.5, 3.2, -1.0));
+  const jibEnd = V3(-6.6, 6.6, 1.6);
+  cr.add(beam(V3(-0.2, 3.5, 0.2), jibEnd, 0.42, 0.5, MAT.yellow), rod(V3(0.3, 4.4, 0.1), jibEnd, 0.03, MAT.dark, 5), rod(jibEnd, V3(jibEnd.x, 2.4, jibEnd.z), 0.03, MAT.dark, 5), box(0.3, 0.5, 0.3, MAT.yellow, jibEnd.x, 2.2, jibEnd.z));
+  add(cr);
+
+  const baked = bake(S); root.add(baked);
+  // (bake übernimmt die mit keep markierten, beweglichen Teile unverändert)
+
+  // ---- Lampen der Insel ----
+  const L = (x, y, z, col, size, o) => lamp(ISLAND.x + x, DECK_Y + y, ISLAND.z + z, col, size, o);
+  L(mx, MB + 16.4, mz, COL.red, 1.0, { day: 0.22, blink: [0.7, 0, 0.5], power: 2.2 });
+  for (const s of [-1, 1]) { L(mx, MB + 5.45, mz + s * 6.2, COL.red, 0.8, { day: 0.2, power: 1.6 }); L(mx, MB + 9.6, mz + s * 3.6, COL.red, 0.7, { day: 0.2, power: 1.4 }); }
+  L(mx + 1.2, MB + 6.4, mz, COL.cool, 0.95, { power: 1.3 }); L(mx + 1.0, MB + 10.6, mz, COL.cool, 0.85, { power: 1.2 });     // Topplichter
+  L(mx - 0.9, MB + 11.6, mz, COL.cool, 1.0, { blink: [1.1, 0.3, 0.08], power: 2.6 });                                      // Blitzleuchte
+  L(7.6, 15.4, -9.0, COL.red, 0.8, { power: 1.4 }); L(7.6, 15.4, 8.0, COL.green, 0.8, { power: 1.4 });                     // Seitenlichter
+  for (let k = 0; k < 5; k++) L(-6.5 + k * 3.6, 10.3, -5.4, COL.sodium, 1.5, { power: 1.6 });
+  for (const [x, z] of [[13.0, 0.1], [-12.9, 0], [3, 5.6], [3, -6.6]]) L(x, 19.2, z, COL.white, 0.8, { power: 0.9 });
+  L(-11.4, 16.6, -8.8, COL.green, 0.9, { power: 1.4 });                                                                    // Deck-Statusleuchte an Pri-Fly
+  return root;
+}
+
+BUILD.push({ label: 'Insel, Radaranlage und Mast …', fn() { ship.add(buildIsland()); } });
+
+
+/* =========================================================================
+   Flugzeuge (F/A-18E/F Super Hornet, F-35C Lightning II, E-2D Hawkeye),
+   Deckfahrzeuge und Deckmannschaft
+   Modell-Koordinaten: +x = Nase, +y = oben, +z = rechte Tragfläche; y = 0 ist das Deck.
+   ========================================================================= */
+
+/* Rumpfkörper aus Superellipsen-Querschnitten: sections = [x, yMitte, halbeBreite, hOben, hUnten, Exponent] */
+function loft(sections, seg = 14, uvS = 0.2) {
+  const n = sections.length, pos = [], uv = [], idx = [];
+  const asc = sections[n - 1][0] > sections[0][0];
+  for (let i = 0; i < n; i++) {
+    const [x, yc, w, hu, hd, e] = sections[i];
+    for (let k = 0; k <= seg; k++) {
+      const th = -Math.PI / 2 + (k / seg) * TAU, c = Math.cos(th), s = Math.sin(th), q = 2 / e;
+      pos.push(x, yc + (s >= 0 ? hu : hd) * Math.sign(s) * Math.pow(Math.abs(s), q), w * Math.sign(c) * Math.pow(Math.abs(c), q));
+      uv.push(x * uvS, (k / seg) * 1.5);
+    }
+  }
+  const R = seg + 1;
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) {
+    const a = i * R + k, b = a + R, c = b + 1, d = a + 1;
+    if (asc) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c);
+  }
+  for (const end of [0, n - 1]) {                       // Enden schließen
+    const [x, yc] = sections[end], ci = pos.length / 3; pos.push(x, yc, 0); uv.push(x * uvS, 0.5);
+    for (let k = 0; k < seg; k++) {
+      const a = end * R + k, b = a + 1;
+      if ((end === 0) === asc) idx.push(ci, b, a); else idx.push(ci, a, b);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  const nr = g.attributes.normal;                       // Naht unten glätten
+  for (let i = 0; i < n; i++) {
+    const a = i * R, b = a + seg, x = nr.getX(a) + nr.getX(b), y = nr.getY(a) + nr.getY(b), z = nr.getZ(a) + nr.getZ(b), l = Math.hypot(x, y, z) || 1;
+    nr.setXYZ(a, x / l, y / l, z / l); nr.setXYZ(b, x / l, y / l, z / l);
+  }
+  return g;
+}
+/* Dünne Fläche (Tragfläche, Leitwerk) aus einem Grundriss [[x, z], …] in der XZ-Ebene */
+function wingGeo(pts, thick = 0.16, uvS = 0.2) {
+  const sh = new THREE.Shape(pts.map((p) => new THREE.Vector2(p[0], -p[1])));
+  const g = new THREE.ExtrudeGeometry(sh, { depth: thick * 0.3, bevelEnabled: true, bevelThickness: thick * 0.35, bevelSize: 0.05, bevelSegments: 1, curveSegments: 4 });
+  g.rotateX(-Math.PI / 2); g.translate(0, -thick * 0.15, 0);
+  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * uvS, uv.getY(i) * uvS);
+  return g;
+}
+const M = (geo, mat) => new THREE.Mesh(geo, mat);
+/* linke Seite als Spiegelbild der rechten ergänzen */
+function mirrored(build) { const g = new THREE.Group(); const r = new THREE.Group(), l = new THREE.Group(); build(r); build(l); l.scale.z = -1; g.add(r, l); return g; }
+function wheel(r, w, x, y, z) { const m = cyl(r, r, w, MAT.rubber, x, y, z, 14); m.rotation.x = Math.PI / 2; const h = cyl(r * 0.5, r * 0.5, w * 1.06, MAT.acGear, x, y, z, 10); h.rotation.x = Math.PI / 2; const g = new THREE.Group(); g.add(m, h); return g; }
+
+function buildAircraftMaterials() {
+  const skin = TEX.skin;
+  MAT.acHornet = std(0x8a9299, 0.52, 0.28, { map: skin });
+  MAT.acHornetDk = std(0x646c74, 0.5, 0.3, { map: skin });
+  MAT.acF35 = std(0x5a6168, 0.46, 0.42, { map: skin });
+  MAT.acE2 = std(0xa7adb2, 0.5, 0.22, { map: skin });
+  MAT.acTail = std(0x1c2a44, 0.45, 0.3);                                   // Staffelfarbe der „CAG-Maschine“
+  MAT.acDark = std(0x191b1e, 0.5, 0.7);
+  MAT.acNozzle = std(0x2c2a28, 0.42, 0.85);
+  MAT.acGear = std(0xc9cdd0, 0.45, 0.4);
+  MAT.canopy = new THREE.MeshStandardMaterial({ color: 0x2b2212, roughness: 0.04, metalness: 0.95, envMapIntensity: 1.9, transparent: true, opacity: 0.86 });
+  MAT.canopyBlue = new THREE.MeshStandardMaterial({ color: 0x0d1a24, roughness: 0.05, metalness: 0.9, envMapIntensity: 1.8, transparent: true, opacity: 0.84 });
+  MAT.helmet = std(0xd8d8d2, 0.4, 0.1);
+  MAT.propBlur = new THREE.MeshBasicMaterial({ color: 0x15171a, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false });
+  MAT.burner = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.5, 0.5), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: true });
+}
+
+/* ---------- F/A-18E/F Super Hornet ---------- */
+function buildHornet({ folded = true, twoSeat = false, cag = false } = {}) {
+  const g = new THREE.Group(), P = cag ? MAT.acHornetDk : MAT.acHornet, T = cag ? MAT.acTail : P;
+  g.add(M(loft([[9.3, 2.30, 0.03, 0.03, 0.03, 2], [8.7, 2.30, 0.25, 0.24, 0.25, 2], [7.5, 2.33, 0.50, 0.47, 0.52, 2.1], [6.1, 2.37, 0.70, 0.60, 0.72, 2.3], [4.6, 2.40, 0.84, 0.70, 0.84, 2.5],
+    [3.0, 2.42, 0.95, 0.74, 0.88, 2.8], [1.0, 2.38, 1.40, 0.72, 0.88, 3.4], [-2.0, 2.34, 1.56, 0.70, 0.88, 3.8], [-5.0, 2.32, 1.48, 0.64, 0.80, 3.4], [-7.4, 2.32, 1.28, 0.54, 0.64, 2.8], [-8.6, 2.32, 1.08, 0.44, 0.48, 2.4]]), P));
+  // Kabinenhaube (F: Doppelsitzer mit längerer Haube), Pilotenhelm
+  const cx1 = twoSeat ? 1.5 : 2.5;
+  g.add(M(loft([[6.3, 3.02, 0.05, 0.04, 0.04, 2], [5.75, 3.04, 0.36, 0.30, 0.12, 2], [4.9, 3.06, 0.45, 0.50, 0.12, 2], [cx1 + 1.2, 3.08, 0.45, 0.48, 0.12, 2], [cx1 + 0.4, 3.08, 0.36, 0.30, 0.12, 2], [cx1, 3.06, 0.08, 0.06, 0.05, 2]], 12), MAT.canopy));
+  g.add(sph(0.15, MAT.helmet, 4.75, 3.3, 0, 10, 8), box(0.5, 0.5, 0.5, MAT.acDark, 4.4, 3.0, 0));
+  if (twoSeat) g.add(sph(0.15, MAT.helmet, 3.25, 3.32, 0, 10, 8), box(0.5, 0.5, 0.5, MAT.acDark, 2.9, 3.0, 0));
+  g.add(M(loft([[cx1 + 0.1, 3.02, 0.34, 0.2, 0.15, 2.4], [-1.5, 2.95, 0.42, 0.18, 0.15, 2.4], [-4.5, 2.86, 0.3, 0.1, 0.1, 2.4]], 10), P));           // Rückenwulst
+  g.add(mirrored((s) => {
+    s.add(M(wingGeo([[6.3, 0.62], [1.25, 2.3], [1.25, 0.85]], 0.12), P).translateY(2.56));                                                      // LERX
+    s.add(box(2.7, 0.78, 0.72, P, 1.85, 1.86, 1.22), box(0.06, 0.64, 0.6, MAT.acDark, 3.22, 1.86, 1.22));                                       // Lufteinlauf
+    s.add(M(wingGeo([[1.3, 1.35], [-0.43, 4.3], [-3.76, 4.3], [-3.6, 1.35]], 0.2), P).translateY(2.44));                                        // Innenflügel
+    const tip = new THREE.Group(); tip.position.set(0, 2.44, 4.3); tip.rotation.x = folded ? -100 * DEG : 0;                                    // Außenflügel (klappbar)
+    tip.add(M(wingGeo([[-0.43, 0], [-1.9, 2.5], [-3.9, 2.5], [-3.76, 0]], 0.17), P));
+    tip.add(rod(V3(-1.3, 0, 2.58), V3(-4.2, 0, 2.58), 0.07, MAT.acDark, 6), rod(V3(-0.9, 0.02, 2.66), V3(-3.9, 0.02, 2.66), 0.065, MAT.acGear, 6));    // Startschiene + AIM-9
+    s.add(tip);
+    const stab = M(wingGeo([[-6.4, 1.15], [-8.1, 3.55], [-9.35, 3.55], [-8.95, 1.15]], 0.14), P); stab.position.y = 2.26; stab.rotation.x = 3 * DEG; s.add(stab);
+    const fin = M(wingGeo([[-3.7, 0], [-5.9, 2.4], [-7.35, 2.4], [-6.85, 0]], 0.13), T); fin.position.set(0, 2.82, 1.05); fin.rotation.x = -(90 - 20) * DEG; s.add(fin);
+    const nz = cyl(0.47, 0.40, 1.15, MAT.acNozzle, -9.05, 2.32, 0.56, 14); nz.rotation.z = Math.PI / 2; s.add(nz);                              // Schubdüse
+    const nzi = cyl(0.36, 0.36, 0.1, MAT.acDark, -9.55, 2.32, 0.56, 12); nzi.rotation.z = Math.PI / 2; s.add(nzi);
+    s.add(rod(V3(-1.15, 1.95, 1.25), V3(-1.5, 0.45, 1.6), 0.085, MAT.acGear, 6), wheel(0.38, 0.3, -1.5, 0.38, 1.66));                           // Hauptfahrwerk
+    s.add(box(1.6, 0.34, 0.1, P, -1.2, 2.14, 3.0), M(loft([[0.3, 1.86, 0.02, 0.02, 0.02, 2], [-0.3, 1.86, 0.16, 0.16, 0.16, 2], [-2.2, 1.86, 0.16, 0.16, 0.16, 2], [-2.8, 1.86, 0.03, 0.03, 0.03, 2]], 8), MAT.acGear).translateZ(3.0));   // Pylon mit Lenkwaffe
+  }));
+  g.add(rod(V3(5.35, 1.95, 0), V3(5.5, 0.5, 0), 0.085, MAT.acGear, 6), wheel(0.28, 0.15, 5.5, 0.28, 0.2), wheel(0.28, 0.15, 5.5, 0.28, -0.2));  // Bugfahrwerk
+  g.add(beam(V3(5.55, 0.5, 0), V3(6.25, 0.14, 0), 0.1, 0.07, MAT.acGear));                                                                      // Launch Bar
+  g.add(box(2.2, 0.36, 0.12, P, -0.4, 1.5, 0), M(loft([[2.6, 1.22, 0.03, 0.03, 0.03, 2], [1.7, 1.22, 0.37, 0.37, 0.37, 2], [-1.9, 1.22, 0.39, 0.39, 0.39, 2], [-3.5, 1.22, 0.05, 0.05, 0.05, 2]], 10), P));   // Zusatztank
+  g.add(rod(V3(-5.6, 1.52, 0), V3(-8.5, 1.36, 0), 0.05, MAT.acDark, 6));                                                                        // Fanghaken
+  return bake(g);
+}
+
+/* ---------- F-35C Lightning II ---------- */
+function buildF35({ folded = true } = {}) {
+  const g = new THREE.Group(), P = MAT.acF35;
+  g.add(M(loft([[8.1, 2.16, 0.03, 0.03, 0.03, 1.7], [7.3, 2.16, 0.40, 0.28, 0.28, 1.6], [5.9, 2.20, 0.84, 0.52, 0.48, 1.7], [4.3, 2.24, 1.14, 0.72, 0.64, 2.0], [2.7, 2.24, 1.72, 0.84, 0.74, 2.4],
+    [0.5, 2.22, 2.02, 0.84, 0.80, 3.0], [-2.5, 2.20, 1.98, 0.78, 0.80, 3.0], [-5.0, 2.20, 1.58, 0.64, 0.64, 2.6], [-6.6, 2.20, 0.94, 0.54, 0.54, 2.2]]), P));
+  g.add(M(loft([[6.15, 2.84, 0.05, 0.04, 0.04, 2], [5.6, 2.86, 0.38, 0.30, 0.1, 2], [4.7, 2.9, 0.47, 0.52, 0.1, 2], [3.8, 2.92, 0.45, 0.44, 0.1, 2], [3.2, 2.92, 0.2, 0.12, 0.06, 2]], 12), MAT.canopy));
+  g.add(sph(0.16, MAT.helmet, 4.6, 3.12, 0, 10, 8), box(0.5, 0.5, 0.5, MAT.acDark, 4.25, 2.85, 0));
+  const nz = cyl(0.62, 0.52, 1.25, MAT.acNozzle, -7.1, 2.2, 0, 16); nz.rotation.z = Math.PI / 2; g.add(nz);
+  const nzi = cyl(0.46, 0.46, 0.1, MAT.acDark, -7.68, 2.2, 0, 12); nzi.rotation.z = Math.PI / 2; g.add(nzi);
+  g.add(mirrored((s) => {
+    const ink = box(0.08, 0.95, 0.7, MAT.acDark, 3.05, 2.2, 1.42); ink.rotation.y = -0.5; s.add(ink);                                           // Einlauf (diverterless)
+    s.add(M(wingGeo([[1.6, 1.85], [-0.15, 4.4], [-3.85, 4.4], [-4.45, 1.85]], 0.22), P).translateY(2.36));
+    const tip = new THREE.Group(); tip.position.set(0, 2.36, 4.4); tip.rotation.x = folded ? -112 * DEG : 0;
+    tip.add(M(wingGeo([[-0.15, 0], [-1.66, 2.15], [-3.26, 2.15], [-3.85, 0]], 0.18), P)); s.add(tip);
+    const stab = M(wingGeo([[-4.3, 1.5], [-6.7, 4.15], [-8.05, 4.15], [-7.35, 1.5]], 0.15), P); stab.position.y = 2.2; s.add(stab);
+    const fin = M(wingGeo([[-2.9, 0], [-5.4, 1.85], [-6.95, 1.85], [-6.3, 0]], 0.14), P); fin.position.set(0, 2.78, 1.42); fin.rotation.x = -(90 - 25) * DEG; s.add(fin);
+    s.add(rod(V3(-1.0, 1.7, 1.75), V3(-1.2, 0.48, 2.2), 0.09, MAT.acGear, 6), wheel(0.4, 0.32, -1.2, 0.4, 2.27));
+  }));
+  g.add(rod(V3(4.5, 1.8, 0), V3(4.6, 0.5, 0), 0.09, MAT.acGear, 6), wheel(0.29, 0.15, 4.6, 0.29, 0.21), wheel(0.29, 0.15, 4.6, 0.29, -0.21));
+  g.add(beam(V3(4.65, 0.5, 0), V3(5.35, 0.14, 0), 0.1, 0.07, MAT.acGear));
+  g.add(rod(V3(-4.2, 1.46, 0), V3(-6.9, 1.36, 0), 0.05, MAT.acDark, 6));
+  return bake(g);
+}
+
+/* ---------- E-2D Advanced Hawkeye ---------- */
+function buildHawkeye({ folded = true, running = false } = {}) {
+  const g = new THREE.Group(), P = MAT.acE2;
+  g.add(M(loft([[9.0, 2.35, 0.05, 0.05, 0.05, 2], [8.4, 2.36, 0.55, 0.52, 0.56, 2], [7.2, 2.48, 0.98, 0.92, 0.92, 2.1], [5.6, 2.62, 1.14, 1.12, 1.02, 2.2], [3.0, 2.66, 1.18, 1.16, 1.08, 2.2],
+    [-2.0, 2.66, 1.18, 1.12, 1.08, 2.2], [-5.5, 2.92, 0.94, 0.78, 0.72, 2.1], [-8.0, 3.30, 0.44, 0.38, 0.32, 2], [-8.65, 3.40, 0.16, 0.16, 0.12, 2]], 16), P));
+  g.add(M(loft([[8.95, 2.35, 0.06, 0.06, 0.06, 2], [8.45, 2.36, 0.52, 0.5, 0.53, 2], [7.9, 2.42, 0.76, 0.72, 0.76, 2]], 12), MAT.acDark).translateX(0.06));                 // Radarnase
+  const wsh = box(1.5, 0.62, 2.0, MAT.canopyBlue, 6.55, 3.22, 0); wsh.rotation.z = 0.32; g.add(wsh);                                                                        // Cockpitverglasung
+  // Rotodome (APY-9): linsenförmige Scheibe auf Pylon
+  const lens = [[0, 0.40], [1.6, 0.36], [2.9, 0.22], [3.5, 0.08], [3.65, 0], [3.5, -0.08], [2.9, -0.2], [1.6, -0.3], [0, -0.33]].map((p) => new THREE.Vector2(p[0], p[1]));
+  const dome = M(new THREE.LatheGeometry(lens, 36), MAT.acE2); dome.position.set(-1.6, 5.15, 0); g.add(dome);
+  g.add(box(2.4, 1.35, 0.5, P, -1.6, 4.25, 0), box(0.6, 1.0, 0.16, P, 0.3, 4.3, 0));
+  // Leitwerk: V-gestelltes Höhenleitwerk mit vier Seitenflossen
+  g.add(mirrored((s) => {
+    const hs = M(wingGeo([[-6.9, 0], [-7.2, 4.0], [-8.5, 4.0], [-8.75, 0]], 0.16), P); hs.position.y = 3.55; hs.rotation.x = -11 * DEG; s.add(hs);
+    const fo = M(wingGeo([[-7.0, -1.15], [-7.45, 1.5], [-8.55, 1.5], [-8.7, -1.15]], 0.12), P); fo.position.set(0, 4.3, 3.95); fo.rotation.x = -90 * DEG; s.add(fo);
+    const fi = M(wingGeo([[-7.1, 0], [-7.5, 1.25], [-8.5, 1.25], [-8.7, 0]], 0.12), P); fi.position.set(0, 3.85, 1.55); fi.rotation.x = -90 * DEG; s.add(fi);
+    // Triebwerksgondel mit Achtblatt-Propeller
+    s.add(M(loft([[4.55, 3.42, 0.12, 0.12, 0.12, 2], [4.1, 3.42, 0.5, 0.5, 0.5, 2], [2.4, 3.42, 0.62, 0.6, 0.66, 2.2], [-0.6, 3.4, 0.6, 0.5, 0.7, 2.2], [-2.6, 3.5, 0.3, 0.26, 0.3, 2]], 12), P).translateZ(3.0));
+    s.add(cyl(0.2, 0.26, 0.5, MAT.acDark, 4.35, 3.42, 3.0, 10).rotateZ(Math.PI / 2));
+    s.add(rod(V3(0.7, 2.9, 3.0), V3(0.75, 0.55, 3.0), 0.1, MAT.acGear, 6), wheel(0.42, 0.26, 0.75, 0.42, 2.84), wheel(0.42, 0.26, 0.75, 0.42, 3.16));
+    // Tragfläche: Mittelstück fest, Außenflügel nach hinten faltbar
+    s.add(M(wingGeo([[2.35, 0], [2.2, 3.9], [-1.35, 3.9], [-1.6, 0]], 0.36), P).translateY(3.92));
+    const outer = M(wingGeo([[2.2, 0], [1.25, 8.38], [-0.3, 8.38], [-1.35, 0]], 0.3), P);
+    if (folded) {                                             // Spannweite zeigt nach achtern, Vorderkante nach unten
+      outer.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0.0307, -0.9507, 0.3060), V3(0.0949, 0.3075, 0.9460), V3(-0.995, 0, 0.0998)));
+      outer.position.set(-0.3, 3.35, 3.62);
+    }
+    else outer.position.set(0, 3.92, 3.9);
+    s.add(outer);
+  }));
+  // Propeller (stehend: 8 Blätter; laufend: transparente Scheibe + mitdrehende Blätter)
+  const props = [];
+  for (const z of [-3.0, 3.0]) {
+    const prop = new THREE.Group(); prop.position.set(4.42, 3.42, z);
+    for (let k = 0; k < 8; k++) { const b = box(0.07, 1.95, 0.24, running ? MAT.propBlur : MAT.acDark, 0, 1.05, 0); const h = new THREE.Group(); h.rotation.x = (k / 8) * TAU + 0.2; b.rotation.y = 0.5; h.add(b); prop.add(h); }
+    if (running) { const disc = M(new THREE.CircleGeometry(2.05, 28), MAT.propBlur); disc.rotation.y = Math.PI / 2; prop.add(disc); props.push(prop); }
+    else g.add(prop);
+  }
+  g.add(rod(V3(6.6, 1.9, 0), V3(6.7, 0.5, 0), 0.085, MAT.acGear, 6), wheel(0.28, 0.15, 6.7, 0.28, 0.2), wheel(0.28, 0.15, 6.7, 0.28, -0.2));
+  const out = bake(g);
+  for (const p of props) out.add(p);                           // laufende Propeller bleiben eigene, drehbare Gruppen
+  out.userData.props = props;
+  return out;
+}
+
+/* ---------- Deckfahrzeuge ---------- */
+function buildTractor() {                                  // Flugzeugschlepper: flach, gelb
+  const g = new THREE.Group();
+  g.add(box(3.1, 0.62, 1.62, MAT.yellow, 0, 0.62, 0), box(1.1, 0.34, 1.5, MAT.yellow, 0.95, 1.08, 0), box(0.9, 0.5, 1.2, MAT.white, -0.95, 1.16, 0));
+  g.add(box(0.5, 0.5, 0.5, MAT.acDark, -0.1, 1.1, 0.35), box(0.08, 0.5, 0.5, MAT.acDark, -0.38, 1.3, 0.35));                    // Fahrersitz
+  const st = rod(V3(0.35, 0.95, 0.35), V3(0.15, 1.42, 0.35), 0.025, MAT.acDark, 5); g.add(st, cyl(0.19, 0.19, 0.03, MAT.acDark, 0.15, 1.43, 0.35, 12).rotateZ(0.4));
+  for (const sx of [-1.57, 1.57]) g.add(box(0.06, 0.4, 1.62, MAT.white, sx, 0.6, 0), box(0.07, 0.14, 1.64, MAT.dark, sx, 0.6, 0));
+  for (const x of [-1.0, 1.0]) for (const z of [-0.78, 0.78]) g.add(wheel(0.36, 0.3, x, 0.36, z));
+  g.add(cyl(0.08, 0.08, 0.16, new THREE.MeshStandardMaterial({ color: 0x402a05, emissive: 0xffa51e, emissiveIntensity: 1.2 }), 1.2, 1.33, -0.5, 8));
+  return bake(g);
+}
+function buildFireTruck() {                                // Löschfahrzeug P-25
+  const g = new THREE.Group();
+  g.add(box(4.3, 1.05, 1.95, MAT.red, 0, 1.0, 0), box(1.5, 0.75, 1.8, MAT.white, 1.0, 1.9, 0), box(1.52, 0.42, 1.82, MAT.acDark, 1.0, 1.95, 0));
+  g.add(box(4.32, 0.16, 1.97, MAT.yellow, 0, 0.82, 0), box(2.0, 0.5, 1.6, MAT.red, -1.05, 1.75, 0));
+  g.add(cyl(0.22, 0.26, 0.4, MAT.bare, -0.6, 2.2, 0, 10), rod(V3(-0.6, 2.35, 0), V3(0.9, 2.75, 0), 0.07, MAT.bare, 6));           // Monitor (Schaumwerfer)
+  for (const z of [-0.6, 0.6]) g.add(cyl(0.18, 0.18, 1.3, MAT.yellow, -1.7, 2.2, z, 10).rotateZ(Math.PI / 2));
+  for (const x of [-1.35, 1.35]) for (const z of [-0.95, 0.95]) g.add(wheel(0.44, 0.34, x, 0.44, z));
+  return bake(g);
+}
+function buildCrashCrane() {                               // Bergekran „Tilly“
+  const g = new THREE.Group();
+  g.add(box(9.2, 1.5, 3.7, MAT.yellow, 0, 1.75, 0), box(2.3, 1.7, 1.7, MAT.yellow, 3.0, 3.3, -0.95), box(2.32, 0.8, 1.72, MAT.acDark, 3.0, 3.55, -0.95));
+  g.add(box(3.4, 1.6, 3.5, MAT.yellow, -3.0, 3.3, 0), box(1.0, 1.0, 3.72, MAT.dark, -4.4, 1.8, 0));
+  const tip = V3(11.5, 6.6, 0.6);
+  g.add(beam(V3(-2.2, 3.8, 0.6), tip, 0.9, 1.0, MAT.yellow), rod(V3(-3.4, 4.4, 0.6), tip, 0.05, MAT.dark, 5), rod(tip, V3(tip.x, 3.4, tip.z), 0.04, MAT.dark, 5), box(0.5, 0.7, 0.5, MAT.red, tip.x, 3.1, tip.z));
+  for (const x of [-3.2, 0, 3.2]) for (const z of [-1.7, 1.7]) g.add(wheel(0.78, 0.6, x, 0.78, z));
+  return bake(g);
+}
+function buildBombCart() {
+  const g = new THREE.Group(), olive = std(0x5d6350, 0.6, 0.1);
+  g.add(box(2.4, 0.12, 1.0, MAT.yellow, 0, 0.42, 0), rod(V3(1.2, 0.42, 0), V3(2.2, 0.5, 0), 0.03, MAT.yellow, 5));
+  for (const x of [-0.85, 0.85]) for (const z of [-0.5, 0.5]) g.add(wheel(0.18, 0.12, x, 0.18, z));
+  for (const z of [-0.26, 0.26]) { g.add(M(loft([[1.15, 0.68, 0.02, 0.02, 0.02, 2], [0.7, 0.68, 0.17, 0.17, 0.17, 2], [-0.6, 0.68, 0.17, 0.17, 0.17, 2], [-1.1, 0.68, 0.06, 0.06, 0.06, 2]], 8), olive).translateZ(z)); g.add(cyl(0.175, 0.175, 0.1, MAT.yellow, 0.62, 0.68, z, 8).rotateZ(Math.PI / 2)); }
+  return bake(g);
+}
+
+/* ---------- Deckmannschaft (Instanzen mit farbigen Trikots) ---------- */
+const JERSEY = { yellow: 0xe0b012, green: 0x2f8a45, blue: 0x2757a8, red: 0xb5281f, purple: 0x6b3fa0, brown: 0x6d4a30, white: 0xe4e4dc };
+function buildCrew(list) {
+  const up = new THREE.Group(), lo = new THREE.Group(), m = std(0xffffff, 0.8, 0), d = std(0x1b2230, 0.85, 0);
+  up.add(box(0.44, 0.62, 0.26, m, 0, 1.17, 0), sph(0.13, m, 0, 1.66, 0, 8, 6), box(0.12, 0.56, 0.14, m, 0, 1.14, 0.3), box(0.12, 0.56, 0.14, m, 0, 1.14, -0.3), box(0.2, 0.3, 0.2, m, 0.02, 1.05, 0));
+  lo.add(box(0.2, 0.86, 0.17, d, 0, 0.43, 0.11), box(0.2, 0.86, 0.17, d, 0, 0.43, -0.11));
+  const gu = bake(up).children[0].geometry, gl = bake(lo).children[0].geometry;
+  const iu = new THREE.InstancedMesh(gu, m, list.length), il = new THREE.InstancedMesh(gl, d, list.length);
+  const o = new THREE.Object3D(), c = new THREE.Color();
+  list.forEach((p, i) => {
+    o.position.set(p.x, p.y ?? DECK_Y, p.z); o.rotation.set(0, p.r ?? rand() * TAU, 0); o.scale.setScalar(0.94 + rand() * 0.12); o.updateMatrix();
+    iu.setMatrixAt(i, o.matrix); il.setMatrixAt(i, o.matrix); iu.setColorAt(i, c.setHex(JERSEY[p.c] || JERSEY.blue));
+  });
+  iu.castShadow = il.castShadow = true; iu.receiveShadow = il.receiveShadow = true;
+  iu.instanceMatrix.needsUpdate = true; if (iu.instanceColor) iu.instanceColor.needsUpdate = true;
+  const g = new THREE.Group(); g.add(iu, il); return g;
+}
+
+/* ---------- Aufstellung an Deck ---------- */
+function populateDeck() {
+  buildAircraftMaterials();
+  const T = {
+    hornetF: buildHornet({ folded: true }), hornetS: buildHornet({ folded: false }), hornetFF: buildHornet({ folded: true, twoSeat: true }), hornetCag: buildHornet({ folded: true, cag: true }),
+    f35F: buildF35({ folded: true }), f35S: buildF35({ folded: false }),
+    e2F: buildHawkeye({ folded: true }), tractor: buildTractor(), fire: buildFireTruck(), cart: buildBombCart(),
+  };
+  for (const k of ['hornetF', 'hornetS', 'hornetFF', 'hornetCag']) T[k].userData.blob = [17, 8.5, -0.5];
+  T.f35F.userData.blob = T.f35S.userData.blob = [15, 9, -0.3]; T.e2F.userData.blob = [17, 9.5, -0.5];
+  T.tractor.userData.blob = [4.4, 2.8]; T.fire.userData.blob = [5.6, 3.2]; T.cart.userData.blob = [3.2, 1.8];
+  const crew = [];
+  const blobMat = new THREE.MeshBasicMaterial({ map: TEX.blob, transparent: true, depthWrite: false, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const blobGeo = new THREE.PlaneGeometry(1, 1); blobGeo.rotateX(-Math.PI / 2);
+  const blob = (o, len, wid, dx = 0) => { const b = new THREE.Mesh(blobGeo, blobMat); b.scale.set(len, 1, wid); b.position.set(dx, 0.045, 0); b.renderOrder = 2; o.add(b); };
+  const place = (tpl, x, z, hdgDeg, parent = ship, y = DECK_Y) => {
+    const o = instance(tpl); o.position.set(x, y, z); o.rotation.y = -hdgDeg * DEG; parent.add(o);
+    if (tpl.userData.blob) blob(o, ...tpl.userData.blob);
+    return o;
+  };
+  const near = (x, z, hdgDeg, fx, fz, c) => {                       // Person relativ zu einem Flugzeug (fx nach vorn, fz nach rechts)
+    const h = hdgDeg * DEG, ch = Math.cos(h), sh = Math.sin(h);
+    crew.push({ x: x + fx * ch - fz * sh, z: z + fx * sh + fz * ch, c, r: -h + rr(-0.6, 0.6) + (fz > 0 ? Math.PI / 2 : -Math.PI / 2) });
+  };
+  const deg = (r) => r / DEG;
+
+  // 1) Startbereit auf Katapult 1: Super Hornet mit gespreizten Flügeln, Nachbrenner an, JBD oben
+  const c1 = CATS[0], h1 = deg(c1.heading), p1 = c1.at(6 - 5.5);
+  const cat1 = place(T.hornetS, p1[0], p1[1], h1);
+  for (const z of [-0.56, 0.56]) { const fl = new THREE.Mesh(new THREE.ConeGeometry(0.4, 3.4, 14, 1, true), MAT.burner); fl.rotation.z = Math.PI / 2; fl.position.set(-11.2, 2.32, z); cat1.add(fl); }
+  { const n = c1.at(6 - 5.5 - 9.9); lamp(n[0], DECK_Y + 2.32, n[1], 0xff9a3c, 2.6, { day: 0.4, power: 1.5 }); }
+  const wing = (c, h, p, sgn) => { const a = h * DEG, w = [-2.9, sgn * 6.75]; return [p[0] + w[0] * Math.cos(a) - w[1] * Math.sin(a), DECK_Y + 2.5, p[1] + w[0] * Math.sin(a) + w[1] * Math.cos(a)]; };
+  lamp(...wing(c1, h1, p1, 1), COL.green, 0.7, { power: 1.6 }); lamp(...wing(c1, h1, p1, -1), COL.red, 0.7, { power: 1.6 });
+  near(p1[0], p1[1], h1, 12, 7.5, 'yellow'); near(p1[0], p1[1], h1, 7.5, -4.2, 'green'); near(p1[0], p1[1], h1, 4.5, 4.4, 'green'); near(p1[0], p1[1], h1, -3, 7, 'white'); near(p1[0], p1[1], h1, -4, -7, 'white'); near(p1[0], p1[1], h1, 1, 9, 'brown');
+  // 2) F-35C auf Katapult 2, ebenfalls hinter hochgeklapptem JBD
+  const c2 = CATS[1], h2 = deg(c2.heading), p2 = c2.at(6 - 4.7);
+  place(T.f35S, p2[0], p2[1], h2);
+  lamp(...wing(c2, h2, [p2[0], p2[1]], 1).map((v, i) => (i === 1 ? v - 0.1 : v)), COL.green, 0.7, { power: 1.6 }); lamp(...wing(c2, h2, [p2[0], p2[1]], -1), COL.red, 0.7, { power: 1.6 });
+  near(p2[0], p2[1], h2, 11, -7.5, 'yellow'); near(p2[0], p2[1], h2, 6, 4.4, 'green'); near(p2[0], p2[1], h2, 3.5, -4.6, 'green'); near(p2[0], p2[1], h2, -3.5, -7, 'white'); near(p2[0], p2[1], h2, 0, -9.5, 'brown');
+  // 3) Wartend hinter den JBDs: E-2D mit laufenden Propellern, dahinter eine Super Hornet
+  const e2 = buildHawkeye({ folded: false, running: true }); e2.position.set(29, DECK_Y, -3.2); e2.rotation.y = -1.5 * DEG; ship.add(e2); blob(e2, 17, 13, -0.5);
+  animators.push((t, dt) => { for (const p of e2.userData.props) p.rotation.x += dt * 9.5; });
+  near(29, -3.2, 1.5, 13.5, 6, 'yellow'); near(29, -3.2, 1.5, 3, 14.5, 'brown'); near(29, -3.2, 1.5, 2, -14.5, 'blue');
+  place(T.hornetFF, 18, 15.2, -4); near(18, 15.2, -4, 12, 4.5, 'yellow'); near(18, 15.2, -4, 2, -6, 'blue');
+  // 4) Parkreihe am Steuerbord-Bug (Hecks über der Deckkante)
+  [[65, T.f35F], [75.5, T.hornetF], [86, T.hornetCag]].forEach(([x, tp], i) => { place(tp, x, 27.5 - i * 0.5, -60); near(x, 27.5, -60, 6.5, -3.8, i % 2 ? 'brown' : 'blue'); if (i === 1) near(x, 27.5, -60, 1, 5.5, 'purple'); });
+  // 5) Aufzug 1 (auf Deckhöhe): F-35C am Schlepper
+  place(T.f35F, 47.5, 28.4, 180, elevators[0], 0);
+  place(T.tractor, 36.4, 28.4, 180, elevators[0], 0);
+  elevators[0].add(rod(V3(42.9, 0.42, 28.4), V3(38.0, 0.5, 28.4), 0.05, MAT.yellow, 6));                                   // Schleppstange
+  // 6) Aufzug 2 (fährt): Super Hornet
+  place(T.hornetF, 0.5, 28.2, 180, elevators[1], 0);
+  // 7) „Six Pack“ zwischen Aufzug 2 und Insel
+  [[-22, T.hornetF], [-32.5, T.f35F], [-43, T.hornetFF], [-53.5, T.f35F]].forEach(([x, tp], i) => {
+    place(tp, x, 27.5, -60); near(x, 27.5, -60, 7, 3.6, 'brown'); if (i % 2 === 0) near(x, 27.5, -60, -1, -6, 'blue'); if (i === 2) { near(x, 27.5, -60, 3, -5.5, 'red'); near(x, 27.5, -60, 4.5, -6.8, 'red'); }
+  });
+  // 8) Hinter der Insel: zwei E-2D mit gefalteten Flügeln, zwei Jets, Bergekran
+  place(T.e2F, -103, 26.2, -60); place(T.e2F, -116, 26.2, -60);
+  place(T.hornetCag, -129, 25.4, -60); place(T.f35F, -139.5, 24.0, -60);
+  near(-103, 26.2, -60, 9, 3, 'brown'); near(-116, 26.2, -60, 10, -3.5, 'blue'); near(-129, 25.4, -60, 8, 3.5, 'green'); near(-139.5, 24, -60, 7, -3.5, 'brown');
+  const tilly = buildCrashCrane(); tilly.position.set(-91.5, DECK_Y, 18.2); ship.add(tilly); blob(tilly, 12, 5.6);
+  // 9) Im Hangar (durch die Tore sichtbar)
+  place(T.f35F, 47, 9.5, 82, ship, HANGAR_Y); place(T.hornetF, -1, 8, -98, ship, HANGAR_Y); place(T.hornetFF, -107, -8.5, -75, ship, HANGAR_Y); place(T.e2F, 22, -6, 172, ship, HANGAR_Y);
+  // 10) Schlepper, Löschfahrzeuge, Bombenwagen
+  place(T.tractor, -58.5, 21.2, 15); place(T.tractor, -64.5, 20.4, 8); place(T.tractor, 99, 18.0, -20); place(T.tractor, -121, 15.5, 160);
+  place(T.fire, -70, 19.6, 0); place(T.fire, 94, 21.8, -42); place(T.fire, -124, 20.5, 175);
+  [[-46.5, 13.2], [-49.6, 13.6], [-46.0, 15.4], [-49.2, 15.8], [-52.6, 14.2]].forEach(([x, z], i) => place(T.cart, x, z, 80 + i * 4));
+  for (const [x, z, c] of [[-47.8, 14.5, 'red'], [-50.8, 12.6, 'red'], [-44.8, 14.2, 'red'], [-53.6, 16, 'red'], [-58.9, 22.6, 'blue'], [-64, 22.0, 'blue'], [-68, 21.4, 'red'], [-71.5, 21.5, 'red'],
+    [-61, 23.6, 'yellow'], [-62.4, 23.2, 'white'], [-60.2, 22.6, 'green'], [-66.5, 23.6, 'purple'], [99, 19.6, 'blue'], [95.5, 20, 'red'], [-91, 21.4, 'red'], [-89, 15.6, 'red'], [-120, 17, 'blue'],
+    [37.5, 30.2, 'blue'], [52, 31.5, 'brown'], [44, 24.6, 'yellow'], [12, 4, 'green'], [8.5, 6.5, 'green'], [66, 14.5, 'yellow'], [57.5, 3, 'green'], [61, -2.5, 'green'], [-36, -3, 'green'], [-48, -24, 'green']]) crew.push({ x, z, c });
+  // Landesignaloffiziere auf ihrer Plattform
+  for (const [dx, dz] of [[-0.8, 0.2], [0.4, -0.5], [1.0, 0.7], [-1.6, -0.6]]) crew.push({ x: LSO.x + dx, z: LSO.z + dz, y: DECK_Y - 0.95, c: 'white', r: Math.PI + 0.2 });
+  ship.add(buildCrew(crew));
+}
+
+BUILD.push({ label: 'Flugzeuge, Fahrzeuge und Deckcrew …', fn: populateDeck });
+
+
+/* =========================================================================
+   Nachtbeleuchtung: alle Lampen als ein additiv gezeichnetes Punkt-Objekt,
+   dazu wenige echte Lichtquellen (Deckstrahler, Hangar, Nachbrenner)
+   ========================================================================= */
+let lampPoints = null;
+function buildLamps() {
+  const n = LAMPS.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), fx = new Float32Array(n * 4);
+  LAMPS.forEach((l, i) => {
+    pos.set([l.x, l.y, l.z], i * 3); col.set([l.r, l.g, l.b], i * 3); size[i] = l.size;
+    fx.set([l.day, l.blink[0], l.blink[1], l.blink[2]], i * 4);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('aSize', new THREE.BufferAttribute(size, 1)); g.setAttribute('aFx', new THREE.BufferAttribute(fx, 4));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTex: { value: TEX.glow }, uTime: U.uTime, uNight: U.uNight, uScale: { value: 500 } },
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+    vertexShader: /* glsl */ `
+      attribute vec3 aColor; attribute float aSize; attribute vec4 aFx;
+      uniform float uTime, uNight, uScale;
+      varying vec3 vCol; varying float vA;
+      void main(){
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv;
+        float lvl = mix(aFx.x, 1.0, smoothstep(0.25, 0.85, uNight));
+        float bl = 1.0;
+        if (aFx.y > 0.0) { float ph = fract(uTime * aFx.y + aFx.z); bl = 0.10 + 0.90 * smoothstep(0.0, 0.03, ph) * (1.0 - smoothstep(aFx.w, aFx.w + 0.05, ph)); }
+        float px = aSize * uScale / max(-mv.z, 0.1);
+        float minPx = 2.6;
+        vA = lvl * bl * clamp(px * px / (minPx * minPx), 0.30, 1.0);
+        gl_PointSize = max(px, minPx);
+        vCol = aColor;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uTex; varying vec3 vCol; varying float vA;
+      void main(){
+        float a = texture2D(uTex, gl_PointCoord).r;
+        gl_FragColor = vec4(vCol * 2.4, a * vA);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  lampPoints = new THREE.Points(g, mat); lampPoints.frustumCulled = false; lampPoints.renderOrder = 30;
+  ship.add(lampPoints);
+
+  // Deckstrahler an der Insel (Natriumdampf-Gelb), Hangarlicht am offenen Tor, Nachbrenner-Schein
+  const mkSpot = (x, y, z, tx, tz, ang) => {
+    const s = new THREE.SpotLight(0xffb060, 0, 210, ang, 0.7, 2); s.position.set(x, y, z); s.target.position.set(tx, DECK_Y, tz);
+    ship.add(s, s.target); return s;
+  };
+  const f1 = mkSpot(ISLAND.x + 3, DECK_Y + 13, ISLAND.z - 6, ISLAND.x + 34, 9, 0.95);
+  const f2 = mkSpot(ISLAND.x - 4, DECK_Y + 13, ISLAND.z - 6, ISLAND.x - 34, 10, 0.95);
+  const hangarSpill = new THREE.PointLight(0xfff0d0, 0, 60, 2); hangarSpill.position.set(0, HANGAR_Y + 5.5, 24.5); ship.add(hangarSpill);
+  const c1 = CATS[0], b = c1.at(6 - 5.5 - 11.5);
+  const burner = new THREE.PointLight(0xff8a3a, 0, 42, 2); burner.position.set(b[0], DECK_Y + 2.6, b[1]); ship.add(burner);
+  let burnerBase = 260;
+  nightHooks.push((k) => {
+    f1.intensity = f2.intensity = 5200 * k;
+    hangarSpill.intensity = lerp(120, 1100, k);
+    burnerBase = lerp(260, 900, k);
+  });
+  animators.push((t) => {
+    const fl = 0.86 + 0.14 * Math.sin(t * 37.0) * Math.sin(t * 23.0);          // Flackern des Nachbrenners
+    MAT.burner.opacity = 0.5 * fl; burner.intensity = burnerBase * fl;
+    lampPoints.material.uniforms.uScale.value = (innerHeight * renderer.getPixelRatio()) / (2 * Math.tan((camera.fov * DEG) / 2));
+    // sanftes Rollen und Stampfen des Schiffs
+    ship.rotation.x = Math.sin(t * 0.33) * 0.0042 + Math.sin(t * 0.21 + 1.3) * 0.002;
+    ship.rotation.z = Math.sin(t * 0.26 + 0.6) * 0.0016;
+    ship.position.y = Math.sin(t * 0.29 + 2.0) * 0.10;
+  });
+}
+BUILD.push({ label: 'Lichter werden verkabelt …', fn: buildLamps });
+
+
+/* =========================================================================
+   Kamera-Presets, UI, Post-Processing und Render-Schleife
+   ========================================================================= */
+const VIEWS = {
+  totale() {      // gesamtes Schiff von Steuerbord, leicht erhöht; das Schiff bleibt neben dem Overlay frei
+    const fov = 32, aspect = innerWidth / innerHeight;
+    const hf = Math.atan(Math.tan((fov * DEG) / 2) * aspect);
+    const panel = innerWidth > 720 ? Math.min(0.26, 262 / innerWidth) : 0;
+    const d = clamp(186 / (Math.tan(hf) * (1 - panel)), 300, 2400);
+    const dir = V3(-0.20, 0.215, 1).normalize();
+    const target = V3(-6 - panel * d * Math.tan(hf) * 0.97, 14, 0);
+    return { pos: target.clone().addScaledVector(dir, d), target, fov };
+  },
+  anflug() {      // kurzer Endanflug auf der Achse der Winkel-Landebahn (3,5° Gleitpfad)
+    const back = 74, p = laPt(-back), t = laPt(132);
+    return { pos: V3(p[0], DECK_Y + 13.5, p[1]), target: V3(t[0], DECK_Y + 1.5, t[1]), fov: 54 };
+  },
+  insel() {       // Insel mit Radarflächen und Mast
+    const tall = innerWidth / innerHeight < 1;                     // Hochformat: weiter weg, Insel unterhalb des Overlays
+    const target = V3(ISLAND.x + 1, DECK_Y + (tall ? 31 : 22.5), ISLAND.z);
+    const d = tall ? 138 : 92;
+    return { pos: target.clone().addScaledVector(V3(0.70, 0.10, 0.70).normalize(), d), target, fov: 34 };
+  },
+  heck() {        // Heck mit Schraubenwasser
+    return { pos: V3(-318, 44, 86), target: V3(-138, 10, -6), fov: 40 };
+  },
+};
+let tween = null, activeView = 'totale', pristine = true;
+function setPose(p) { camera.position.copy(p.pos); controls.target.copy(p.target); camera.fov = p.fov; camera.updateProjectionMatrix(); controls.update(); }
+function goView(name, instant = false) {
+  if (!VIEWS[name]) return;
+  activeView = name; pristine = true;
+  document.querySelectorAll('#views button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
+  const to = VIEWS[name]();
+  if (instant) { tween = null; setPose(to); return; }
+  tween = { t: 0, dur: 2.6, from: { pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov }, to };
+  tween.lift = Math.min(70, tween.from.pos.distanceTo(to.pos) * 0.12);
+}
+function updateTween(dt) {
+  if (!tween) return;
+  tween.t = Math.min(1, tween.t + dt / tween.dur);
+  const k = tween.t < 0.5 ? 4 * tween.t ** 3 : 1 - Math.pow(-2 * tween.t + 2, 3) / 2;
+  camera.position.lerpVectors(tween.from.pos, tween.to.pos, k);
+  camera.position.y += Math.sin(Math.PI * k) * tween.lift;
+  controls.target.lerpVectors(tween.from.target, tween.to.target, k);
+  camera.fov = lerp(tween.from.fov, tween.to.fov, k); camera.updateProjectionMatrix();
+  if (tween.t >= 1) tween = null;
+}
+function setNight(on, instant = false) {
+  TIME.target = on ? 1 : 0;
+  const m = $('#mode'); m.classList.toggle('night', on);
+  m.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String((b.dataset.night === '1') === on)));
+  if (instant) applyTime(TIME.target);
+}
+
+/* ---- UI ---- */
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.querySelectorAll('#views button').forEach((b) => b.addEventListener('click', () => goView(b.dataset.view, REDUCED)));
+document.querySelectorAll('#mode button').forEach((b) => b.addEventListener('click', () => setNight(b.dataset.night === '1')));
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const i = '1234'.indexOf(e.key);
+  if (i >= 0) goView(Object.keys(VIEWS)[i], REDUCED);
+  else if (e.key === 'n' || e.key === 'N') setNight(TIME.target === 0);
+});
+const cancelTween = () => { tween = null; pristine = false; };
+canvas.addEventListener('pointerdown', cancelTween);
+canvas.addEventListener('wheel', cancelTween, { passive: true });
+
+/* ---- Bloom (dynamisch nachgeladen; ohne Bloom läuft die Szene trotzdem) ---- */
+let composer = null, bloom = null;
+async function setupPost() {
+  if (QS.get('bloom') === '0') return;
+  if (!renderer.extensions.has('EXT_color_buffer_float') && !renderer.extensions.has('EXT_color_buffer_half_float')) return;   // ohne HDR-Zwischenpuffer direkt rendern
+  try {
+    const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all([
+      import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'),
+      import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/OutputPass.js'),
+    ]);
+    const rt = new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, { type: THREE.HalfFloatType, samples: MOBILE ? 0 : 4 });
+    composer = new EffectComposer(renderer, rt);
+    composer.addPass(new RenderPass(scene, camera));
+    bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.6, 1.5);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+    composer.setPixelRatio(DPR); composer.setSize(innerWidth, innerHeight);
+    nightHooks.push((k) => { bloom.strength = lerp(0.26, 0.62, k); bloom.threshold = lerp(1.55, 1.05, k); bloom.radius = lerp(0.62, 0.72, k); });
+  } catch (err) {
+    console.warn('Bloom nicht verfügbar – Darstellung ohne Nachbearbeitung.', err);
+    composer = null;
+  }
+}
+const ADAPTIVE = QS.get('fixed') !== '1';
+let slowSecs = 0;
+function setPixelRatio(v) {
+  renderer.setPixelRatio(v); renderer.setSize(innerWidth, innerHeight, false);
+  if (composer) { composer.setPixelRatio(v); composer.setSize(innerWidth, innerHeight); }
+}
+function onResize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  if (composer) composer.setSize(innerWidth, innerHeight);
+  if (pristine && !tween) setPose(VIEWS[activeView]());
+}
+addEventListener('resize', onResize);
+
+/* ---- Render-Schleife ---- */
+const SHIP_SPEED = 8.5;                      // Fahrt durchs Wasser [m/s] ≈ 16,5 kn
+let lastT = performance.now(), T = 0, frames = 0, fpsT = 0, fps = 0, frameNo = 0;
+const _box = new THREE.Box3(V3(-172, -2, -46), V3(172, 66, 40)), _cp = V3();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - lastT) / 1000, 0.1); lastT = now; T += dt;
+  frames++; fpsT += dt;
+  if (fpsT > 1) {
+    fps = frames / fpsT; frames = 0; fpsT = 0;
+    // Auflösung automatisch zurücknehmen, wenn die Grafikkarte nicht nachkommt
+    if (ADAPTIVE && T > 5 && !document.hidden) {
+      slowSecs = fps < 26 ? slowSecs + 1 : Math.max(0, slowSecs - 1);
+      if (slowSecs >= 3 && renderer.getPixelRatio() > 0.76) { setPixelRatio(Math.max(0.75, renderer.getPixelRatio() - 0.25)); slowSecs = 0; }
+    }
+  }
+  U.uTime.value = T;
+  oceanUniforms.uAdv.value = (T * SHIP_SPEED) % 131072;
+  if (TIME.n !== TIME.target) {
+    const s = Math.sign(TIME.target - TIME.n);
+    let n = TIME.n + (s * dt) / 2.8;
+    if ((TIME.target - n) * s <= 0) n = TIME.target;
+    applyTime(n);
+  }
+  updateTween(dt);
+  controls.update();
+  if (camera.position.y < 1.6) camera.position.y = 1.6;
+  // Near-Plane an die Entfernung zum Schiff anpassen (Tiefenpräzision für feine Deckdetails)
+  const dShip = _box.clampPoint(camera.position, _cp).distanceTo(camera.position);
+  const near = clamp(0.25 + dShip * 0.06, 0.25, 12);
+  if (Math.abs(near - camera.near) > 0.02) { camera.near = near; camera.updateProjectionMatrix(); }
+  oceanUniforms.uPix.value = (2 * Math.tan((camera.fov * DEG) / 2)) / (innerHeight * renderer.getPixelRatio());
+  sky.position.copy(camera.position);
+  for (const a of animators) a(T, dt);
+  if ((frameNo++ & 1) === 0 || TIME.n !== TIME.target) sun.shadow.needsUpdate = true;
+  renderer.info.reset();
+  if (composer) composer.render(dt); else renderer.render(scene, camera);
+}
+
+/* ---- Aufbau ---- */
+renderer.info.autoReset = false;
+applyTime(0);
+for (let i = 0; i < BUILD.length; i++) await stage(BUILD[i].label, 8 + (84 * i) / BUILD.length, BUILD[i].fn);
+await stage('Licht und Nachbearbeitung …', 95, setupPost);
+applyTime(0);
+goView('totale', true);
+renderer.compile(scene, camera);
+requestAnimationFrame(frame);
+await tick(); await tick();
+bootBar.style.width = '100%';
+document.body.classList.add('ready');
+Object.assign(API, {
+  ready: true, jump: (v) => goView(v, true), view: goView, setNight, warp: (s) => { T += s; },
+  stats: () => ({ fps: Math.round(fps), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures }),
+  THREE, scene, camera, controls, ship, renderer,
+});
+
+</script>
+</body>
+</html>

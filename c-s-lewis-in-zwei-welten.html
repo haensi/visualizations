@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C. S. Lewis in zwei Welten</title>
+<meta name="claude:search" content="Ein begehbares 3D-Diorama über Leben und Werk von C. S. Lewis im Stil eines digitalen Museums. Man dreht und zoomt eine Reliefkarte mit Belfast, Oxford und Cambridge, klickt Miniaturen wie Kleiderschrank, Laterne und Schreibmaschine an und liest Lebensphase, Zeitgeschichte, Zitat und Werk. Ein Zeitstrahl von 1898 bis 1963 fährt die Stationen ab, ein Schalter wechselt zur verschneiten Narnia-Ebene. Dunkles Holz, Pergament und Laternenlicht; ähnlich einer interaktiven Landkarte oder Zeitreise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&amp;family=IM+Fell+English+SC&amp;family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+<style>
+/* Plan: ein dunkles Studierzimmer. Das Diorama füllt den Bildschirm; Titel oben links, Welten-Schalter oben, Glastafel rechts, Zeitstrahl unten.
+   Schrift: die Fell-Typen der Oxford University Press für Titel, Baskerville (Drucker der Universität Cambridge) für Lesetext. */
+:root{
+  --room:#0e0906; --wood:#2a1a10; --parchment:#eadcbd; --lantern:#e6a94d; --frost:#a9d4ff;
+  --ink:#f1e6d0; --ink-2:#cbbb9a; --ink-3:#9c8b6c; --accent:var(--lantern); --on-accent:#2a1907; --glass:38 25 15; --line:240 224 192;
+  --display:'IM Fell English','Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+  --caps:'IM Fell English SC','IM Fell English','Iowan Old Style',Georgia,serif;
+  --body:'Libre Baskerville',Baskerville,'Iowan Old Style','Palatino Linotype',Georgia,serif;
+  color-scheme:dark;
+}
+body[data-world="fantasy"]{--ink:#ecf3fb;--ink-2:#bccbe0;--ink-3:#8a9bb5;--accent:var(--frost);--on-accent:#0c1828;--glass:15 25 43;--line:206 226 255}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--room);color:var(--ink);font:400 15px/1.7 var(--body);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+h1,h2,h3,h4,p{margin:0;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-world="real" data-panel="open">
+
+<style>
+.sky{position:fixed;inset:0;pointer-events:none}
+.sky-real{background:radial-gradient(120% 92% at 50% 40%,#3b2717 0%,#1e140c 44%,#0e0906 80%)}
+.sky-fantasy{background:radial-gradient(120% 92% at 50% 32%,#243c61 0%,#121f37 46%,#070b15 82%);opacity:0;transition:opacity 1.8s ease}
+body[data-world="fantasy"] .sky-fantasy{opacity:1}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#stage.is-drag{cursor:grabbing}
+#stage.is-hot{cursor:pointer}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(118% 96% at 50% 46%,transparent 54%,rgb(0 0 0/.5) 100%)}
+.nogl{position:fixed;left:24px;top:120px;max-width:380px;z-index:4;color:var(--ink-2);font-size:14px}
+</style>
+<div class="sky sky-real"></div>
+<div class="sky sky-fantasy"></div>
+<canvas id="stage" tabindex="0" aria-label="3D-Diorama: Landkarte mit den Lebensstationen von C. S. Lewis, darüber die schwebende Narnia-Ebene. Alle Stationen stehen auch in der Liste rechts."></canvas>
+<div class="vignette"></div>
+<p class="nogl" id="nogl" hidden>Dein Browser kann die 3D-Ansicht nicht darstellen. Alle Stationen und Texte findest du in der Liste und über den Zeitstrahl.</p>
+
+<style>
+.brand{position:fixed;left:24px;top:16px;z-index:5;pointer-events:none;text-shadow:0 2px 16px rgb(0 0 0/.7)}
+.brand h1{font:400 36px/1 var(--display)}
+.brand p{font:italic 400 16px/1.3 var(--display);color:var(--ink-2);margin-top:5px}
+@media (max-width:760px){.brand{left:14px;top:10px}.brand h1{font-size:27px}.brand p{display:none}}
+</style>
+<header class="brand">
+  <h1>C. S. Lewis</h1>
+  <p>Ein Leben in zwei Welten, 1898 bis 1963</p>
+</header>
+
+<style>
+.worlds{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgb(var(--glass)/.66);border:1px solid rgb(var(--line)/.16);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 10px 30px rgb(0 0 0/.35);transition:background-color 1.2s,border-color 1.2s}
+.worlds button{display:flex;align-items:center;gap:9px;padding:8px 18px 9px 14px;border-radius:999px;font:400 18px/1.2 var(--display);color:var(--ink-2);white-space:nowrap;transition:background-color .5s,color .5s}
+.worlds button small{font:italic 400 15px/1 var(--display);opacity:.85}
+.worlds button svg{width:18px;height:18px;flex:none}
+.worlds button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.worlds button[aria-pressed="false"]:hover{color:var(--ink);background:rgb(var(--line)/.09)}
+@media (max-width:1240px){.worlds{left:auto;right:16px;transform:none}}
+@media (max-width:760px){.worlds{top:48px;left:10px;right:10px}.worlds button{flex:1;justify-content:center;padding:7px 8px 8px;font-size:16px}.worlds button small{display:none}}
+</style>
+<div class="worlds" role="group" aria-label="Welt wählen">
+  <button type="button" id="btnReal" aria-pressed="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h5M12 2.5V5M8 5h8l1.6 4.2v8.3L16 21H8l-1.6-3.5V9.2z"/><path d="M12 10.6c1.5 1.7 1.7 3.2 0 4.8-1.7-1.6-1.5-3.1 0-4.8z" fill="currentColor" stroke="none"/></svg>
+    <span>Reale Welt <small>(Biografie)</small></span>
+  </button>
+  <button type="button" id="btnFantasy" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M3.4 7l17.2 10M20.6 7L3.4 17M12 6.2L9.8 4M12 6.2L14.2 4M12 17.8L9.8 20M12 17.8l2.2 2.2M6.9 9l-3 .7M6.9 9l-.9-3M17.1 15l3-.7M17.1 15l.9 3M17.1 9l3 .7M17.1 9l.9-3M6.9 15l-3-.7M6.9 15l-.9 3"/></svg>
+    <span>Fantasiewelt <small>(Narnia &amp; Werke)</small></span>
+  </button>
+</div>
+
+<style>
+.panel{position:fixed;z-index:7;right:16px;top:80px;bottom:138px;width:404px;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:rgb(var(--glass)/.68);border:1px solid rgb(var(--line)/.16);-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);box-shadow:0 26px 70px rgb(0 0 0/.5),inset 0 1px 0 rgb(var(--line)/.12);transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .4s,background-color 1.2s,border-color 1.2s}
+body[data-panel="closed"] .panel{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none;visibility:hidden;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .4s,visibility 0s .55s}
+.panel-bar{display:flex;align-items:center;gap:4px;padding:10px 10px 9px 12px;border-bottom:1px solid rgb(var(--line)/.12);flex:none}
+.panel-bar .where{flex:1;min-width:0;padding-left:8px;font:400 17px/1.2 var(--caps);letter-spacing:.03em;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);flex:none;transition:background-color .2s,color .2s}
+.icon-btn:hover{background:rgb(var(--line)/.1);color:var(--ink)}
+.icon-btn[disabled]{opacity:.28;cursor:default;background:none}
+.icon-btn[hidden]{display:none}
+.icon-btn svg{width:18px;height:18px}
+.tour-bar{height:2px;flex:none;background:rgb(var(--line)/.08)}
+.tour-bar i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:var(--accent)}
+.panel-scroll{flex:1;min-height:0;overflow-y:auto;padding:20px 22px 26px;scrollbar-width:thin;scrollbar-color:rgb(var(--line)/.25) transparent;overscroll-behavior:contain}
+.panel h2{font:400 32px/1.08 var(--display);text-wrap:balance}
+.panel .sub{font:italic 400 18px/1.35 var(--display);color:var(--ink-2);margin-top:6px}
+.years{display:inline-block;margin-top:12px;padding:1px 13px 3px;border:1px solid rgb(var(--line)/.28);border-radius:999px;font:400 16px/1.5 var(--display);color:var(--accent);font-variant-numeric:lining-nums}
+.exhibit{margin-top:18px;padding:12px 15px 13px;border-radius:12px;background:rgb(var(--line)/.06);border:1px solid rgb(var(--line)/.1)}
+.exhibit b{display:block;font:400 20px/1.2 var(--display);margin-bottom:4px}
+.exhibit p{font-size:13px;line-height:1.65;color:var(--ink-2)}
+.block{margin-top:24px}
+.block h3{display:flex;align-items:center;gap:10px;margin-bottom:9px;font:400 17px/1.2 var(--caps);letter-spacing:.04em;color:var(--accent)}
+.block h3::after{content:"";flex:1;height:1px;background:rgb(var(--line)/.16)}
+.block h4{font:400 21px/1.25 var(--display);margin-bottom:6px}
+.block p{font-size:14px;line-height:1.75}
+.panel blockquote{margin:26px 0 0;padding:1px 0 2px 18px;border-left:2px solid var(--accent)}
+.panel blockquote p{font:italic 400 24px/1.3 var(--display);text-wrap:balance}
+.panel blockquote footer{margin-top:9px;font-size:12px;line-height:1.55;color:var(--ink-3)}
+.work b{display:block;font:400 23px/1.2 var(--display)}
+.work .orig{font:italic 400 16px/1.4 var(--display);color:var(--ink-2);margin:2px 0 8px}
+.pill{display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:8px 17px 9px;border-radius:999px;background:var(--accent);color:var(--on-accent);font:400 17px/1.2 var(--display);text-align:left;transition:filter .2s,background-color .8s}
+.pill:hover{filter:brightness(1.1)}
+.pill svg{width:17px;height:17px;flex:none}
+.pager{display:flex;gap:10px;margin-top:28px;padding-top:16px;border-top:1px solid rgb(var(--line)/.12)}
+.pager button{flex:1;min-width:0;padding:8px 13px 9px;border-radius:12px;border:1px solid rgb(var(--line)/.14);text-align:left;font-size:11.5px;line-height:1.4;color:var(--ink-3);transition:background-color .2s,border-color .2s}
+.pager button b{display:block;font:400 17px/1.25 var(--display);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pager button:hover{background:rgb(var(--line)/.07);border-color:rgb(var(--line)/.3)}
+.pager button:last-child{text-align:right}
+.pager button[disabled]{visibility:hidden}
+.ov p{font-size:14px;line-height:1.75;margin-top:10px}
+.ov-list{list-style:none;margin:14px -8px 0;padding:0;display:grid;gap:1px}
+.ov-list button{width:100%;display:grid;grid-template-columns:22px 1fr auto;align-items:baseline;gap:10px;padding:7px 10px 8px;border-radius:10px;text-align:left;transition:background-color .2s}
+.ov-list button:hover,.ov-list button.is-hot{background:rgb(var(--line)/.09)}
+.ov-list .n{font:400 16px/1 var(--display);color:var(--ink-3);font-variant-numeric:lining-nums}
+.ov-list .t{font:400 20px/1.2 var(--display)}
+.ov-list .t small{display:block;margin-top:1px;font:400 12px/1.45 var(--body);color:var(--ink-3)}
+.ov-list .y{font:400 16px/1 var(--display);color:var(--accent);font-variant-numeric:lining-nums}
+.fine{margin-top:20px;padding-top:14px;border-top:1px solid rgb(var(--line)/.12);font-size:12px;line-height:1.65;color:var(--ink-3)}
+.fine p{font-size:inherit;line-height:inherit;margin:0}
+.fine p+p{margin-top:8px}
+.reopen{position:fixed;z-index:6;right:16px;top:80px;display:flex;align-items:center;gap:8px;padding:8px 16px 9px 13px;border-radius:999px;background:rgb(var(--glass)/.68);border:1px solid rgb(var(--line)/.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font:400 17px/1.2 var(--display);opacity:0;pointer-events:none;visibility:hidden;transition:opacity .3s,background-color 1.2s}
+.reopen svg{width:16px;height:16px}
+body[data-panel="closed"] .reopen{opacity:1;pointer-events:auto;visibility:visible}
+@media (max-width:860px){
+  .panel{left:10px;right:10px;top:auto;bottom:126px;width:auto;height:min(40%,380px)}
+  body[data-panel="closed"] .panel{transform:translateY(calc(100% + 140px))}
+  .panel-scroll{padding:16px 18px 20px}
+  .panel h2{font-size:27px}
+  .reopen{top:auto;bottom:126px;right:10px}
+}
+@media (max-width:760px){.panel,.reopen{bottom:104px}}
+</style>
+<aside class="panel" id="panel" aria-label="Informationen zur Station">
+  <div class="panel-bar">
+    <button type="button" class="icon-btn" id="btnBack" aria-label="Zur Übersicht" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <span class="where" id="where">Reale Welt</span>
+    <button type="button" class="icon-btn" id="btnPrev" aria-label="Vorige Station" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="icon-btn" id="btnNext" aria-label="Nächste Station" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" class="icon-btn" id="btnClose" aria-label="Tafel ausblenden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="tour-bar" aria-hidden="true"><i id="tourBar"></i></div>
+  <div class="panel-scroll" id="panelBody" aria-live="polite"></div>
+</aside>
+<button type="button" class="reopen" id="btnOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Stationen</button>
+
+<style>
+.timeline{position:fixed;z-index:6;left:16px;right:16px;bottom:16px;display:grid;grid-template-columns:auto auto 1fr;align-items:center;column-gap:16px;padding:12px 30px 12px 14px;border-radius:18px;background:rgb(var(--glass)/.68);border:1px solid rgb(var(--line)/.16);-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);box-shadow:0 18px 50px rgb(0 0 0/.45),inset 0 1px 0 rgb(var(--line)/.12);transition:background-color 1.2s,border-color 1.2s}
+.play{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);transition:background-color .8s,transform .2s}
+.play:hover{transform:scale(1.06)}
+.play svg{width:20px;height:20px}
+.play .i-pause,.play[aria-pressed="true"] .i-play{display:none}
+.play[aria-pressed="true"] .i-pause{display:block}
+.now{min-width:118px}
+.now b{display:block;font:400 36px/1 var(--display);font-variant-numeric:lining-nums tabular-nums}
+.now span{display:block;margin-top:2px;font-size:11.5px;line-height:1.35;color:var(--ink-3);white-space:nowrap}
+.track{position:relative;height:76px;margin-left:50px;touch-action:none;cursor:pointer}
+.lane-name{position:absolute;left:-52px;font:italic 400 14px/1 var(--display);color:var(--ink-3);pointer-events:none;transition:color .6s}
+.lane-name.work{top:8px}
+.lane-name.life{top:31px}
+body[data-world="real"] .lane-name.life,body[data-world="fantasy"] .lane-name.work{color:var(--ink)}
+.rail{position:absolute;left:0;right:0;top:37px;height:2px;border-radius:2px;background:rgb(var(--line)/.2)}
+.rail i{position:absolute;inset:0;border-radius:2px;background:var(--accent);transform-origin:left;transform:scaleX(1)}
+.tick{position:absolute;top:33px;width:1px;height:10px;background:rgb(var(--line)/.3);pointer-events:none}
+.tick span{position:absolute;top:24px;left:0;transform:translateX(-50%);font:400 13px/1 var(--display);color:var(--ink-3);font-variant-numeric:lining-nums}
+.mk{position:absolute;width:28px;height:28px;margin-left:-14px;display:grid;place-items:center;border-radius:50%}
+.mk.life{top:24px;--mk:var(--lantern)}
+.mk.work{top:1px;--mk:var(--frost)}
+.mk.work::after{content:"";position:absolute;left:50%;top:22px;width:1px;height:14px;background:rgb(var(--line)/.22);pointer-events:none}
+.mk::before{content:"";width:10px;height:10px;border-radius:50%;border:1.5px solid rgb(var(--line)/.6);background:rgb(var(--glass));transition:background-color .35s,border-color .35s,transform .25s,box-shadow .35s}
+.mk.work::before{width:9px;height:9px;border-radius:1px;transform:rotate(45deg)}
+.mk.is-lit::before{background:var(--mk);border-color:var(--mk)}
+.mk.is-other{opacity:.5}
+.mk:hover::before,.mk.is-hot::before{transform:scale(1.35)}
+.mk.work:hover::before,.mk.work.is-hot::before{transform:rotate(45deg) scale(1.35)}
+.mk.is-sel::before{box-shadow:0 0 0 3px rgb(var(--glass)),0 0 0 4.5px var(--mk),0 0 16px var(--mk)}
+.knob{position:absolute;top:38px;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid var(--ink);box-shadow:0 2px 8px rgb(0 0 0/.5);pointer-events:none}
+.knob:focus-visible{border-radius:50%;outline-offset:4px}
+@media (max-width:760px){
+  .timeline{left:10px;right:10px;bottom:10px;grid-template-columns:44px 1fr;grid-template-areas:"play track" "now track";column-gap:12px;padding:8px 22px 6px 10px}
+  .play{grid-area:play;width:42px;height:42px}
+  .now{grid-area:now;min-width:0;text-align:center}
+  .now b{font-size:17px}
+  .now span{display:none}
+  .track{grid-area:track;margin-left:4px}
+  .lane-name{display:none}
+}
+</style>
+<footer class="timeline" aria-label="Zeitstrahl 1898 bis 1963">
+  <button type="button" class="play" id="btnPlay" aria-pressed="false" aria-label="Lebensreise abspielen">
+    <svg class="i-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>
+    <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg>
+  </button>
+  <div class="now"><b id="nowYear">1963</b><span id="nowAge">Lewis ist 64 Jahre alt</span></div>
+  <div class="track" id="track">
+    <span class="lane-name work">Werke</span>
+    <span class="lane-name life">Leben</span>
+    <div class="rail"><i id="railFill"></i></div>
+    <div class="knob" id="knob" role="slider" tabindex="0" aria-label="Jahr auf dem Zeitstrahl" aria-valuemin="1898" aria-valuemax="1963" aria-valuenow="1963"></div>
+  </div>
+</footer>
+
+<style>
+.tip{position:fixed;z-index:20;left:0;top:0;pointer-events:none;padding:7px 14px 9px;border-radius:11px;background:rgb(var(--glass)/.94);border:1px solid rgb(var(--line)/.25);box-shadow:0 10px 30px rgb(0 0 0/.5);opacity:0;transition:opacity .15s;white-space:nowrap}
+.tip.is-on{opacity:1}
+.tip b{display:block;font:400 19px/1.25 var(--display)}
+.tip span{display:block;font:400 15px/1.3 var(--display);color:var(--accent);font-variant-numeric:lining-nums}
+</style>
+<div class="tip" id="tip" role="tooltip"></div>
+<noscript><p class="nogl">Diese Seite braucht JavaScript für das 3D-Diorama.</p></noscript>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+'use strict';
+/* ------------------------------------------------------------------ Inhalte
+   Jede Station: Ort, Jahr, Exponat (das 3D-Modell), Lebensphase, historischer Kontext, Zitat, verknüpftes Werk.
+   Zitate sind kurz gehalten und selbst übersetzt. pos = Lage auf der Karte (real) bzw. auf der Insel (fantasy). */
+const STATIONS = [
+  { id:'belfast', world:'real', name:'Belfast', sub:'Little Lea, das Haus der Kindheit', years:'1898–1908', year:1898, t:1898, pos:[-17.2,-8.4], az:0.5,
+    exhibit:['Der Kleiderschrank', `Großvater Richard Lewis hat ihn gezimmert. Nach der Erinnerung einer Cousine saßen die Kinder darin, während Jack Geschichten erzählte. Heute steht der Schrank im Marion E. Wade Center in Illinois.`],
+    phase:['Kindheit in Nordirland', `Clive Staples Lewis kommt am 29. November 1898 in Belfast zur Welt. Mit vier Jahren erklärt er, er heiße ab sofort Jacksie, und als Jack kennen ihn Familie und Freunde sein Leben lang. 1905 zieht die Familie nach Little Lea, ein weitläufiges Haus voller Flure, Dachböden und Bücher. Mit seinem Bruder Warren, genannt Warnie, erfindet er das Tierreich Boxen. 1908 stirbt die Mutter Flora an Krebs. Wenige Wochen später schickt der Vater den Neunjährigen auf ein Internat in England.`],
+    context:`Belfast ist um 1900 eine der großen Industriestädte des Vereinigten Königreichs. In den Werften von Harland & Wolff entsteht ab 1909 die Titanic. Ganz Irland wird noch von London aus regiert, und der Streit um die irische Selbstverwaltung spaltet die Stadt. Vater Albert Lewis ist Anwalt und überzeugter Unionist.`,
+    quote:[`Ich bin das Produkt langer Flure, leerer sonnenheller Zimmer … und endloser Bücher.`, `»Überrascht von Freude« (1955), über Little Lea`],
+    work:['Das Wunder von Narnia', 'The Magician’s Nephew, 1955', `Der sechste Band spielt um 1900, im Jahrzehnt von Lewis’ eigener Kindheit. Der Junge Digory bangt um seine todkranke Mutter, und anders als Flora Lewis wird sie gesund. Aus dem Holz eines Baums, der aus dem Kern eines Apfels aus Narnia gewachsen ist, lässt Digory später einen Kleiderschrank bauen.`],
+    portal:['laterne', 'Durch den Schrank nach Narnia'] },
+
+  { id:'westfront', world:'real', name:'Westfront bei Arras', sub:'Schützengräben in Nordfrankreich', years:'1917–1918', year:1917, t:1917, pos:[20,13], az:-0.45,
+    exhibit:['Stahlhelm und Mohn', `Der flache Brodie-Helm gehört ab 1916 zur Ausrüstung britischer Soldaten. Der Klatschmohn der Schlachtfelder wird nach dem Krieg zum Zeichen des Gedenkens.`],
+    phase:['Soldat im Ersten Weltkrieg', `Nach unglücklichen Internatsjahren blüht Lewis beim Privatlehrer William Kirkpatrick auf, der ihn das strenge Argumentieren lehrt. 1917 beginnt er in Oxford zu studieren und meldet sich freiwillig zur Armee. An seinem 19. Geburtstag erreicht er als Leutnant der Somerset Light Infantry die Front. Am 15. April 1918 verwundet ihn eine britische Granate, die zu kurz einschlägt. Sein Kamerad Paddy Moore fällt. Lewis hatte ihm versprochen, für dessen Mutter zu sorgen, und er hält Wort.`],
+    context:`Der Stellungskrieg an der Westfront kostet Millionen Menschen das Leben. Im Frühjahr 1918 versucht Deutschland mit einer letzten Großoffensive die Entscheidung zu erzwingen. Am 11. November 1918 schweigen die Waffen. Auch Lewis’ späterer Freund J. R. R. Tolkien hat diesen Krieg erlebt, 1916 an der Somme.`,
+    quote:[`Meilenweit ziehen sich zu beiden Seiten die Gräben hin, und alles ist still.`, `»French Nocturne (Monchy-le-Preux)« aus »Spirits in Bondage« (1919)`],
+    work:['Spirits in Bondage', 'Gedichte, 1919', `Sein erstes Buch erscheint unter dem Pseudonym Clive Hamilton. Einige der Gedichte sind im Schützengraben und im Lazarett entstanden. Sie zeigen einen zornigen jungen Atheisten, der der Natur und jedem Gott misstraut.`] },
+
+  { id:'magdalen', world:'real', name:'Magdalen College', sub:'Oxford, am Ufer des Cherwell', years:'1925–1954', year:1925, t:1925, pos:[2,1.2], az:0.42,
+    exhibit:['Der Bücherstapel', `29 Jahre lang unterrichtet Lewis hier englische Sprache und Literatur. Seine Studenten kommen einzeln in seine Räume im New Building und lesen ihm ihre Essays vor.`],
+    phase:['Gelehrter und widerwilliger Christ', `Lewis schließt drei Studiengänge mit der Bestnote ab und wird im Mai 1925 Fellow am Magdalen College. Ein Jahr später lernt er J. R. R. Tolkien kennen. 1929 gibt der überzeugte Atheist seinen Widerstand gegen den Glauben an Gott auf, höchst ungern, wie er später schreibt. In der Nacht zum 20. September 1931 spricht er mit Tolkien und Hugo Dyson auf dem Addison’s Walk bis in die Morgenstunden über Mythos und Wahrheit. Gut eine Woche später fährt er im Beiwagen von Warnies Motorrad in den Zoo und kommt als Christ dort an.`],
+    context:`Oxford ist zwischen den Kriegen eine Welt aus Talaren, Tutorien und Pfeifenrauch. Frauen dürfen erst seit 1920 einen Universitätsabschluss erwerben. Draußen erschüttert ab 1929 die Weltwirtschaftskrise das Land. Mit seiner Studie über die Liebesdichtung des Mittelalters, »The Allegory of Love«, wird Lewis 1936 als Literaturwissenschaftler berühmt.`,
+    quote:[`Wenn ich große Literatur lese, werde ich tausend Menschen und bleibe doch ich selbst.`, `»An Experiment in Criticism« (1961)`],
+    work:['Überrascht von Freude', 'Surprised by Joy, 1955', `Die Autobiografie erzählt die ersten drei Jahrzehnte bis zur Bekehrung. Ihr roter Faden ist ein stechendes Glück, das Lewis seit der Kindheit überfällt und dem er lange vergeblich nachjagt.`],
+    portal:['steintisch', 'Vom Mythos zum Steinernen Tisch'] },
+
+  { id:'kilns', world:'real', name:'The Kilns', sub:'Headington Quarry bei Oxford', years:'1930–1963', year:1930, t:1930, pos:[5.6,-1.6], az:0.5,
+    exhibit:['Schreibmaschine und Stahlfeder', `Getippt hat hier nur Warnie. Mit zwei Fingern beantwortet er Tausende Leserbriefe für seinen Bruder. Jack selbst schreibt jedes Buch von Hand, mit einer Feder, die er ins Tintenfass taucht.`],
+    phase:['Zuhause am Stadtrand', `Im Oktober 1930 bezieht Lewis mit seinem Bruder Warnie, Janie Moore und deren Tochter Maureen ein Backsteinhaus östlich von Oxford. Es heißt The Kilns nach den alten Ziegelöfen auf dem Grundstück, zu dem auch ein Teich und ein Wäldchen gehören. Viele seiner Bücher entstehen hier. 1956 heiratet er die amerikanische Schriftstellerin Joy Davidman, die 1960 an Krebs stirbt. Am 22. November 1963 stirbt Lewis in diesem Haus, eine Woche vor seinem 65. Geburtstag.`],
+    context:`Als im September 1939 der Krieg beginnt, bringt Großbritannien in wenigen Tagen rund anderthalb Millionen Menschen aus den Großstädten aufs Land, darunter Hunderttausende Schulkinder. Auch in den Kilns wohnen evakuierte Schülerinnen aus London. In einer Geschichte, die Lewis damals beginnt und wieder weglegt, werden vier Kinder zu einem alten Professor aufs Land geschickt.`,
+    quote:[`Keine Tasse Tee ist mir groß genug und kein Buch lang genug.`, `überliefert von Walter Hooper im Vorwort zu »Of Other Worlds« (1966)`],
+    work:['Die Chroniken von Narnia', 'The Chronicles of Narnia, 1950–1956', `Die sieben Bände schreibt Lewis zwischen 1948 und 1954. Die Idee von 1939 kehrt darin wieder. Vier Geschwister werden vor den Bomben aufs Land gebracht und finden im Haus eines Professors den Weg in eine andere Welt.`],
+    portal:['cair-paravel', 'Zu den vier Thronen von Cair Paravel'] },
+
+  { id:'eagle-and-child', world:'real', name:'The Eagle and Child', sub:'Pub in St Giles’, Oxford', years:'1933–1962', year:1933, t:1933, pos:[-2,-0.9], az:0.38,
+    exhibit:['Teekanne und Pfeife', `Lewis trinkt Tee in großen Mengen und raucht Pfeife wie fast alle in der Runde. Im Pub steht allerdings eher ein Bierkrug auf dem Tisch.`],
+    phase:['Die Inklings', `Seit etwa 1933 trifft sich ein Freundeskreis um Lewis und Tolkien. Donnerstagabends liest man in Lewis’ Räumen im Magdalen College Unfertiges vor und nimmt es auseinander. Dienstagvormittags sitzt die Runde im Rabbit Room des Eagle and Child, den die Stammgäste Bird and Baby nennen. So hören die Freunde Kapitel aus dem »Herrn der Ringe«, aus Lewis’ Weltraumromanen und aus den Briefen des Teufels Screwtape, lange bevor sie gedruckt werden.`],
+    context:`Um 1936 klagen Lewis und Tolkien, es gebe zu wenige Geschichten nach ihrem Geschmack. Sie beschließen, selbst welche zu schreiben. Lewis soll von einer Reise durch den Raum erzählen, Tolkien von einer Reise durch die Zeit. Tolkiens Roman bleibt Fragment. Lewis veröffentlicht 1938 den ersten Band einer Trilogie über den Sprachforscher Ransom.`,
+    quote:[`Was, du auch? Ich dachte, ich sei der Einzige.`, `»Was man Liebe nennt« (The Four Loves, 1960), über den Augenblick, in dem Freundschaft entsteht`],
+    work:['Perelandra', 'Perelandra, 1943', `Der zweite Band der Trilogie führt Ransom auf die Venus. Lewis liest den Inklings daraus vor. Tolkien schätzt die ersten beiden Ransom-Bücher mehr als später die Geschichten aus Narnia.`],
+    portal:['perelandra', 'Zur schwimmenden Insel Perelandra'] },
+
+  { id:'bbc', world:'real', name:'BBC, London', sub:'Broadcasting House am Portland Place', years:'1941–1944', year:1941, t:1941, pos:[11.8,5.2], az:0.4,
+    exhibit:['Das BBC-Mikrofon', `Vor einem Bändchenmikrofon dieser Bauart spricht Lewis live aus London. Von seinen Kriegsvorträgen ist nur eine einzige Aufnahme erhalten.`],
+    phase:['Die Stimme im Krieg', `Im August 1941 beginnt Lewis, im BBC-Radio den christlichen Glauben zu erklären. Er spricht jeweils eine Viertelstunde, nüchtern, mit Witz und ohne Kanzelton. Bis 1944 werden es vier Sendereihen mit einem Millionenpublikum. Nebenher hält er Vorträge auf Stützpunkten der Royal Air Force. 1947 zeigt ihn das Magazin Time auf dem Titelblatt.`],
+    context:`Im Herbst und Winter 1940/41 bombardiert die deutsche Luftwaffe London fast jede Nacht. Auch das Funkhaus wird getroffen, sieben Mitarbeiter sterben. Die BBC ist in diesen Jahren die Stimme des Landes, über sie spricht Churchill zur Nation. Über der Stadt hängen Sperrballons, und abends gilt Verdunkelung.`,
+    quote:[`Ziele auf den Himmel, und du bekommst die Erde dazu.`, `»Pardon, ich bin Christ« (1952)`],
+    work:['Pardon, ich bin Christ', 'Mere Christianity, 1952', `Das Buch fasst die Radiovorträge zusammen. Lewis beschreibt darin, was Christen aller Konfessionen gemeinsam glauben. Es gehört bis heute zu den meistgelesenen Einführungen in das Christentum.`],
+    portal:['screwtape', 'Zu Screwtapes Schreibpult'] },
+
+  { id:'screwtape', world:'fantasy', name:'Screwtapes Schreibpult', sub:'Die Hölle als Behörde', years:'1940–1942', year:1942, t:1942, pos:[-14.2,3.4], lift:-3.1, az:0.55,
+    exhibit:['Brief mit rotem Siegel', `31 Briefe schreibt der erfahrene Teufel Screwtape an seinen Neffen Wormwood, einen Anfänger im Außendienst. Der soll einen jungen Engländer möglichst unauffällig vom Glauben abbringen.`],
+    phase:['Der Satiriker', `Die Idee kommt Lewis im Juli 1940 während einer langweiligen Predigt in seiner Pfarrkirche in Headington Quarry. Er schreibt die Briefe von Hand, etwa einen pro Woche. 1941 druckt die Kirchenzeitung The Guardian sie als Serie, 1942 erscheinen sie als Buch mit einer Widmung an Tolkien. Das Zeitungshonorar lässt Lewis an einen Fonds für Pfarrerswitwen überweisen. Das Buch macht ihn auf beiden Seiten des Atlantiks bekannt. Geschrieben hat er es ungern.`],
+    context:`Im Sommer 1940 rechnet England mit einer deutschen Invasion. Am Wochenende, an dem ihm das Buch einfällt, hört Lewis im Radio eine Rede Hitlers und notiert, wie schwer es ist, einem geübten Redner nicht zu glauben. Seine Hölle hat keine Flammen. Sie ist eine Behörde mit Vorgesetzten, Akten und Dienstwegen und passt in ein Zeitalter der Verwaltung und der Propaganda.`,
+    quote:[`Der sicherste Weg zur Hölle ist der allmähliche.`, `Screwtape an Wormwood, zwölfter Brief (1942)`],
+    work:['Dienstanweisung für einen Unterteufel', 'The Screwtape Letters, 1942', `Die Satire erzählt aus der Sicht der Hölle. Gott ist in diesen Briefen der Gegner, und jede Versuchung wird wie ein Verwaltungsvorgang besprochen. Am Ende stirbt Wormwoods Schützling bei einem Bombenangriff und ist für die Hölle verloren.`],
+    portal:['bbc', 'Zurück ins London der Kriegsjahre'] },
+
+  { id:'perelandra', world:'fantasy', name:'Perelandra', sub:'Die Venus, eine Welt aus Ozean', years:'1938–1945', year:1943, t:1943, pos:[13.6,-4.4], lift:3.3, az:-0.5,
+    exhibit:['Die schwimmende Insel', `Auf Perelandra gibt es kaum festes Land. Matten aus Pflanzen treiben auf einem warmen Ozean und heben und senken sich mit jeder Welle.`],
+    phase:['Der Mythenbauer', `Aus der Abmachung mit Tolkien entsteht eine Trilogie um den Sprachforscher Elwin Ransom. Der erste Band führt 1938 auf den Mars, der zweite 1943 auf die Venus, der dritte spielt 1945 auf der Erde. Auf Perelandra trifft Ransom eine grüne Frau, die erste ihrer Art, und einen Versucher, der sie zum Ungehorsam überreden will. Diesmal bleibt der Sündenfall aus. Lewis zählt das Buch zu seinen liebsten.`],
+    context:`Lewis schreibt den Roman mitten im Krieg, während er an einem Buch über Miltons »Paradise Lost« arbeitet. Science-Fiction ist damals das Feld von Autoren wie H. G. Wells, die an den Fortschritt durch Technik glauben. Lewis nutzt dieselben Mittel und fragt, was aus einer Welt würde, die ihr Paradies behalten darf.`,
+    quote:[`Es scheint keinen Plan zu geben, weil alles Plan ist.`, `»Perelandra« (1943), Kapitel 17`],
+    work:['Perelandra', 'Perelandra, 1943', `Zur Trilogie gehören außerdem »Jenseits des schweigenden Sterns« (1938) und »Die böse Macht« (1945). Der Held Ransom ist Philologe wie Tolkien, dem Lewis einige seiner Züge geliehen hat.`],
+    portal:['eagle-and-child', 'Zurück zu den Inklings'] },
+
+  { id:'laterne', world:'fantasy', name:'Der Laternenwald', sub:'Wo Narnia beginnt', years:'1948–1950', year:1950, t:1950, pos:[-7.6,0.6], az:0.4,
+    exhibit:['Die Laterne', `Sie brennt Tag und Nacht mitten im Wald. Nach dem sechsten Band wuchs sie aus einer Eisenstange, die die Hexe Jadis von einem Londoner Laternenpfahl abgebrochen hatte.`],
+    phase:['Der Erzähler', `Seit er sechzehn ist, trägt Lewis ein Bild mit sich herum. Mit etwa vierzig beginnt er, eine Geschichte daraus zu machen, und im Frühjahr 1949 ist sie fertig. Tolkien gefällt sie nicht, ihm ist die Mischung aus Faunen, sprechenden Bibern und dem Weihnachtsmann zu bunt. Am 16. Oktober 1950 erscheint das Buch mit Zeichnungen von Pauline Baynes. Sechs weitere Bände folgen im Jahrestakt.`],
+    context:`Großbritannien lebt 1950 noch mit Lebensmittelkarten. Süßigkeiten sind bis 1953 rationiert, und jedes Kind versteht, warum Edmund für eine Schachtel türkischen Honig seine Geschwister verrät. Viele junge Leser haben selbst erlebt, wie es ist, vor den Bomben aufs Land geschickt zu werden.`,
+    quote:[`… ein Faun mit Regenschirm und Paketen in einem verschneiten Wald.`, `»It All Began with a Picture …« (1960), über das Bild, mit dem alles anfing`],
+    work:['Der König von Narnia', 'The Lion, the Witch and the Wardrobe, 1950', `Lucy steigt durch einen Kleiderschrank und steht unter dieser Laterne im Schnee. Narnia liegt seit hundert Jahren im Winter, und Weihnachten kommt nie.`],
+    portal:['belfast', 'Zurück durch den Kleiderschrank'] },
+
+  { id:'steintisch', world:'fantasy', name:'Der Steinerne Tisch', sub:'Das Herz der Geschichte', years:'1950', year:1950, t:1950.9, pos:[0.2,-0.4], az:0.35,
+    exhibit:['Der zerbrochene Tisch', `Auf dieser Platte lässt sich der Löwe Aslan an Edmunds Stelle töten. Im Morgengrauen bricht sie mitten entzwei, und Aslan lebt.`],
+    phase:['Theologie als Märchen', `Lewis hat stets bestritten, eine Allegorie geschrieben zu haben. Er nannte Narnia eine Annahme. Angenommen, es gäbe eine Welt voller sprechender Tiere, und der Sohn Gottes käme dorthin als Löwe, so wie er in unsere als Mensch kam. Was würde geschehen? Die Antwort steht auf diesem Hügel. Kinder sollten die Geschichte erst lieben und später vielleicht wiedererkennen, ohne die Scheu, die er selbst als Kind vor allem Kirchlichen empfand.`],
+    context:`Als junger Atheist hielt Lewis die Evangelien für eine von vielen Sagen über sterbende und auferstehende Götter. In der Nacht auf dem Addison’s Walk hielt Tolkien dagegen, hier sei der Mythos ein einziges Mal wirklich geschehen. Während Theologen wie Rudolf Bultmann ab 1941 die Bibel von ihren Mythen befreien wollen, geht Lewis den umgekehrten Weg und erzählt den Glauben als neuen Mythos.`,
+    quote:[`Ungefährlich? Natürlich ist er nicht ungefährlich. Aber er ist gut.`, `Herr Biber über Aslan, »Der König von Narnia« (1950)`],
+    work:['Der König von Narnia', 'The Lion, the Witch and the Wardrobe, 1950', `Die Kapitel am Steinernen Tisch sind der Wendepunkt des Buches. Nach dem Sieg über die Hexe werden die vier Geschwister gekrönt. In »Prinz Kaspian« (1951) liegt der Tisch längst unter einem Hügel begraben.`],
+    portal:['magdalen', 'Zurück zum Addison’s Walk'] },
+
+  { id:'cambridge', world:'real', name:'Magdalene College', sub:'Cambridge, an der Cam', years:'1954–1963', year:1954, t:1954, pos:[12,-4.6], az:0.4,
+    exhibit:['Lesepult mit Handschrift', `Cambridge richtet eigens für Lewis einen Lehrstuhl ein. Sein Fach ist die englische Literatur des Mittelalters und der Renaissance.`],
+    phase:['Der späte Lehrstuhl', `In Oxford wird Lewis bei Berufungen mehrfach übergangen. 1954 holt ihn Cambridge auf einen neu geschaffenen Lehrstuhl, und er wird Fellow des Magdalene College. Die Wochenenden und die Ferien verbringt er weiter in den Kilns. Seine Antrittsvorlesung hält er an seinem 56. Geburtstag. Darin stellt er sich als Überbleibsel einer versunkenen Kultur vor, an dem die Studenten etwas lernen können. Im Sommer 1963 gibt er das Amt aus gesundheitlichen Gründen auf.`],
+    context:`Großbritannien krönt 1953 eine junge Königin und beendet 1954 die Rationierung der Lebensmittel. Fernsehen und Atomkraft verändern den Alltag. Lewis hält das Maschinenzeitalter für den tiefsten Einschnitt der abendländischen Geschichte, tiefer als den Übergang von der Antike zum Mittelalter.`,
+    quote:[`Viele Dinosaurier wird es nicht mehr geben.`, `Antrittsvorlesung »De Descriptione Temporum« (1954), über sich selbst`],
+    work:['De Descriptione Temporum', 'Antrittsvorlesung, 29. November 1954', `Der Titel bedeutet »Von der Beschreibung der Zeiten«. Die Vorlesung fragt, wo die großen Epochengrenzen wirklich liegen. Aus Lewis’ Vorlesungen über das Weltbild des Mittelalters entsteht außerdem »The Discarded Image«, das 1964 nach seinem Tod erscheint.`] },
+
+  { id:'cair-paravel', world:'fantasy', name:'Cair Paravel', sub:'Die Burg am Östlichen Meer', years:'1950–1956', year:1956, t:1956, pos:[7.7,0.5], az:-0.35,
+    exhibit:['Die vier Throne', `Im Thronsaal mit dem Blick aufs Meer werden Peter, Susan, Edmund und Lucy gekrönt. Eine alte Prophezeiung hatte vier Menschenkinder auf diesen Thronen angekündigt.`],
+    phase:['Sieben Bücher in sieben Jahren', `Von 1950 bis 1956 erscheint jedes Jahr ein Band. Cair Paravel ist der Ort, an den die Geschichten zurückkehren. Im zweiten Band finden die Geschwister die Burg als überwachsene Ruine wieder, weil in Narnia inzwischen Jahrhunderte vergangen sind. Im letzten Band geht Narnia unter und beginnt neu. Für diesen Abschluss erhält Lewis die Carnegie Medal, den wichtigsten britischen Preis für Kinderliteratur.`],
+    context:`1953 wird Elizabeth II. nach mittelalterlichem Ritus gekrönt, und zum ersten Mal sieht ein Millionenpublikum am Fernseher zu. 1954 und 1955 erscheint Tolkiens »Der Herr der Ringe«, den Lewis begeistert bespricht. Zusammen begründen die beiden Freunde ein Genre, für das es im Buchladen noch gar kein Regal gibt.`,
+    quote:[`… die große Geschichte, in der jedes Kapitel besser ist als das vorige.`, `»Der letzte Kampf« (1956), Schlusssatz`],
+    work:['Der letzte Kampf', 'The Last Battle, 1956', `Der siebte Band erzählt vom Ende Narnias und von dem, was danach kommt. Wer die Reihe heute liest, beginnt oft mit dem »Wunder von Narnia«, weil die Verlage die Bände inzwischen nach der Chronologie der Handlung zählen.`],
+    portal:['kilns', 'Zurück an den Schreibtisch in den Kilns'] },
+
+  { id:'headington-quarry', world:'real', name:'Holy Trinity', sub:'Pfarrkirche von Headington Quarry', years:'1963', year:1963, t:1963, pos:[6,2.9], az:0.45,
+    exhibit:['Die Grabplatte', `Jack und Warnie liegen im selben Grab. Die Inschrift zitiert Shakespeares »König Lear«. Derselbe Satz stand auf dem Kalenderblatt des Tages, an dem ihre Mutter starb.`],
+    phase:['Abschied', `Nach Joys Tod schreibt Lewis sich die Trauer in vier Schulheften von der Seele. Sein Herz und seine Nieren werden schwächer, im Juli 1963 liegt er kurz im Koma. Am Nachmittag des 22. November 1963 stirbt er in den Kilns. Begraben wird er auf dem Friedhof der Kirche, in der er drei Jahrzehnte lang den Gottesdienst besucht hat. Seit 1991 zeigt dort ein graviertes Glasfenster Szenen aus Narnia.`],
+    context:`Die Nachricht geht in der Weltpresse fast unter. Eine Stunde nach Lewis’ Tod wird in Dallas Präsident John F. Kennedy erschossen, und am selben Tag stirbt auch der Schriftsteller Aldous Huxley. Fünfzig Jahre später, am 22. November 2013, erhält Lewis einen Gedenkstein im Poets’ Corner der Westminster Abbey.`,
+    quote:[`Vor uns liegen bessere Dinge als alle, die wir zurücklassen.`, `Brief an Mary Willis Shelburne, 17. Juni 1963`],
+    work:['Über die Trauer', 'A Grief Observed, 1961', `Lewis hält die Monate nach Joys Tod fest, seinen Zorn auf Gott und das langsame Wiederfinden des Glaubens. Das Buch erscheint unter dem Namen N. W. Clerk. Erst nach seinem Tod wird bekannt, wer es geschrieben hat.`] },
+];
+const OVERVIEW = {
+  real:{ title:'Reale Welt', text:`Acht Stationen führen von Belfast über die Schützengräben Nordfrankreichs nach Oxford und Cambridge. Klicke ein Modell auf der Karte an oder starte unten die Lebensreise.` , tour:'Lebensreise abspielen' },
+  fantasy:{ title:'Fantasiewelt', text:`Über der Landkarte schwebt, was Lewis erfunden hat. Das verschneite Narnia, die Venus Perelandra und das Schreibpult eines Teufels zeigen in fünf Stationen, wie die Bücher entstanden sind.`, tour:'Werkreise abspielen' },
+};
+/* ------------------------------------------------------------------ Grundlagen */
+const D = document;
+const $ = (s, r = D) => r.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COARSE = matchMedia('(pointer: coarse)').matches;
+const Y0 = 1898, Y1 = 1963, DWELL = 12;
+const byId = Object.fromEntries(STATIONS.map(s => [s.id, s]));
+const listOf = w => STATIONS.filter(s => s.world === w);
+const state = { world:'real', year:Y1, sel:null, hot:null, tour:false, tourI:0, tourT:0 };
+let view = null;          // die 3D-Ansicht; bleibt null, wenn WebGL fehlt
+let yearAnim = null;
+const el = { body:D.body, stage:$('#stage'), panel:$('#panel'), panelBody:$('#panelBody'), where:$('#where'), back:$('#btnBack'), prev:$('#btnPrev'), next:$('#btnNext'),
+  close:$('#btnClose'), open:$('#btnOpen'), play:$('#btnPlay'), nowYear:$('#nowYear'), nowAge:$('#nowAge'), track:$('#track'), fill:$('#railFill'), knob:$('#knob'),
+  tip:$('#tip'), tourBar:$('#tourBar'), real:$('#btnReal'), fantasy:$('#btnFantasy') };
+const ICON = {
+  play:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+  lamp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h5M12 2.5V5M8 5h8l1.6 4.2v8.3L16 21H8l-1.6-3.5V9.2z"/></svg>',
+  flake:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.4 7l17.2 10M20.6 7L3.4 17"/></svg>',
+};
+
+/* ------------------------------------------------------------------ Tafel */
+function renderOverview() {
+  const o = OVERVIEW[state.world], list = listOf(state.world);
+  el.where.textContent = 'Übersicht';
+  el.back.hidden = el.prev.hidden = el.next.hidden = true;
+  const help = COARSE
+    ? 'Ein Finger dreht die Ansicht, zwei Finger zoomen und verschieben. Tippe ein Modell an, um seine Geschichte zu lesen.'
+    : 'Ziehen dreht die Ansicht, das Mausrad zoomt, die rechte Maustaste verschiebt. Mit W, A, S und D gehst du über die Karte, die Pfeiltasten wechseln die Station, die Leertaste startet und stoppt die Reise.';
+  el.panelBody.innerHTML = `<div class="ov"><h2>${o.title}</h2><p>${o.text}</p>
+    <button type="button" class="pill" data-act="tour">${ICON.play}${o.tour}</button>
+    <ol class="ov-list">${list.map((s, i) => `<li><button type="button" data-go="${s.id}" data-hot="${s.id}"><span class="n">${i + 1}</span><span class="t">${esc(s.name)}<small>${esc(s.sub)}</small></span><span class="y">${s.year}</span></button></li>`).join('')}</ol>
+    <div class="fine"><p>${help}</p><p>Die Zitate sind kurze Auszüge in eigener Übersetzung. Die Karte ist nicht maßstabsgetreu, Oxford ist stark vergrößert.</p></div></div>`;
+  el.panelBody.scrollTop = 0;
+}
+function renderStation(s) {
+  const list = listOf(s.world), i = list.indexOf(s), prev = list[i - 1], next = list[i + 1];
+  el.where.textContent = `Station ${i + 1} von ${list.length}`;
+  el.back.hidden = el.prev.hidden = el.next.hidden = false;
+  el.prev.disabled = !prev; el.next.disabled = !next;
+  const portal = s.portal ? `<button type="button" class="pill" data-go="${s.portal[0]}">${byId[s.portal[0]].world === 'fantasy' ? ICON.flake : ICON.lamp}${esc(s.portal[1])}</button>` : '';
+  el.panelBody.innerHTML = `<article>
+    <h2>${esc(s.name)}</h2><p class="sub">${esc(s.sub)}</p><span class="years">${s.years}</span>
+    <div class="exhibit"><b>${esc(s.exhibit[0])}</b><p>${esc(s.exhibit[1])}</p></div>
+    <section class="block"><h3>Lebensphase</h3><h4>${esc(s.phase[0])}</h4><p>${esc(s.phase[1])}</p></section>
+    <section class="block"><h3>Historischer Kontext</h3><p>${esc(s.context)}</p></section>
+    <blockquote><p>„${esc(s.quote[0])}“</p><footer>C. S. Lewis, ${esc(s.quote[1])}. Eigene Übersetzung.</footer></blockquote>
+    <section class="block work"><h3>Verknüpftes Werk</h3><b>${esc(s.work[0])}</b><p class="orig">${esc(s.work[1])}</p><p>${esc(s.work[2])}</p>${portal}</section>
+    <nav class="pager" aria-label="Weitere Stationen">
+      <button type="button" ${prev ? `data-go="${prev.id}" data-hot="${prev.id}"` : 'disabled'}>Vorige Station<b>${prev ? esc(prev.name) : ''}</b></button>
+      <button type="button" ${next ? `data-go="${next.id}" data-hot="${next.id}"` : 'disabled'}>Nächste Station<b>${next ? esc(next.name) : ''}</b></button>
+    </nav></article>`;
+  el.panelBody.scrollTop = 0;
+}
+function showPanel(on) { el.body.dataset.panel = on ? 'open' : 'closed'; view && view.layout(); }
+
+/* ------------------------------------------------------------------ Zeitstrahl */
+const marks = [];
+function buildTimeline() {
+  for (let y = 1900; y <= 1960; y += 10) {
+    const t = D.createElement('div'); t.className = 'tick'; t.style.left = ((y - Y0) / (Y1 - Y0) * 100) + '%'; t.innerHTML = `<span>${y}</span>`;
+    el.track.insertBefore(t, el.knob);
+  }
+  STATIONS.forEach(s => {
+    const b = D.createElement('button'); b.type = 'button'; b.className = 'mk ' + (s.world === 'real' ? 'life' : 'work');
+    b.dataset.go = s.id; b.dataset.hot = s.id; b.setAttribute('aria-label', `${s.name}, ${s.year}`);
+    el.track.insertBefore(b, el.knob); marks.push({ s, b });
+  });
+  layoutTimeline();
+}
+function layoutTimeline() {             // Marken nach Jahr setzen, in jeder Spur mit Mindestabstand
+  const w = el.track.clientWidth || 1, gap = w < 520 ? 15 : 21;
+  for (const lane of ['real', 'fantasy']) {
+    let last = -1e9;
+    marks.filter(m => m.s.world === lane).forEach(m => { const f = (m.s.t - Y0) / (Y1 - Y0); let x = f * w; if (x - last < gap) x = last + gap; last = x; m.b.style.left = `calc(${f * 100}% + ${(x - f * w).toFixed(1)}px)`; });
+  }
+}
+function renderYear() {
+  const y = state.year, f = (y - Y0) / (Y1 - Y0), yi = Math.floor(y + 1e-6), age = yi - 1899;
+  el.fill.style.transform = `scaleX(${f})`; el.knob.style.left = (f * 100) + '%';
+  el.nowYear.textContent = yi;
+  el.nowAge.textContent = yi <= 1898 ? 'Lewis wird geboren' : yi >= 1963 ? 'Lewis stirbt mit 64 Jahren' : age < 1 ? 'Lewis ist ein Säugling' : age === 1 ? 'Lewis ist 1 Jahr alt' : `Lewis ist ${age} Jahre alt`;
+  el.knob.setAttribute('aria-valuenow', yi);
+  marks.forEach(m => m.b.classList.toggle('is-lit', m.s.t <= y + 1e-3));
+}
+function renderMarks() {
+  marks.forEach(m => { m.b.classList.toggle('is-sel', m.s.id === state.sel); m.b.classList.toggle('is-hot', m.s.id === state.hot); m.b.classList.toggle('is-other', m.s.world !== state.world); });
+  el.panelBody.querySelectorAll('.ov-list button').forEach(b => b.classList.toggle('is-hot', b.dataset.go === state.hot));
+}
+function setYear(y, animate) {
+  y = clamp(y, Y0, Y1);
+  if (animate && !REDUCED && Math.abs(y - state.year) > .01) { yearAnim = { from:state.year, to:y, t:0, dur:clamp(Math.abs(y - state.year) / 12, 1, 2.6) }; return; }
+  yearAnim = null; state.year = y; renderYear(); view && view.year(y);
+}
+
+/* ------------------------------------------------------------------ Ablauf */
+function select(id, opt = {}) {
+  const s = byId[id]; if (!s) return;
+  if (!opt.tour) stopTour();
+  if (s.world !== state.world) setWorld(s.world, true);
+  state.sel = id; state.hot = null; tipHide();
+  renderStation(s); renderMarks(); showPanel(true);
+  setYear(s.t, true);
+  view && view.focus(id);
+  syncHash();
+}
+function overview() {
+  stopTour(); state.sel = null;
+  renderOverview(); renderMarks(); setYear(Y1, true);
+  view && view.home(); syncHash();
+}
+function setWorld(w, keep) {
+  if (w === state.world) return;
+  state.world = w; el.body.dataset.world = w;
+  el.real.setAttribute('aria-pressed', String(w === 'real')); el.fantasy.setAttribute('aria-pressed', String(w === 'fantasy'));
+  el.play.setAttribute('aria-label', OVERVIEW[w].tour);
+  view && view.world(w);
+  if (!keep) { stopTour(); state.sel = null; renderOverview(); setYear(Y1, true); view && view.home(); syncHash(); }
+  renderMarks();
+}
+function step(dir) {
+  const list = listOf(state.world), i = list.findIndex(s => s.id === state.sel);
+  const j = i < 0 ? (dir > 0 ? 0 : list.length - 1) : i + dir;
+  if (list[j]) select(list[j].id);
+}
+function startTour() {
+  const list = listOf(state.world); let i = list.findIndex(s => s.id === state.sel);
+  i = (i < 0 || i >= list.length - 1) ? 0 : i + 1;
+  state.tour = true; el.play.setAttribute('aria-pressed', 'true');
+  if (i === 0) setYear(Math.max(Y0, list[0].t - 5), false);       // erst alles abdunkeln, dann Station für Station aufleuchten lassen
+  tourGo(i);
+}
+function tourGo(i) { state.tourI = i; state.tourT = 0; select(listOf(state.world)[i].id, { tour:true }); }
+function stopTour() { if (!state.tour) return; state.tour = false; el.play.setAttribute('aria-pressed', 'false'); el.tourBar.style.transform = 'scaleX(0)'; }
+function setHot(id) { if (state.hot === id) return; state.hot = id; renderMarks(); }
+function tipShow(s, x, y) {
+  el.tip.innerHTML = `<b>${esc(s.name)}</b><span>${s.year}</span>`; el.tip.classList.add('is-on');
+  const r = el.tip.getBoundingClientRect();
+  el.tip.style.transform = `translate(${Math.round(clamp(x + 16, 8, innerWidth - r.width - 8))}px,${Math.round(clamp(y - r.height - 14, 8, innerHeight - r.height - 8))}px)`;
+}
+function tipHide() { el.tip.classList.remove('is-on'); }
+function syncHash() {
+  const want = state.sel || '';
+  if (location.hash.slice(1) === want) return;
+  try { location.replace('#' + want); } catch (e) { /* in manchen Rahmen gesperrt */ }
+}
+
+/* ------------------------------------------------------------------ Bedienung */
+D.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]'); if (go) { select(go.dataset.go); return; }
+  if (e.target.closest('[data-act="tour"]')) startTour();
+});
+D.addEventListener('pointerover', e => {
+  const b = e.target.closest('[data-hot]'); if (!b || e.pointerType === 'touch') return;
+  setHot(b.dataset.hot);
+  if (b.classList.contains('mk')) { const r = b.getBoundingClientRect(); tipShow(byId[b.dataset.hot], r.left + r.width / 2 - 16, r.top + 4); }
+});
+D.addEventListener('pointerout', e => { if (e.target.closest('[data-hot]')) { setHot(null); tipHide(); } });
+D.addEventListener('focusin', e => { const b = e.target.closest('.mk'); if (b) { const r = b.getBoundingClientRect(); setHot(b.dataset.hot); tipShow(byId[b.dataset.hot], r.left + r.width / 2 - 16, r.top + 4); } });
+D.addEventListener('focusout', e => { if (e.target.closest('.mk')) { setHot(null); tipHide(); } });
+el.back.addEventListener('click', overview);
+el.prev.addEventListener('click', () => step(-1));
+el.next.addEventListener('click', () => step(1));
+el.close.addEventListener('click', () => showPanel(false));
+el.open.addEventListener('click', () => showPanel(true));
+el.play.addEventListener('click', () => state.tour ? stopTour() : startTour());
+el.real.addEventListener('click', () => setWorld('real'));
+el.fantasy.addEventListener('click', () => setWorld('fantasy'));
+
+/* Zeitstrahl ziehen: Die Karte leuchtet bis zum gewählten Jahr auf; beim Loslassen fährt die Kamera zur letzten erreichten Station. */
+let scrub = null;
+const yearAt = e => { const r = el.track.getBoundingClientRect(); return Y0 + clamp((e.clientX - r.left) / r.width, 0, 1) * (Y1 - Y0); };
+el.track.addEventListener('pointerdown', e => {
+  if (e.target.closest('.mk') || e.button > 0) return;
+  scrub = e.pointerId; el.track.setPointerCapture(scrub); stopTour(); setYear(yearAt(e), false); e.preventDefault();
+});
+el.track.addEventListener('pointermove', e => { if (scrub === e.pointerId) setYear(yearAt(e), false); });
+const scrubEnd = e => {
+  if (scrub !== e.pointerId) return; scrub = null;
+  const reached = listOf(state.world).filter(s => s.t <= state.year + .5).pop();
+  if (reached) select(reached.id); else if (state.sel) { state.sel = null; renderOverview(); renderMarks(); view && view.home(); syncHash(); }
+};
+el.track.addEventListener('pointerup', scrubEnd);
+el.track.addEventListener('pointercancel', scrubEnd);
+el.knob.addEventListener('keydown', e => {
+  const d = { ArrowRight:1, ArrowUp:1, ArrowLeft:-1, ArrowDown:-1, PageUp:10, PageDown:-10 }[e.key];
+  if (d) { stopTour(); setYear(Math.round(state.year) + d, false); e.preventDefault(); e.stopPropagation(); }
+  else if (e.key === 'Home' || e.key === 'End') { stopTour(); setYear(e.key === 'Home' ? Y0 : Y1, false); e.preventDefault(); }
+});
+D.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+  const onButton = e.target.closest && e.target.closest('button,[role="slider"]');
+  if (e.key === 'ArrowRight') { step(1); e.preventDefault(); }
+  else if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); }
+  else if (e.key === 'Escape') { if (state.sel) overview(); }
+  else if (e.key === ' ' && !onButton) { state.tour ? stopTour() : startTour(); e.preventDefault(); }
+});
+addEventListener('hashchange', () => {
+  const id = location.hash.slice(1);
+  if (id && byId[id] && id !== state.sel) select(id); else if (!id && state.sel) overview();
+});
+addEventListener('resize', () => { layoutTimeline(); view && view.resize(); });
+if (window.ResizeObserver) new ResizeObserver(layoutTimeline).observe(el.track);
+
+/* ------------------------------------------------------------------ 3D-Ansicht
+   Aufbau: Holzsockel mit Reliefkarte (reale Welt), darüber eine schwebende Insel (Fantasiewelt).
+   Jede Station ist eine Gruppe aus einfachen Körpern, die nach dem Bauen je Material zu einem Netz verschmolzen wird. */
+function createView() {
+  const T = window.THREE; if (!T) throw new Error('three.js wurde nicht geladen');
+  const V3 = T.Vector3, PI = Math.PI;
+  const canvas = el.stage;
+  const renderer = new T.WebGLRenderer({ canvas, antialias:true, alpha:true, powerPreference:'high-performance' });
+  const LOW = COARSE || (navigator.hardwareConcurrency || 8) <= 4;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LOW ? 1.5 : 2));
+  renderer.outputEncoding = T.sRGBEncoding;
+  renderer.toneMapping = T.NoToneMapping;        // Farben bleiben, wie sie gemischt sind; die Helligkeit regeln die Lampen
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+
+  const scene = new T.Scene();
+  scene.fog = new T.FogExp2(0x160e08, .0018);
+  const camera = new T.PerspectiveCamera(30, 1, .5, 1200);
+  camera.position.set(0, 62, 72);
+  const controls = new T.OrbitControls(camera, canvas);
+  Object.assign(controls, { enableDamping:true, dampingFactor:.08, screenSpacePanning:false, minDistance:7, maxDistance:240, minPolarAngle:.1, maxPolarAngle:1.47, zoomSpeed:.9, rotateSpeed:.7, panSpeed:.9 });
+  const real = new T.Group(), fantasy = new T.Group(), ghost = new T.Group();
+  scene.add(real, fantasy, ghost);
+  const ISLE = new V3(0, 17, -14.5);                       // Ruhelage der schwebenden Insel
+  fantasy.position.copy(ISLE); ghost.position.copy(ISLE);
+
+  /* Licht wie im Museum: ein warmer Strahler auf die Karte, ein kühler auf die Insel. */
+  const hemi = new T.HemisphereLight(0xffe7c6, 0x23160c, .26);
+  const warmKey = new T.SpotLight(0xffd6a0, .95, 0, .7, .7, 1);
+  warmKey.position.set(-16, 38, 24); warmKey.target.position.set(0, 0, 1);
+  const coolKey = new T.DirectionalLight(0xd4e6ff, 0);
+  coolKey.position.set(ISLE.x - 10, ISLE.y + 24, ISLE.z + 15); coolKey.target.position.copy(ISLE);
+  Object.assign(coolKey.shadow.camera, { left:-21, right:21, top:15, bottom:-15 });
+  const fill = new T.DirectionalLight(0xffb070, .14); fill.position.set(20, 14, -18);
+  const focus = new T.PointLight(0xffc988, 0, 11, 1.4);
+  for (const l of [warmKey, coolKey]) {
+    l.castShadow = true; l.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048);
+    l.shadow.bias = -.0005; l.shadow.normalBias = .03; l.shadow.camera.near = 6; l.shadow.camera.far = 110;
+  }
+  scene.add(hemi, warmKey, warmKey.target, coolKey, coolKey.target, fill, focus);
+
+  /* ---------- Werkzeug: Zufall, Materialien, Texturen */
+  const prng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const rnd = prng(1898), rr = (a, b) => a + (b - a) * rnd();
+  const MATS = { real:[], fantasy:[] };
+  function mk(world, hex, o) {
+    o = o || {};
+    const m = new T.MeshStandardMaterial({ color:hex, roughness:o.r === undefined ? .85 : o.r, metalness:o.m || 0, flatShading:!!o.flat,
+      emissive:o.e === undefined ? 0x000000 : o.e, emissiveIntensity:o.ei === undefined ? 1 : o.ei, side:o.ds ? T.DoubleSide : T.FrontSide,
+      transparent:o.op !== undefined, opacity:o.op === undefined ? 1 : o.op });
+    m.userData = { c:m.color.clone(), e:m.emissive.clone(), op:m.opacity, tr:m.transparent };
+    MATS[world].push(m); return m;
+  }
+  function matFactory(world, list) {
+    const cache = new Map();
+    return (hex, o) => {
+      o = o || {};
+      const key = [hex, o.r, o.m, o.flat ? 1 : 0, o.e, o.ei, o.ds ? 1 : 0, o.op].join('|');
+      let m = cache.get(key);
+      if (!m) { m = mk(world, hex, o); cache.set(key, m); if (list) { list.push(m); m.userData.st = true; } }
+      return m;
+    };
+  }
+  const painted = [];
+  function canvasTex(w, h, draw, repaint) {
+    const c = D.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h);
+    draw(c.getContext('2d'), c.width, c.height);
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    if (repaint) painted.push({ t, draw });
+    return t;
+  }
+  const glowTex = canvasTex(128, 128, g => {
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.22, 'rgba(255,255,255,.55)'); gr.addColorStop(.55, 'rgba(255,255,255,.14)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  });
+  const flakeTex = canvasTex(64, 64, g => {
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  });
+  const woodTex = canvasTex(512, 512, (g, w, h) => {
+    const r = prng(31);
+    g.fillStyle = '#2c1b10'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 300; i++) {
+      const y = r() * h, a = .03 + r() * .1, amp = 1 + r() * 5, f = PI * 2 * (1 + Math.floor(r() * 3)) / w, ph = r() * 6;
+      g.strokeStyle = r() < .5 ? `rgba(10,5,2,${a})` : `rgba(126,82,46,${a * .8})`; g.lineWidth = .6 + r() * 2.8;
+      g.beginPath(); for (let x = 0; x <= w; x += 16) x ? g.lineTo(x, y + Math.sin(x * f + ph) * amp) : g.moveTo(0, y + Math.sin(ph) * amp); g.stroke();
+    }
+  });
+  woodTex.wrapS = woodTex.wrapT = T.RepeatWrapping;
+  const FD = "'IM Fell English','Iowan Old Style',Palatino,Georgia,serif", FC = "'IM Fell English SC','IM Fell English',Georgia,serif";
+  function painter(g, S, ox, oz) {                         // Kartenkoordinaten → Pixel, Linien und Schrift
+    const X = x => (x + ox) * S, Z = z => (z + oz) * S;
+    const trace = (pts, close) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Z(p[1])) : g.moveTo(X(p[0]), Z(p[1]))); if (close) g.closePath(); };
+    const text = (str, x, z, size, o) => {
+      o = o || {};
+      g.save(); g.translate(X(x), Z(z)); if (o.rot) g.rotate(o.rot);
+      g.font = `${o.it ? 'italic ' : ''}400 ${size * S}px ${o.caps ? FC : FD}`; g.fillStyle = o.col || 'rgba(50,36,22,.92)'; g.textBaseline = 'middle';
+      if (!o.sp) { g.textAlign = o.align || 'center'; g.fillText(str, 0, 0); }
+      else {
+        const ch = [...str], wd = ch.map(c => g.measureText(c).width), gap = o.sp * size * S, tot = wd.reduce((a, b) => a + b, 0) + gap * (ch.length - 1);
+        let px = o.align === 'left' ? 0 : o.align === 'right' ? -tot : -tot / 2;
+        g.textAlign = 'left'; ch.forEach((c, i) => { g.fillText(c, px, 0); px += wd[i] + gap; });
+      }
+      g.restore();
+    };
+    return { X, Z, trace, text };
+  }
+  function mottle(g, w, h, r, n, dark, light) {
+    for (let i = 0; i < n; i++) {
+      const x = r() * w, y = r() * h, rad = (.04 + r() * .16) * w, a = .02 + r() * .045, c = r() < .55 ? dark : light;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    for (let i = 0, k = w * h / 1100; i < k; i++) { g.fillStyle = `rgba(${dark},${.03 + r() * .09})`; g.fillRect(r() * w, r() * h, .6 + r() * 1.4, .6 + r() * 1.4); }
+  }
+  const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const smooth = (pts, n, closed) => { const p = new T.CatmullRomCurve3(pts.map(q => new V3(q[0], 0, q[1])), !!closed, 'centripetal').getPoints(n).map(v => [v.x, v.z]); if (closed) p.pop(); return p; };
+
+  /* ---------- Die Landkarte: stilisierte Küsten, bewusst nicht maßstabsgetreu (Oxford ist vergrößert) */
+  const W = 46, H = 31;
+  const coast = {
+    irland: smooth([[-23,-13.2],[-20.6,-14],[-18.2,-13.6],[-16.2,-14.2],[-14.3,-13.5],[-13.5,-11.6],[-14,-9.9],[-15.4,-9],[-14.2,-8.5],[-12.9,-8.9],[-12.5,-6.9],[-13.6,-5.3],[-14.9,-4.4],[-14,-3.6],[-13.9,-1.8],[-13.2,.6],[-13,3.2],[-13.5,6],[-14,7.3],[-16.2,8.3],[-19.2,9.5],[-23,10.4]], 240),
+    britannien: smooth([[-6.8,-15.5],[-8.3,-14],[-7.4,-13],[-5.2,-13.3],[-3.4,-13.9],[-4.3,-11.6],[-4.6,-10.4],[-3,-9.4],[-3.5,-7.9],[-4,-6.3],[-5.6,-6.2],[-7.6,-6.9],[-8.4,-5.9],[-7.2,-5.3],[-8.5,-4.3],[-6.6,-3.4],[-6.4,-1.2],[-7.6,.2],[-9,.9],[-8.4,2.1],[-6,2.4],[-4.2,2.9],[-2.6,2.3],[-3.3,3.6],[-5.2,4.5],[-7.6,5],[-9.6,6.9],[-11.8,8.9],[-10.6,9.9],[-8.6,9],[-6.6,9.5],[-4.6,8.3],[-2,8.9],[.4,8.3],[2.6,8.8],[5.6,8.5],[8.4,9],[11.2,8.4],[13.6,8.8],[15.4,7.6],[16.4,6],[14.4,5.4],[13.2,4.7],[15.2,3.7],[16.3,1.6],[17.2,-1.2],[18,-4.6],[17.6,-7.2],[15,-8.8],[12.8,-8.5],[11.6,-8],[11.5,-9.8],[12.6,-11.4],[11.2,-12.6],[10,-12.9],[11.6,-13.6],[10.8,-15.5]], 620),
+    frankreich: smooth([[23,10],[20.6,10.5],[18.4,10.2],[17.3,10.9],[17,12.4],[15.6,13.4],[13.2,13.9],[11.2,14.4],[9.2,15.5]], 110),
+    man: smooth([[-9.4,-10.8],[-8.9,-10.1],[-9.1,-9.2],[-9.7,-9],[-9.9,-9.9]], 36, true),
+    wight: smooth([[.9,9.55],[1.6,9.25],[2.3,9.5],[1.6,9.9]], 28, true),
+  };
+  const LAND = { irland:coast.irland, britannien:coast.britannien, frankreich:coast.frankreich.concat([[23, 15.5]]), man:coast.man, wight:coast.wight };
+  const SEA = 'rgba(60,84,92,.9)', ROSE = [-18.2, 12.9];
+  const LABELS = [
+    ['Irland', -18.6, -1.4, 1.15, { caps:true, sp:.42, rot:-.1 }], ['England', 6.9, -9.9, 1.15, { caps:true, sp:.42 }],
+    ['Wales', -4.7, -2.6, .62, { caps:true, sp:.3 }], ['Frankreich', 13.9, 14.7, .78, { caps:true, sp:.25 }],
+    ['Irische See', -10.3, -2.6, .66, { it:true, sp:.22, rot:-1.3, col:SEA }], ['Nordsee', 20.6, -3.4, .78, { it:true, sp:.3, rot:1.42, col:SEA }], ['Ärmelkanal', 3, 11, .66, { it:true, sp:.22, rot:.07, col:SEA }],
+    ['Belfast', -17.2, -5.5, .64, { caps:true, sp:.1 }], ['Arras', 17.7, 13.3, .6, { caps:true, sp:.1, align:'right' }], ['Oxford', 1.8, -2.05, .78, { caps:true, sp:.3 }],
+    ['Eagle & Child', -2, 1.8, .46, { it:true }], ['Magdalen College', 2, 3.9, .46, { it:true }], ['The Kilns', 5.6, -4.25, .46, { it:true }], ['Headington Quarry', 6, 5.6, .46, { it:true }],
+    ['London', 11.8, 7.9, .64, { caps:true, sp:.1 }], ['Cambridge', 12, -1.9, .64, { caps:true, sp:.1 }],
+    ['Dublin', -13.8, .5, .44, { it:true, align:'right' }], ['Liverpool', -3.5, -6.35, .44, { it:true, align:'left' }], ['Malvern', -2.3, -3.85, .44, { it:true, align:'left' }],
+  ];
+  const DOTS = [[-13.45, .5], [-3.85, -6.35], [-2.65, -3.85]];
+  const RIVERS = [smooth([[2.6,4.5],[4.4,6.4],[7.2,7.05],[9.6,6.5],[10.3,5.9]], 40), smooth([[13.5,5.05],[13.9,5.1],[14.3,5.15]], 6), smooth([[-4.75,-2.4],[-4.5,.3],[-3.6,1.6],[-2.75,2.25]], 30)];
+  function paintMap(g, w, h) {
+    const S = w / W, { X, Z, trace, text } = painter(g, S, W / 2, H / 2), r = prng(7), ink = a => `rgba(50,36,22,${a})`;
+    const gr = g.createRadialGradient(X(0), Z(0), S * 3, X(0), Z(0), S * 30); gr.addColorStop(0, '#cdbd95'); gr.addColorStop(1, '#b09d74');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(58,92,102,.14)'; g.fillRect(0, 0, w, h);
+    mottle(g, w, h, r, 80, '86,58,28', '255,244,214');
+    g.strokeStyle = ink(.09); g.lineWidth = S * .03;                       // Windstrahlen der Kompassrose
+    for (let i = 0; i < 16; i++) { const a = i * PI / 8; g.beginPath(); g.moveTo(X(ROSE[0]), Z(ROSE[1])); g.lineTo(X(ROSE[0]) + Math.cos(a) * S * 80, Z(ROSE[1]) + Math.sin(a) * S * 80); g.stroke(); }
+    const names = Object.keys(coast), isle = n => n === 'man' || n === 'wight';
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    [[2.4, .09], [1.7, .12], [1.05, .16], [.5, .22]].forEach(([lw, a]) => {   // Küstenschraffur
+      g.strokeStyle = `rgba(62,86,92,${a})`; g.lineWidth = S * lw; names.forEach(n => { trace(coast[n], isle(n)); g.stroke(); });
+    });
+    names.forEach(n => { trace(LAND[n], true); g.fillStyle = '#e6d6ae'; g.fill(); });
+    const wash = (n, col) => { g.save(); trace(LAND[n], true); g.clip(); g.strokeStyle = col; g.lineWidth = S * 1.7; trace(coast[n], isle(n)); g.stroke(); g.restore(); };
+    wash('irland', 'rgba(98,130,78,.36)'); wash('britannien', 'rgba(178,98,76,.3)'); wash('frankreich', 'rgba(198,152,60,.34)'); wash('man', 'rgba(178,98,76,.3)'); wash('wight', 'rgba(178,98,76,.3)');
+    g.strokeStyle = 'rgba(64,100,110,.8)'; g.lineWidth = S * .075; RIVERS.forEach(rv => { trace(rv); g.stroke(); });
+    g.strokeStyle = '#43321f'; g.lineWidth = S * .055; names.forEach(n => { trace(coast[n], isle(n)); g.stroke(); });
+    LABELS.forEach(l => text(l[0], l[1], l[2], l[3], l[4]));
+    DOTS.forEach(([x, z]) => { g.fillStyle = ink(.85); g.beginPath(); g.arc(X(x), Z(z), S * .09, 0, 7); g.fill(); g.strokeStyle = ink(.6); g.lineWidth = S * .02; g.beginPath(); g.arc(X(x), Z(z), S * .17, 0, 7); g.stroke(); });
+    // Kompassrose
+    const R = 1.75; g.save(); g.translate(X(ROSE[0]), Z(ROSE[1])); g.lineWidth = S * .025; g.strokeStyle = ink(.75);
+    for (const rad of [.6, .66]) { g.beginPath(); g.arc(0, 0, R * S * rad, 0, 7); g.stroke(); }
+    for (const pass of [1, 2, 0]) for (let i = 0; i < 16; i++) {
+      const kind = i % 4 === 0 ? 0 : i % 2 === 0 ? 2 : 1; if (kind !== pass) continue;
+      const len = [1, .44, .7][kind] * R * S, wd = [.15, .08, .11][kind] * R * S;
+      g.save(); g.rotate(i * PI / 8);
+      g.beginPath(); g.moveTo(0, -len); g.lineTo(wd, 0); g.lineTo(0, 0); g.closePath(); g.fillStyle = ink(.86); g.fill();
+      g.beginPath(); g.moveTo(0, -len); g.lineTo(-wd, 0); g.lineTo(0, 0); g.closePath(); g.fillStyle = kind === 0 ? '#c9825f' : '#eadcb9'; g.fill(); g.lineWidth = S * .015; g.stroke();
+      g.restore();
+    }
+    g.restore(); text('N', ROSE[0], ROSE[1] - R * 1.24, R * .44, { caps:true });
+    // Kartusche
+    const cx = -5.6, cz = 13.1, cw = 10.6, chh = 3.3;
+    g.fillStyle = 'rgba(236,224,192,.92)'; g.fillRect(X(cx - cw / 2), Z(cz - chh / 2), cw * S, chh * S);
+    g.strokeStyle = ink(.85); g.lineWidth = S * .05; g.strokeRect(X(cx - cw / 2), Z(cz - chh / 2), cw * S, chh * S);
+    g.lineWidth = S * .02; g.strokeRect(X(cx - cw / 2 + .14), Z(cz - chh / 2 + .14), (cw - .28) * S, (chh - .28) * S);
+    text('Die Welt des C. S. Lewis', cx, cz - .68, .76, { caps:true, sp:.03 });
+    text('Belfast, Oxford und Cambridge, 1898 bis 1963', cx, cz + .28, .42, { it:true });
+    text('Karte nicht maßstabsgetreu', cx, cz + 1.0, .3, { it:true, col:ink(.7) });
+    // Blattrand, Falten, nachgedunkelte Kanten
+    g.strokeStyle = ink(.8); g.lineWidth = S * .07; g.strokeRect(S * .45, S * .45, w - S * .9, h - S * .9);
+    g.lineWidth = S * .025; g.strokeRect(S * .68, S * .68, w - S * 1.36, h - S * 1.36);
+    for (const fx of [-W / 6, W / 6]) { g.fillStyle = 'rgba(60,38,18,.09)'; g.fillRect(X(fx) - S * .04, 0, S * .08, h); g.fillStyle = 'rgba(255,246,222,.1)'; g.fillRect(X(fx) + S * .04, 0, S * .05, h); }
+    g.fillStyle = 'rgba(60,38,18,.09)'; g.fillRect(0, Z(0) - S * .04, w, S * .08); g.fillStyle = 'rgba(255,246,222,.1)'; g.fillRect(0, Z(0) + S * .04, w, S * .05);
+    const edge = (x0, y0, x1, y1) => { const e = g.createLinearGradient(x0, y0, x1, y1); e.addColorStop(0, 'rgba(58,36,16,.45)'); e.addColorStop(1, 'rgba(58,36,16,0)'); g.fillStyle = e; g.fillRect(0, 0, w, h); };
+    edge(0, 0, S * 3.2, 0); edge(w, 0, w - S * 3.2, 0); edge(0, 0, 0, S * 3.2); edge(0, h, 0, h - S * 3.2);
+  }
+
+  /* ---------- Sockel, Tisch, Kartenblatt, Landrelief */
+  const PX = (!LOW && renderer.capabilities.maxTextureSize >= 4096) ? 64 : 40;
+  const mapTex = canvasTex(W * PX, H * PX, paintMap, true);
+  const tableMat = new T.MeshStandardMaterial({ map:woodTex.clone(), roughness:.6, color:0x9a8672, transparent:true,
+    alphaMap:canvasTex(256, 256, g => { const gr = g.createRadialGradient(128, 128, 30, 128, 128, 128); gr.addColorStop(0, '#fff'); gr.addColorStop(.55, '#aaa'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }) });
+  tableMat.map.repeat.set(7, 7); tableMat.map.needsUpdate = true; tableMat.alphaMap.encoding = T.LinearEncoding;
+  const table = new T.Mesh(new T.CircleGeometry(95, 64), tableMat); table.rotation.x = -PI / 2; table.position.y = -1.52; table.receiveShadow = true; real.add(table);
+  woodTex.repeat.set(3, 1);
+  const plinth = new T.Mesh(new T.BoxGeometry(W + 3.6, 1.5, H + 3.6), new T.MeshStandardMaterial({ map:woodTex, roughness:.5, metalness:.05, color:0xc9b39c }));
+  plinth.position.y = -.76; plinth.castShadow = plinth.receiveShadow = true; real.add(plinth);
+  const brass = mk('real', 0xc49a45, { r:.35, m:.3 });
+  [[W + 1.1, .55, 0, H / 2 + .275], [W + 1.1, .55, 0, -H / 2 - .275], [.55, H, W / 2 + .275, 0], [.55, H, -W / 2 - .275, 0]].forEach(([w, d, x, z]) => {
+    const b = new T.Mesh(new T.BoxGeometry(w, .17, d), brass); b.position.set(x, .075, z); b.castShadow = b.receiveShadow = true; real.add(b);
+  });
+  const plaque = new T.Mesh(new T.PlaneGeometry(9, 1.05), new T.MeshStandardMaterial({ roughness:.4, metalness:.3, map:canvasTex(1024, 120, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#d8b160'); gr.addColorStop(.5, '#b98a3a'); gr.addColorStop(1, '#8f6728'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(50,30,8,.7)'; g.lineWidth = 3; g.strokeRect(9, 9, w - 18, h - 18);
+    g.fillStyle = 'rgba(46,28,8,.92)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `400 62px ${FC}`; g.fillText('C. S. Lewis   1898–1963', w / 2, h / 2 + 2);
+  }, true) }));
+  plaque.position.set(0, -.72, H / 2 + 1.81); real.add(plaque);
+  const sheet = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshStandardMaterial({ map:mapTex, roughness:.92 }));
+  sheet.rotation.x = -PI / 2; sheet.position.y = .012; sheet.receiveShadow = true; real.add(sheet);
+  const landTop = new T.MeshStandardMaterial({ map:mapTex, roughness:.9 }), landSide = mk('real', 0x8d7650, { r:.9 });
+  for (const pts of Object.values(LAND)) {
+    const geo = new T.ExtrudeGeometry(new T.Shape(pts.map(p => new T.Vector2(p[0], -p[1]))), { depth:.2, bevelEnabled:true, bevelThickness:.06, bevelSize:.05, bevelSegments:2 });
+    const uv = geo.attributes.uv, pos = geo.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / W + .5, pos.getY(i) / H + .5);
+    const m = new T.Mesh(geo, [landTop, landSide]); m.rotation.x = -PI / 2; m.position.y = .012; m.castShadow = m.receiveShadow = true; real.add(m);
+  }
+  for (const m of [tableMat, plinth.material, plaque.material, sheet.material, landTop]) { m.userData = { c:m.color.clone() }; MATS.real.push(m); }
+  const LAND_Y = .272;                                     // Oberkante des Landreliefs
+
+  /* ---------- Baukasten: einfache Körper, die sich stapeln lassen (y = Unterkante) */
+  function gableGeo(w, h, d) {                             // Satteldach, First entlang x
+    const A = [-w/2,0,d/2], B = [w/2,0,d/2], C = [w/2,0,-d/2], Dd = [-w/2,0,-d/2], E = [-w/2,h,0], F = [w/2,h,0];
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute([].concat(A,B,F, A,F,E, C,Dd,E, C,E,F, Dd,A,E, B,C,F, A,Dd,C, A,C,B), 3));
+    g.computeVertexNormals(); return g;
+  }
+  function Kit(parent, M) {
+    const place = (mesh, x, y, z, o) => {
+      mesh.position.set(x, y, z);
+      if (o) { if (o.rx) mesh.rotation.x = o.rx; if (o.ry) mesh.rotation.y = o.ry; if (o.rz) mesh.rotation.z = o.rz; if (o.sx || o.sy || o.sz) mesh.scale.set(o.sx || 1, o.sy || 1, o.sz || 1); }
+      mesh.castShadow = !(o && o.noShadow); mesh.receiveShadow = true; parent.add(mesh); return mesh;
+    };
+    const mat = (c, o) => (c && c.isMaterial) ? c : M(c, o), sg = (o, d) => (o && o.seg) || d;
+    return {
+      parent, M,
+      box:(w, h, d, c, x = 0, y = 0, z = 0, o) => place(new T.Mesh(new T.BoxGeometry(w, h, d), mat(c, o)), x, y + h / 2, z, o),
+      cyl:(rt, rb, h, c, x = 0, y = 0, z = 0, o) => place(new T.Mesh(new T.CylinderGeometry(rt, rb, h, sg(o, 14)), mat(c, o)), x, y + h / 2, z, o),
+      cone:(r, h, c, x = 0, y = 0, z = 0, o) => place(new T.Mesh(new T.ConeGeometry(r, h, sg(o, 12)), mat(c, o)), x, y + h / 2, z, o),
+      ball:(r, c, x = 0, y = 0, z = 0, o) => place(new T.Mesh(new T.SphereGeometry(r, sg(o, 14), (o && o.hseg) || 10), mat(c, o)), x, y, z, o),
+      dome:(r, c, x = 0, y = 0, z = 0, o) => place(new T.Mesh(new T.SphereGeometry(r, sg(o, 14), 7, 0, PI * 2, 0, (o && o.cut) || PI * .42), mat(c, o)), x, y, z, o),
+      bowl:(r, c, x = 0, y = 0, z = 0, o) => place(new T.Mesh(new T.SphereGeometry(r, sg(o, 28), 10, 0, PI * 2, PI / 2, PI / 2), mat(c, o)), x, y, z, o),
+      lathe:(pts, c, x = 0, y = 0, z = 0, o) => place(new T.Mesh(new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), sg(o, 18)), mat(c, Object.assign({ ds:1 }, o))), x, y, z, o),
+      torus:(R, r, c, x = 0, y = 0, z = 0, o) => place(new T.Mesh(new T.TorusGeometry(R, r, (o && o.rseg) || 8, sg(o, 20), (o && o.arc) || PI * 2), mat(c, o)), x, y, z, o),
+      tube:(pts, r, c, o) => place(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new V3(p[0], p[1], p[2]))), sg(o, 16), r, 6, false), mat(c, o)), 0, 0, 0, o),
+      rod:(r, len, c, x, y, z, axis, o) => { const m = place(new T.Mesh(new T.CylinderGeometry(r, r, len, sg(o, 10)), mat(c, o)), x, y, z, o); if (axis === 'x') m.rotation.z = PI / 2; else if (axis === 'z') m.rotation.x = PI / 2; return m; },
+      gable:(w, h, d, c, x = 0, y = 0, z = 0, o) => place(new T.Mesh(gableGeo(w, h, d), mat(c, o)), x, y, z, o),
+      sub:(x = 0, y = 0, z = 0, ry = 0) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g); return Kit(g, M); },
+      dyn:(x = 0, y = 0, z = 0) => { const g = new T.Group(); g.position.set(x, y, z); g.userData.dyn = true; parent.add(g); return Kit(g, M); },
+    };
+  }
+  function merged(parts) {                                 // [[Geometrie, Matrix]] → ein Netz
+    const pos = [], nor = [], v = new V3(), n = new V3(), nm = new T.Matrix3();
+    for (const [g0, m] of parts) {
+      const g = g0.index ? g0.toNonIndexed() : g0, P = g.attributes.position, N = g.attributes.normal; nm.getNormalMatrix(m);
+      for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); return g;
+  }
+  function bake(root) {                                    // alle festen Teile je Material verschmelzen (wenige Zeichenaufrufe)
+    root.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(root.matrixWorld).invert(), buckets = new Map(), gone = [];
+    root.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || o.userData.keep) return;
+      for (let p = o; p && p !== root; p = p.parent) if (p.userData.dyn) return;
+      const key = o.material.uuid + (o.castShadow ? 'c' : '-');
+      if (!buckets.has(key)) buckets.set(key, { mat:o.material, cast:o.castShadow, parts:[] });
+      buckets.get(key).parts.push([o.geometry, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)]); gone.push(o);
+    });
+    gone.forEach(o => o.parent.remove(o));
+    buckets.forEach(b => { const m = new T.Mesh(merged(b.parts), b.mat); m.castShadow = b.cast; m.receiveShadow = true; root.add(m); });
+  }
+  const TR = (x, y, z, sx = 1, sy = sx, sz = sx) => new T.Matrix4().compose(new V3(x, y, z), new T.Quaternion(), new V3(sx, sy, sz));
+  function glowSprite(parent, x, y, z, color, size, op) {
+    const s = new T.Sprite(new T.SpriteMaterial({ map:glowTex, color, blending:T.AdditiveBlending, depthWrite:false, transparent:true, opacity:op }));
+    s.position.set(x, y, z); s.scale.setScalar(size); parent.add(s); return s;
+  }
+  function addGlow(st, parent, x, y, z, color, size, op, flick) { const s = glowSprite(parent, x, y, z, color, size, op); st.fx.push({ m:s.material, base:op, flick:flick ? rr(1, 20) : 0 }); return s; }
+  function addSteam(st, parent, x, y, z, col, n, rise) {
+    const puffs = [];
+    for (let i = 0; i < n; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map:glowTex, color:col, transparent:true, depthWrite:false, opacity:0 })); parent.add(s); puffs.push(s); }
+    st.ticks.push(t => puffs.forEach((s, i) => { const p = (t * .3 + i / n) % 1; s.position.set(x + Math.sin(t * 1.3 + i * 2.1) * .06 * p, y + p * rise, z); s.scale.setScalar(.1 + p * .3); s.material.opacity = Math.sin(p * PI) * .32 * st.lit * st.vis; }));
+  }
+
+  /* ---------- Farben und wiederkehrende Kleinteile */
+  const C = { honey:0xd8c193, stone:0xd2c9b0, stoneD:0x9c968a, brick:0x9c4f3a, brickD:0x7a3b2c, slate:0x4b505b, tile:0x8b4a36, woodD:0x2f1c10, wood:0x6b4226, woodL:0x9a6b3e, mahog:0x4d2415,
+    brass:0xc99a3c, cream:0xefe5cc, ink:0x231a12, glow:0xffc56b, grass:0x6d7a45, leaf:0x5b6b3a, sand:0xa69269, steel:0x5e665c, iron:0x2a2d2f, poppy:0xc23a2b, water:0x4f8088, white:0xf1ede3, black:0x1b1a1c,
+    snow:0xf3f7fc, pine:0x25483c, ivory:0xf0e8d6, blue:0x3c5a8c, gold:0xe6b84c, red:0xb03a2d };
+  const BR = { m:.3, r:.35 }, GL = { e:C.glow, ei:1 };
+  const tree = (k, x, y, z, s) => { k.cyl(.05 * s, .07 * s, .5 * s, C.wood, x, y, z, { seg:6 }); k.ball(.38 * s, C.leaf, x, y + .75 * s, z, { seg:8, hseg:6, flat:1 }); k.ball(.26 * s, 0x66773f, x + .2 * s, y + .6 * s, z + .1 * s, { seg:7, hseg:5, flat:1 }); };
+  const pine = (k, x, y, z, s) => {
+    k.cyl(.06 * s, .08 * s, .3 * s, 0x4a3323, x, y, z, { seg:5 });
+    [[.5, .7, .25, .26, .34, .63], [.4, .6, .7, .215, .3, 1.02], [.27, .5, 1.15, .175, .3, 1.37]].forEach(([r, h, b, sr, sh, sb]) => {
+      k.cone(r * s, h * s, C.pine, x, y + b * s, z, { seg:7, flat:1 }); k.cone(sr * s, sh * s, C.snow, x, y + sb * s, z, { seg:7 });
+    });
+  };
+  const book = (k, col, w, d, t, y, ry) => {
+    const g = k.sub(0, y, 0, ry), c = .022;
+    g.box(w, c, d, col, 0, 0, 0); g.box(w, c, d, col, 0, t - c, 0); g.box(c, t, d, col, -w / 2 + c / 2, 0, 0);
+    g.box(w - .07, t - 2 * c, d - .07, C.cream, .015, c, 0);
+    [.28, .7].forEach(f => g.box(c + .006, .02, d * .96, C.brass, -w / 2 + c / 2, t * f, 0, BR));
+  };
+  function baseDisc(k, isReal) {
+    if (isReal) { k.cyl(2.12, 2.18, .07, C.brass, 0, 0, 0, { seg:40, r:.4, m:.3 }); k.cyl(2.02, 2.06, .1, 0x3a2414, 0, .07, 0, { seg:40, r:.85 }); }
+    else { k.cyl(2.12, 2.18, .07, 0xb9cfe6, 0, 0, 0, { seg:40, r:.3, m:.3 }); k.cyl(2.02, 2.06, .1, 0xe9f1fa, 0, .07, 0, { seg:40, r:.5 }); }
+    return .17;
+  }
+
+  /* ---------- Die Miniaturen der realen Welt */
+  const BUILD = {
+    belfast(k, st, y) {                                     // Little Lea und der Kleiderschrank
+      const h = k.sub(-.75, y, -.85, .12);
+      h.box(1.7, 1, .95, C.brick, 0, 0, 0); h.gable(1.82, .62, 1.07, C.slate, 0, 1, 0);
+      h.box(.62, 1.25, .5, C.brick, -.42, 0, .5); h.gable(.6, .42, .72, C.slate, -.42, 1.25, .5, { ry:PI / 2 });
+      h.box(.16, .5, .16, C.brickD, -.62, 1.25, -.2); h.box(.16, .5, .16, C.brickD, .55, 1.25, -.15);
+      [[.25, .58], [.62, .58], [.25, .16], [.62, .16]].forEach(([x, yy]) => h.box(.2, .26, .03, C.glow, x, yy, .48, GL));
+      h.box(.24, .3, .03, C.glow, -.42, .72, .755, GL); h.box(.22, .42, .03, C.woodD, -.42, 0, .755);
+      const w = k.sub(.62, y, .5, -.32);
+      w.box(1.36, .13, .64, C.woodD, 0, 0, 0); w.box(1.24, 1.9, .5, C.mahog, 0, .13, -.03);
+      w.box(1.44, .11, .7, C.woodD, 0, 2.03, 0); w.box(1.3, .07, .6, C.mahog, 0, 2.14, 0);
+      w.gable(1.1, .26, .1, C.mahog, 0, 2.21, .2); w.ball(.07, C.brass, 0, 2.34, .26, BR);
+      w.box(.6, 1.74, .05, 0x5a2c19, -.31, .2, .245); [1.2, .38].forEach(yy => w.box(.42, .62, .02, 0x6b3620, -.31, yy, .275)); w.ball(.035, C.brass, -.06, 1.05, .3, BR);
+      w.box(.58, 1.72, .02, 0xdff0ff, .31, .21, .225, { e:0xbfe2ff, ei:1.5 });                    // das offene Fach leuchtet kühl
+      w.box(.2, 1.15, .05, 0x5b4636, .2, .62, .25, { rz:.04 }); w.box(.17, 1.05, .05, 0x7a6a58, .43, .7, .25, { rz:-.05 });   // Pelzmäntel
+      const d = w.sub(.62, .2, .25, 1.15);                                                        // offene Tür, im Scharnier gedreht
+      d.box(.6, 1.74, .05, 0x5a2c19, -.3, 0, 0); [1, .18].forEach(yy => d.box(.42, .62, .02, 0x6b3620, -.3, yy, .03)); d.ball(.035, C.brass, -.54, .85, .05, BR);
+      w.ball(.36, C.snow, .36, .13, .44, { sy:.2 });
+      st.portal = new T.Object3D(); st.portal.position.set(.31, 1.3, .3); w.parent.add(st.portal);
+      addGlow(st, w.parent, .34, 1.1, .42, 0xbfe2ff, 1.7, .4);
+      const n = 18, geo = new T.BufferGeometry(), arr = new Float32Array(n * 3); geo.setAttribute('position', new T.BufferAttribute(arr, 3));
+      const pm = new T.PointsMaterial({ map:flakeTex, size:.09, transparent:true, depthWrite:false, color:0xffffff, opacity:.9 });
+      w.parent.add(new T.Points(geo, pm)); st.fx.push({ m:pm, base:.9 });
+      st.ticks.push(t => { for (let i = 0; i < n; i++) { const p = (t * .22 + i / n) % 1, a = i * 2.4; arr[i * 3] = .31 + Math.sin(a) * .22 + Math.sin(t + a) * .05; arr[i * 3 + 1] = 1.7 - p * 1.55 + Math.cos(a * 1.7) * .1; arr[i * 3 + 2] = .3 + p * .75; } geo.attributes.position.needsUpdate = true; });
+      return { pin:[.5, 3.05, .45], eye:1.3 };
+    },
+    westfront(k, st, y) {                                   // Schützengraben, Gewehr mit Helm, Mohn
+      k.cyl(1.97, 2, .06, 0x6b563f, 0, y, 0, { seg:32 });
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 8; i++) { const a = -.92 + (i + (r % 2) * .5) * .26; k.ball(.19, C.sand, Math.sin(a) * 1.45, y + .14 + r * .17, -Math.cos(a) * 1.25 + .35, { sy:.5, sz:.72, ry:-a, seg:10, hseg:6 }); }
+      for (let i = 0; i < 6; i++) k.box(.2, .03, .72, C.woodL, -.75 + i * .3, y + .06, .05, { ry:i % 2 ? .05 : -.05 });
+      [-1.2, -.4, .4, 1.2].forEach((x, i) => k.cyl(.025, .03, .52, C.wood, x, y + .04, 1.25, { rz:i % 2 ? .12 : -.1, seg:6 }));
+      for (let i = 0; i < 9; i++) k.torus(.17, .012, C.iron, -1.2 + i * .3, y + .27, 1.25, { ry:PI / 2 + (i % 2 ? .3 : -.3), seg:14, rseg:5, m:.5, r:.5 });
+      k.box(.07, 1.2, .05, C.wood, .25, y + .04, .45, { rz:.06 }); k.box(.1, .34, .07, C.wood, .27, y + .04, .45, { rz:.06 }); k.cyl(.018, .018, .45, C.iron, .21, y + 1.2, .45, { rz:.06, seg:6 });
+      k.lathe([[0, .2], [.1, .19], [.19, .15], [.24, .08], [.26, .03], [.4, 0], [.41, -.015], [.25, 0]], C.steel, .19, y + 1.52, .45, { rz:.2, r:.5, m:.35 });
+      [[-.9, .75, .42], [-.6, .95, .5], [-.35, .7, .36], [.75, .9, .46], [1.05, .6, .4], [.9, .25, .52], [-1.15, .35, .38], [1.3, .95, .34], [-.2, 1.05, .3]].forEach(([x, z, hh]) => {
+        k.cyl(.012, .014, hh, 0x4c6a35, x, y + .05, z, { seg:5 }); k.ball(.09, C.poppy, x, y + .06 + hh, z, { sy:.55, e:0x5a0d06, ei:.7 }); k.ball(.03, C.black, x, y + .09 + hh, z);
+      });
+      return { pin:[.2, 2.45, .45], eye:1 };
+    },
+    magdalen(k, st, y) {                                    // Magdalen Tower, Kreuzgang, Bücherstapel
+      const t = k.sub(-.95, y, -.8, .1);
+      t.box(.92, 3.3, .92, C.honey, 0, 0, 0); [1.05, 2, 2.95].forEach(h => t.box(.99, .06, .99, C.stone, 0, h, 0));
+      for (let f = 0; f < 4; f++) { const s = t.sub(0, 0, 0, f * PI / 2); [-.2, .2].forEach(x => { s.box(.17, .62, .03, 0x3a2a1c, x, 2.18, .46, { e:C.glow, ei:.4 }); s.box(.12, .3, .03, 0x3a2a1c, x, 1.4, .46); }); s.box(.14, .34, .03, 0x3a2a1c, 0, .5, .46); }
+      t.box(1.04, .12, 1.04, C.stone, 0, 3.3, 0);
+      for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) { t.box(.13, .14, .08, C.stone, i * .22, 3.42, s * .48); t.box(.08, .14, .13, C.stone, s * .48, 3.42, i * .22); }
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { t.cyl(.07, .08, .75, C.stone, sx * .48, 3.3, sz * .48, { seg:8 }); t.cone(.1, .4, C.stone, sx * .48, 4.05, sz * .48, { seg:8 }); }
+      for (const [x, z] of [[0, .5], [0, -.5], [.5, 0], [-.5, 0]]) { t.cyl(.045, .05, .5, C.stone, x, 3.3, z, { seg:6 }); t.cone(.07, .26, C.stone, x, 3.8, z, { seg:6 }); }
+      const c = k.sub(.5, y, -.98, 0);
+      c.box(1.95, .9, .64, C.honey, 0, 0, 0); c.box(2.01, .07, .7, C.stone, 0, .9, 0);
+      for (let i = 0; i < 9; i++) c.box(.13, .13, .08, C.stone, -.9 + i * .225, .97, .31);
+      for (let i = 0; i < 6; i++) { c.box(.17, .36, .03, C.glow, -.76 + i * .3, .3, .325, GL); c.gable(.03, .1, .17, C.glow, -.76 + i * .3, .66, .325, { ry:PI / 2, e:C.glow, ei:1 }); }
+      k.box(1.7, .03, .9, C.grass, -.78, y, .38, { ry:.1 });
+      tree(k, 1.6, y, -.15, .9); tree(k, 1.35, y, .4, .7);
+      const b = k.sub(.6, y, .9, -.2); let h = 0;
+      [[0x6e1f1f, 1, .7, .17, .05], [0x23402f, .92, .64, .15, -.12], [0x1f2f4a, .96, .68, .2, .1], [0x9a6a2a, .84, .6, .13, -.2], [0x4a2340, .78, .56, .16, .28]].forEach(([col, w, d, th, rot]) => { book(b, col, w, d, th, h, PI / 2 + rot); h += th; });
+      b.box(.03, .005, .5, C.red, .06, h, .1);
+      k.cyl(.16, .2, .05, C.brass, -.35, y, 1.3, BR); k.cyl(.05, .05, .4, C.cream, -.35, y + .05, 1.3); k.cone(.035, .11, 0xffd27a, -.35, y + .46, 1.3, { seg:6, e:0xffb347, ei:2 });
+      addGlow(st, k.parent, -.35, y + .56, 1.3, 0xffb85a, 1.5, .8, true);
+      return { pin:[.6, 1.75, .9], eye:1.35 };
+    },
+    kilns(k, st, y) {                                       // Backsteinhaus, Ziegelofen, Teich, Schreibtisch mit Schreibmaschine
+      const h = k.sub(-.45, y, -.88, -.08);
+      h.box(2.1, .78, .92, C.brick, 0, 0, 0); h.gable(2.22, .6, 1.06, C.tile, 0, .78, 0);
+      [-.6, .5].forEach(x => { h.box(.34, .3, .3, C.brick, x, .82, .3); h.gable(.36, .2, .36, C.tile, x, 1.12, .3, { ry:PI / 2 }); h.box(.18, .18, .02, C.glow, x, .88, .455, GL); });
+      [[-.95, -.1], [.98, -.15]].forEach(([x, z]) => { h.box(.17, .75, .17, C.brickD, x, .95, z); h.cyl(.04, .05, .12, 0xb5653f, x, 1.7, z, { seg:8 }); });
+      [-.8, -.38, .38, .8].forEach(x => { h.box(.24, .3, .03, C.white, x, .3, .462); h.box(.19, .25, .03, C.glow, x, .325, .47, GL); });
+      h.box(.24, .46, .03, 0x35513f, 0, 0, .47); h.box(.4, .04, .2, C.tile, 0, .5, .52, { rx:.3 });
+      k.lathe([[0, 0], [.46, 0], [.46, .5], [.34, .95], [.19, 1.4], [.16, 1.62], [.12, 1.62]], C.brickD, 1.48, y, -.72, { seg:14 }); k.box(.2, .26, .05, C.ink, 1.48, y, -.27);
+      k.cyl(.78, .78, .03, C.water, -1.15, y, .78, { seg:24, r:.12, m:.1, sz:.72 }); k.box(.5, .07, .16, C.woodL, -1.2, y + .03, .75, { ry:.5 });
+      [[-1.75, .5], [-1.68, .62], [-.6, 1.2], [-.7, 1.25], [-1.6, 1.05]].forEach(([x, z], i) => k.cyl(.012, .012, .3 + .06 * (i % 3), 0x66773f, x, y, z, { seg:4 }));
+      tree(k, 1.3, y, .15, .75); tree(k, -1.55, y, -.3, .8);
+      const d = k.sub(.55, y, .8, -.4);
+      d.box(1.25, .06, .72, C.wood, 0, .5, 0); [[-.56, -.3], [.56, -.3], [-.56, .3], [.56, .3]].forEach(([x, z]) => d.box(.07, .5, .07, C.woodD, x, 0, z));
+      d.box(.45, .16, .6, C.woodD, .34, .34, 0); d.ball(.025, C.brass, .34, .42, .31, BR);
+      const t = d.sub(-.14, .56, -.02, 0), TB = { r:.35, m:.3 };
+      t.box(.62, .09, .5, C.black, 0, 0, 0, TB); t.box(.6, .2, .2, C.black, 0, .09, -.14, TB); t.box(.58, .03, .3, 0x26262a, 0, .13, .08, { rx:.38, r:.4 });
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) t.cyl(.023, .023, .018, C.cream, -.25 + i * .062 + (r % 2) * .02, .112 + r * .034, .2 - r * .075, { seg:8, rx:.38 });
+      t.box(.34, .02, .04, C.cream, 0, .088, .275);
+      t.rod(.055, .74, 0x141416, 0, .33, -.16, 'x', { r:.6 }); [-.385, .385].forEach(x => t.rod(.07, .03, C.brass, x, .33, -.16, 'x', BR));
+      const p = t.sub(0, .36, -.2, 0); p.parent.rotation.x = -.18;
+      p.box(.44, .52, .008, C.cream, 0, 0, 0); for (let i = 0; i < 5; i++) p.box(i === 4 ? .16 : .32, .012, .006, 0x6a6258, i === 4 ? -.08 : 0, .44 - i * .06, .005);
+      t.torus(.13, .012, C.brass, 0, .2, -.03, { arc:PI, rseg:5, seg:12, m:.3, r:.35 }); t.rod(.012, .2, 0xbfc3c7, -.36, .42, -.12, 'z', { m:.5, r:.3 });
+      d.cyl(.05, .06, .09, 0x1c2230, .46, .56, .2, { seg:10, r:.2 }); d.cyl(.025, .03, .03, 0x1c2230, .46, .65, .2, { seg:8 });
+      const q = d.sub(.44, .585, -.06, .45); q.rod(.012, .32, C.woodL, 0, 0, 0, 'z', { seg:6 }); q.cone(.014, .06, 0xbfc3c7, 0, -.03, .19, { seg:6, rx:PI / 2, m:.5, r:.3 });
+      [0, 1, 2].forEach(i => d.box(.3, .006, .4, C.cream, .3 + i * .01, .56 + i * .007, -.12, { ry:.08 * i - .05 }));
+      return { pin:[.5, 1.8, .8], eye:1.1 };
+    },
+    'eagle-and-child'(k, st, y) {                           // Pubfassade mit Wirtshausschild, Tisch mit Teekanne, Pfeife und Krug
+      const p = k.sub(-.3, y, -.88, 0);
+      p.box(1.5, 2, .85, 0xe0cd98, 0, 0, 0); p.box(1.54, .62, .87, 0xd2bd84, 0, 0, 0); p.gable(1.6, .5, .97, C.slate, 0, 2, 0);
+      p.box(.3, .26, .24, 0xe0cd98, 0, 2.05, .3); p.gable(.32, .16, .3, C.slate, 0, 2.31, .3, { ry:PI / 2 }); p.box(.16, .15, .02, 0x3a3020, 0, 2.1, .425);
+      [-.62, .62].forEach(x => { p.box(.2, .6, .3, C.brickD, x, 2.1, -.15); p.cyl(.04, .05, .1, 0xb5653f, x, 2.7, -.15, { seg:8 }); });
+      for (let f = 0; f < 3; f++) [-.45, 0, .45].forEach((x, i) => { if (f === 0 && i === 1) return; p.box(.3, .38, .03, C.white, x, .14 + f * .64, .43); p.box(.24, .32, .03, f < 2 ? C.glow : 0x4a4436, x, .17 + f * .64, .44, f < 2 ? GL : null); });
+      p.box(.3, .5, .04, 0x22344d, 0, 0, .44); p.box(1.3, .12, .03, 0x22344d, 0, .65, .44);
+      p.box(.04, .04, .5, C.iron, .72, 1.44, .64);
+      const s = p.dyn(.72, 1.42, .84); s.box(.03, .42, .36, 0x24406b, 0, -.46, 0); [-.02, .02].forEach(x => s.ball(.075, C.gold, x, -.25, 0, { sx:.3, m:.3, r:.4 }));
+      st.ticks.push(t => { s.parent.rotation.z = Math.sin(t * 1.1) * .12; });
+      const n = k.sub(1.18, y, -.93, 0); n.box(.85, 1.5, .75, C.stone, 0, 0, 0); n.gable(.95, .4, .85, C.slate, 0, 1.5, 0); [.25, .85].forEach(yy => [-.2, .2].forEach(x => n.box(.2, .3, .03, 0x4a4436, x, yy, .38)));
+      k.box(3.1, .03, .5, C.stoneD, .15, y, -.25);
+      const t = k.sub(.5, y, .85, .25);
+      t.cyl(.62, .62, .05, 0x4a2f1c, 0, .55, 0, { seg:28, r:.5 }); t.cyl(.06, .08, .55, C.woodD, 0, 0, 0, { seg:10 }); t.cyl(.3, .34, .04, C.woodD, 0, 0, 0, { seg:18 });
+      const tp = t.sub(-.2, .6, -.1, .5), TP = { r:.22 };
+      tp.lathe([[0, 0], [.11, 0], [.185, .05], [.21, .13], [.185, .215], [.12, .265], [.085, .275]], 0x5d2f1b, 0, 0, 0, TP);
+      tp.lathe([[0, .325], [.03, .32], [.045, .3], [.09, .285], [.095, .272]], 0x5d2f1b, 0, 0, 0, TP); tp.ball(.028, 0x5d2f1b, 0, .34, 0, TP);
+      tp.tube([[.17, .08, 0], [.25, .11, 0], [.3, .19, 0], [.335, .25, 0]], .026, 0x5d2f1b, TP); tp.torus(.085, .02, 0x5d2f1b, -.2, .15, 0, { arc:PI, rz:PI / 2, r:.22 });
+      addSteam(st, tp.parent, .35, .3, 0, 0xffffff, 3, .55);
+      const pt = t.sub(.3, .6, .02, 0); pt.cyl(.075, .065, .17, 0xc47a1e, 0, 0, 0, { r:.15, e:0x5a2f05, ei:.6 }); pt.cyl(.078, .078, .03, 0xfff2d6, 0, .17, 0); pt.torus(.05, .012, 0xd9cfc0, .09, .09, 0, { arc:PI, rz:-PI / 2, r:.2 });
+      const pp = t.sub(.02, .6, .32, -.6);
+      pp.lathe([[0, 0], [.035, 0], [.05, .03], [.052, .09], [.045, .1], [.035, .1], [.03, .03]], 0x4a2a18, -.12, .02, 0, { r:.35 });
+      pp.rod(.016, .2, 0x4a2a18, 0, .035, 0, 'x', { r:.35, seg:8 }); pp.rod(.011, .2, 0x15120f, .19, .035, 0, 'x', { seg:8, r:.3 }); pp.cyl(.03, .03, .006, 0xff7a2a, -.12, .112, 0, { e:0xff6a1a, ei:1.5, seg:8 });
+      addSteam(st, pp.parent, -.12, .14, 0, 0xcfc8bd, 2, .4);
+      t.box(.3, .006, .4, C.cream, -.06, .6, -.34, { ry:.3 }); t.box(.3, .006, .4, C.cream, -.04, .607, -.32, { ry:.15 });
+      [[-.98, .1], [.78, -.62]].forEach(([x, z]) => { t.cyl(.2, .2, .04, C.wood, x, .36, z); [0, 2.1, 4.2].forEach(a => t.cyl(.02, .026, .36, C.woodD, x + Math.cos(a) * .13, 0, z + Math.sin(a) * .13, { seg:5 })); });
+      return { pin:[.5, 1.75, .85], eye:1.1 };
+    },
+    bbc(k, st, y) {                                         // Broadcasting House, Sperrballon, Studiotisch mit Mikrofon
+      const b = k.sub(-.55, y, -.78, .25), PS = 0xd8d2c2;
+      b.box(1.3, 1.7, 1, PS, 0, 0, -.25); b.cyl(.65, .65, 1.7, PS, 0, 0, .25, { seg:24 });
+      for (let i = 0; i < 5; i++) { const yy = .3 + i * .27, wm = { e:C.glow, ei:.14 }; b.cyl(.656, .656, .09, 0x39424a, 0, yy, .25, Object.assign({ seg:24 }, wm)); b.box(1.312, .09, .9, 0x39424a, 0, yy, -.3, wm); }
+      b.box(.9, .3, .7, PS, 0, 1.7, -.3); b.cyl(.42, .42, .3, PS, 0, 1.7, .2, { seg:20 });
+      b.cyl(.012, .03, 1, C.iron, 0, 2, .1, { seg:6 }); b.ball(.035, 0xff4a3a, 0, 3.02, .1, { e:0xff3020, ei:1.8 });
+      const rings = [0, 1, 2].map(() => { const m = new T.Mesh(new T.TorusGeometry(1, .012, 5, 40), new T.MeshBasicMaterial({ color:0xffd9a0, transparent:true, opacity:0, depthWrite:false, blending:T.AdditiveBlending })); m.rotation.x = PI / 2; m.position.set(0, 3.02, .1); m.userData.keep = true; b.parent.add(m); return m; });
+      st.ticks.push(t => rings.forEach((m, i) => { const p = (t * .35 + i / 3) % 1; m.scale.setScalar(.15 + p * 1.25); m.material.opacity = (1 - p) * .5 * st.lit * st.vis; }));
+      const bl = k.dyn(1.3, y + 3.5, -.95), BL = { r:.4, m:.3 };
+      bl.ball(.36, 0xb9bcc0, 0, 0, 0, Object.assign({ sx:1.7, sy:.9, sz:.9 }, BL)); bl.box(.3, .26, .03, 0xa9acb0, -.55, -.13, 0, BL); bl.box(.3, .03, .26, 0xa9acb0, -.55, -.015, 0, BL);
+      st.ticks.push(t => { bl.parent.position.y = y + 3.5 + Math.sin(t * .5) * .06; bl.parent.rotation.y = Math.sin(t * .3) * .25; });
+      k.cyl(.006, .006, 3.4, 0x8a8a8a, 1.3, y, -.95, { seg:4, noShadow:1 });
+      const t = k.sub(.6, y, .75, -.3);
+      t.box(1.14, .04, .66, C.wood, 0, .42, 0); t.box(1.1, .05, .62, 0x2f4a3a, 0, .46, 0); [[-.5, -.26], [.5, -.26], [-.5, .26], [.5, .26]].forEach(([x, z]) => t.box(.06, .42, .06, C.woodD, x, 0, z));
+      const m = t.sub(-.14, .51, -.05, 0), ST = { m:.5, r:.3 };
+      m.cyl(.17, .2, .04, C.black, 0, 0, 0, { seg:18, r:.35, m:.4 }); m.cyl(.022, .022, .3, 0x8d8f93, 0, .04, 0, Object.assign({ seg:8 }, ST));
+      m.box(.36, .025, .03, 0x8d8f93, 0, .33, 0, ST); [-.17, .17].forEach(x => m.box(.025, .3, .03, 0x8d8f93, x, .33, 0, ST));
+      const hd = m.sub(0, .63, 0, 0); hd.parent.rotation.x = PI / 2; hd.parent.scale.set(1, 1, 1.3);
+      hd.cyl(.15, .15, .11, 0x3a3128, 0, -.055, 0, { seg:8, r:.4, m:.4 }); hd.cyl(.115, .115, .125, 0x8a7a58, 0, -.0625, 0, { seg:8, r:.45, m:.4 });
+      t.box(.26, .006, .34, C.cream, .28, .51, .06, { ry:-.2 }); t.box(.26, .006, .34, C.cream, .3, .517, .04, { ry:-.05 });
+      t.box(.16, .1, .08, 0xd43a2a, .42, .51, -.22, { e:0xff2a1a, ei:1.6 });
+      addGlow(st, t.parent, .42, .58, -.2, 0xff4030, .9, .5);
+      const r = k.sub(-1.25, y, .95, .5);
+      r.box(.4, .3, .28, C.woodD, 0, 0, 0); r.box(.46, .34, .24, 0x5a3a22, 0, .3, 0, { r:.4 }); r.rod(.1, .012, 0xcbb994, -.08, .48, .122, 'z', { seg:16 });
+      r.box(.12, .05, .012, C.glow, .13, .52, .122, { e:C.glow, ei:1.3 }); [.09, .17].forEach(x => r.rod(.02, .02, C.brass, x, .4, .125, 'z', BR));
+      return { pin:[.5, 1.95, .7], eye:1.25 };
+    },
+    cambridge(k, st, y) {                                   // Torhaus aus rotem Backstein, Stocherkahn auf der Cam, Lesepult
+      const g = k.sub(-.25, y, -.9, 0), RB = 0x8f4a3a;
+      g.box(.9, 1.55, .7, RB, 0, 0, 0);
+      [-.45, .45].forEach(x => { g.cyl(.21, .21, 1.95, 0x8a4636, x, 0, .33, { seg:8 }); for (let i = 0; i < 8; i++) g.box(.08, .12, .08, C.stone, x + Math.cos(i * PI / 4) * .19, 1.95, .33 + Math.sin(i * PI / 4) * .19); });
+      for (let i = -1; i <= 1; i++) g.box(.14, .13, .1, C.stone, i * .26, 1.55, .3);
+      g.box(.4, .62, .04, 0x24180f, 0, 0, .36); g.gable(.04, .2, .4, 0x24180f, 0, .62, .36, { ry:PI / 2 });
+      g.box(.36, .34, .06, C.stone, 0, .95, .37); g.box(.26, .24, .03, C.glow, 0, 1, .4, GL);
+      [-.92, .92].forEach(x => { g.box(.95, .85, .62, 0x944e3c, x, 0, -.02); g.gable(.99, .42, .7, C.slate, x, .85, -.02); [-.26, 0, .26].forEach(dx => g.box(.15, .3, .03, C.glow, x + dx, .3, .3, GL)); g.box(.14, .5, .14, C.brickD, x + .25 * Math.sign(x), .95, -.15); });
+      k.box(2.5, .025, .6, C.water, -.55, y, .32, { ry:.12, r:.12, m:.1 });
+      const pu = k.sub(-.95, y + .03, .36, .12); pu.box(.8, .07, .22, C.woodL, 0, 0, 0); pu.box(.2, .05, .18, 0x8f2f2a, -.1, .07, 0); pu.cyl(.012, .012, .9, C.wood, .3, .05, .02, { rz:-.35, seg:5 });
+      k.cyl(.06, .09, .6, C.wood, -1.6, y, -.15, { seg:6 }); k.ball(.5, 0x7d8a4a, -1.6, y + .75, -.15, { sy:.85, seg:9, hseg:6, flat:1 }); k.ball(.36, 0x74823f, -1.35, y + .55, .05, { sy:.9, seg:8, hseg:6, flat:1 });
+      const l = k.sub(.75, y, .85, -.35);
+      l.box(.5, .06, .5, C.woodD, 0, 0, 0); l.box(.34, .05, .34, C.woodD, 0, .06, 0); l.cyl(.055, .07, .85, C.wood, 0, .11, 0, { seg:8 });
+      const top = l.sub(0, .98, .02, 0); top.parent.rotation.x = .55;
+      top.box(.78, .045, .56, C.wood, 0, 0, 0); top.box(.78, .05, .03, C.woodD, 0, .045, .27);
+      [-1, 1].forEach(s => { const pg = top.sub(s * .17, .05, 0, 0); pg.parent.rotation.z = -s * .08; pg.box(.33, .03, .46, C.cream, 0, 0, 0); for (let i = 0; i < 6; i++) pg.box(.24, .004, .014, 0x4a4034, .01 * s, .031, -.17 + i * .06); });
+      top.box(.07, .004, .07, C.red, -.27, .084, -.17); top.box(.035, .005, .035, C.gold, -.27, .086, -.17, BR); top.box(.012, .004, .5, C.red, 0, .082, .02);
+      return { pin:[.75, 2, .85], eye:1.2 };
+    },
+    'headington-quarry'(k, st, y) {                         // Dorfkirche mit Glockengiebel, Eibe, Grabplatte
+      k.cyl(1.92, 1.96, .03, 0x55653d, 0, y, 0, { seg:32 });
+      const c = k.sub(-.35, y + .03, -.78, .1), LS = 0xcdc3a6, RF = 0x5b4737;
+      c.box(1.9, .82, .82, LS, 0, 0, 0); c.gable(1.98, .78, .94, RF, 0, .82, 0);
+      c.box(.72, .66, .62, LS, 1.25, 0, 0); c.gable(.76, .6, .72, RF, 1.25, .66, 0);
+      [-.13, .13].forEach(z => c.box(.1, .44, .08, LS, -.95, 1.5, z)); c.gable(.14, .16, .4, LS, -.95, 1.94, 0, { ry:PI / 2 }); c.ball(.06, C.brass, -.95, 1.68, 0, BR);
+      c.box(.44, .5, .4, LS, -.3, 0, .58); c.gable(.4, .3, .52, RF, -.3, .5, .58, { ry:PI / 2 }); c.box(.2, .34, .03, C.woodD, -.3, 0, .785);
+      [.2, .6].forEach(x => { c.box(.13, .4, .03, C.glow, x, .22, .415, GL); c.gable(.03, .1, .13, C.glow, x, .62, .415, { ry:PI / 2, e:C.glow, ei:1 }); });
+      c.box(.16, .36, .03, C.glow, 1.25, .16, .315, GL);
+      k.cyl(.07, .09, .2, C.wood, 1.5, y, -.15, { seg:6 }); k.cone(.5, 1.2, 0x2f3f2a, 1.5, y + .15, -.15, { seg:8, flat:1 }); k.cone(.36, .8, 0x354830, 1.5, y + .85, -.15, { seg:8, flat:1 });
+      [[-1.3, .5, .1], [-.95, .95, -.15], [-1.5, 1, .2], [1.4, .7, -.1], [-.45, 1.4, .05]].forEach(([x, z, r]) => { k.box(.22, .3, .06, C.stoneD, x, y + .03, z, { ry:r }); k.rod(.11, .06, C.stoneD, x, y + .33, z, 'z', { seg:10 }); });
+      const g = k.sub(.5, y + .03, .9, -.25);
+      g.box(1.25, .05, .62, C.stoneD, 0, 0, 0); g.box(1.15, .08, .52, 0xe3dfd2, 0, .05, 0);
+      g.box(.2, .006, .03, 0x8f8b80, -.4, .131, 0); g.box(.03, .006, .12, 0x8f8b80, -.44, .131, 0);
+      for (let i = 0; i < 5; i++) g.box(.02, .005, i % 2 ? .3 : .38, 0x9c988c, -.2 + i * .11, .131, 0);
+      g.torus(.1, .03, 0x4d6a3a, .42, .16, 0, { rx:PI / 2, rseg:6, seg:14 }); [[.5, .05], [.36, -.07], [.42, .1]].forEach(([x, z], i) => g.ball(.03, i % 2 ? C.white : C.poppy, x, .2, z));
+      const ln = k.sub(1.3, y + .03, 1.1, 0); ln.box(.16, .03, .16, C.iron, 0, 0, 0); ln.box(.12, .2, .12, 0xffe2a6, 0, .03, 0, { e:C.glow, ei:1.7 }); ln.cone(.13, .1, C.iron, 0, .23, 0, { seg:4, ry:PI / 4 });
+      addGlow(st, ln.parent, 0, .14, 0, 0xffc56b, 1.5, .8, true);
+      return { pin:[.5, 1.55, .9], eye:.9 };
+    },
+    /* ---------- Die Miniaturen der Fantasiewelt */
+    laterne(k, st, y) {                                     // Laterne im Schnee, Schirm und Pakete des Fauns, Tannen
+      k.ball(1.9, C.snow, 0, y - .02, 0, { sy:.13, seg:24, hseg:8 });
+      const L = k.sub(.15, y + .14, .25, 0), IC = 0x1d2924, ir = o => Object.assign({ r:.45, m:.4 }, o);
+      L.lathe([[0, 0], [.2, 0], [.2, .07], [.12, .13], [.085, .3], [.06, .42]], IC, 0, 0, 0, ir({ seg:12 }));
+      L.cyl(.042, .055, 1.75, IC, 0, .4, 0, ir({ seg:10 })); [.75, 1.95].forEach(h => L.cyl(.07, .07, .05, IC, 0, h, 0, ir({ seg:10 })));
+      L.rod(.018, .52, IC, 0, 2.08, 0, 'x', ir({ seg:6 })); L.cyl(.12, .05, .12, IC, 0, 2.15, 0, ir({ seg:8 }));
+      L.cyl(.21, .125, .34, 0xffd88a, 0, 2.27, 0, { seg:4, e:0xffc45a, ei:2.1, r:.3 });
+      for (let i = 0; i < 4; i++) L.box(.024, .36, .024, IC, Math.cos(i * PI / 2) * .168, 2.26, Math.sin(i * PI / 2) * .168, ir());
+      L.cone(.27, .17, IC, 0, 2.61, 0, ir({ seg:4 })); L.ball(.035, IC, 0, 2.8, 0, ir()); L.cone(.02, .1, IC, 0, 2.82, 0, { seg:5 });
+      L.ball(.2, C.snow, 0, 2.7, 0, { sy:.3, seg:8, hseg:6 });
+      st.lampAt = new T.Object3D(); st.lampAt.position.set(0, 2.44, 0); L.parent.add(st.lampAt);
+      addGlow(st, L.parent, 0, 2.44, 0, 0xffc56a, 3.6, .95, true);
+      const u = k.sub(-.75, y + .5, .85, .5); u.parent.rotation.z = 1.2;
+      u.dome(.42, 0x8e3027, 0, 0, 0, { sy:.55, ds:1, r:.7 }); u.cyl(.012, .012, .66, 0x2a1c12, 0, -.42, 0, { seg:5 }); u.torus(.045, .012, 0x2a1c12, .045, -.42, 0, { arc:PI, rz:PI, rseg:5, seg:8 });
+      [[.8, .75, .3, .2, .24, .3], [1.05, .5, .22, .16, .2, -.4]].forEach(([x, z, w, h, d, r]) => { k.box(w, h, d, 0xa8845a, x, y + .17, z, { ry:r }); k.box(w + .006, h + .006, .025, 0xe9dcc0, x, y + .167, z, { ry:r }); k.box(.025, h + .006, d + .006, 0xe9dcc0, x, y + .167, z, { ry:r }); });
+      k.box(.18, .12, .16, 0xa8845a, .84, y + .37, .7, { ry:.9 });
+      for (let i = 0; i < 7; i++) k.ball(.045, 0xb4c6dc, .55 + i * .2, y + .2 - i * .012, -.2 - i * .1 + (i % 2 ? .06 : -.06), { sy:.25, sx:1.3 });
+      [[-1.3, -.8, 1.15], [-.4, -1.4, 1.35], [.75, -1.25, 1], [1.5, -.5, .8], [-1.55, .2, .85]].forEach(([x, z, s]) => pine(k, x, y + .1, z, s));
+      return { pin:[.15, 3.65, .25], eye:1.6, zoom:1.05 };
+    },
+    steintisch(k, st, y) {                                  // geborstene Steinplatte auf einem Hügel, an dem der Schnee taut
+      k.ball(1.92, 0x7f8f58, 0, y - .05, 0, { sy:.2, seg:24, hseg:8 });
+      [[-1.5, .6, .5], [1.4, -.9, .45], [-.9, -1.5, .4], [1.2, 1.2, .42], [-1.6, -.5, .36]].forEach(([x, z, r]) => k.ball(r, C.snow, x, y + .04, z, { sy:.22, seg:10, hseg:6 }));
+      const t = k.sub(0, y + .3, .1, .15);
+      [[-.62, -.34], [.62, -.34], [-.62, .34], [.62, .34]].forEach(([x, z], i) => t.box(.3, .52, .3, 0x858b96, x, 0, z, { ry:.1 * (i - 1.5) }));
+      t.box(.26, .38, .26, 0x7c828d, 0, 0, 0, { ry:.4 });
+      const a = t.sub(-.02, .43, 0, 0); a.parent.rotation.z = -.12; a.box(.86, .17, 1, 0x9aa0aa, -.45, 0, 0); a.box(.12, .17, .3, 0x9aa0aa, .02, 0, -.3, { ry:.5 });
+      const b = t.sub(.04, .43, 0, 0); b.parent.rotation.z = .1; b.box(.84, .17, 1, 0x9399a3, .46, 0, 0); b.box(.1, .17, .26, 0x9399a3, 0, 0, .28, { ry:-.5 });
+      t.box(.05, .36, .9, 0xffe2a0, .01, .14, 0, { e:0xffcf7a, ei:2.3 });                         // Morgenlicht im Riss
+      [[-.5, .66, .2, .3], [.55, .64, -.25, -.5], [.35, .62, .3, 1.2]].forEach(([x, yy, z, r]) => t.torus(.11, .016, 0xd9c9a0, x, yy, z, { rx:PI / 2, rz:r, arc:4.2, rseg:5, seg:12 }));   // zernagte Stricke
+      [[-1.1, 1], [-.8, 1.3], [.9, 1.35], [1.25, .7], [.2, 1.55], [-1.45, .1]].forEach(([x, z], i) => { k.cyl(.01, .01, .16, 0x4f7a3a, x, y + .14, z, { seg:4 }); k.ball(.04, i % 2 ? 0xfff3b0 : 0xffffff, x, y + .32, z, { e:i % 2 ? 0x8a7a20 : 0x777777, ei:.5 }); });
+      addGlow(st, t.parent, 0, .95, 0, 0xffd590, 2.4, .7, true);
+      addGlow(st, t.parent, 0, 1.7, 0, 0xffdc9a, 1, .34).scale.set(.9, 3, 1);
+      return { pin:[0, 2.5, .1], eye:1 };
+    },
+    'cair-paravel'(k, st, y) {                              // helle Burg mit vier Türmen, davor die vier Throne
+      k.ball(1.92, 0xd9d3c2, 0, y - .02, 0, { sy:.2, seg:24, hseg:8 }); k.ball(1.6, 0x7f9a5e, -.1, y + .08, -.1, { sy:.17, seg:20, hseg:6 });
+      const c = k.sub(-.1, y + .3, -.72, 0);
+      c.box(1.7, .75, .7, C.ivory, 0, 0, 0); c.gable(1.76, .42, .8, C.blue, 0, .75, 0);
+      for (let i = 0; i < 5; i++) { c.box(.15, .42, .03, 0xffe6a8, -.6 + i * .3, .16, .355, { e:0xffd27a, ei:1.2 }); c.gable(.03, .1, .15, 0xffe6a8, -.6 + i * .3, .58, .355, { ry:PI / 2, e:0xffd27a, ei:1.2 }); }
+      c.box(.8, 1.3, .6, C.ivory, 0, 0, -.45); for (let i = -1; i <= 1; i++) c.box(.16, .12, .62, C.ivory, i * .3, 1.3, -.45);
+      [[-.95, .3, 1.5], [.95, .3, 1.5], [-.95, -.55, 2], [.95, -.55, 2]].forEach(([x, z, h], i) => {
+        c.cyl(.22, .24, h, C.ivory, x, 0, z, { seg:12 }); c.cyl(.27, .27, .07, C.ivory, x, h, z, { seg:12 }); c.cone(.3, .62, C.blue, x, h + .07, z, { seg:12 });
+        c.ball(.04, C.gold, x, h + .72, z, BR); c.cyl(.008, .008, .45, C.gold, x, h + .72, z, { seg:4 });
+        const f = c.dyn(x, h + 1.15, z); f.box(.34, .2, .012, C.red, .18, -.2, 0, { e:0x3a0a06, ei:.6 }); f.box(.1, .1, .018, C.gold, .18, -.15, 0);
+        st.ticks.push(t => { f.parent.rotation.y = .5 + Math.sin(t * 1.4 + i * 1.7) * .35; });
+        [.45, .95].forEach(yy => c.box(.07, .16, .02, 0x2a3550, x, yy, z + .235));
+      });
+      const d = k.sub(.1, y + .3, .8, 0);
+      d.box(2.1, .07, .62, C.ivory, 0, 0, 0); d.box(1.9, .07, .5, 0xf6f0e2, 0, .07, 0); d.box(1.2, .05, .2, C.ivory, 0, 0, .38);
+      [[-.66, 0x9c2f2a], [-.22, 0x2f4f8c], [.22, 0x2f7a4c], [.66, 0x6a3a8a]].forEach(([x, col]) => {
+        const t = d.sub(x, .14, 0, -x * .28), GD = { m:.35, r:.3 };
+        t.box(.3, .2, .26, C.ivory, 0, 0, 0); t.box(.3, .05, .26, C.gold, 0, .2, 0, GD); t.box(.24, .03, .2, col, 0, .25, .01);
+        t.box(.3, .62, .05, C.gold, 0, .2, -.13, GD); t.gable(.05, .16, .3, C.gold, 0, .82, -.13, { ry:PI / 2, m:.35, r:.3 }); t.box(.2, .4, .02, col, 0, .32, -.1);
+        [-.14, .14].forEach(s => t.box(.04, .14, .24, C.gold, s, .25, 0, GD));
+        t.torus(.06, .014, C.gold, 0, .31, .02, { rx:PI / 2, rseg:5, seg:10, m:.35, r:.25, e:0x6a4a10, ei:.7 });
+      });
+      addGlow(st, d.parent, 0, .7, .1, 0xffd88a, 3, .35);
+      return { pin:[.1, 2.3, .8], eye:1.25, zoom:1.05 };
+    },
+    screwtape(k, st) {                                      // Schreibpult auf einer Basaltscholle: Briefe, Siegel, Aktenschrank
+      k.cyl(2.15, 1.75, .5, 0x2a2428, 0, -.5, 0, { seg:6, flat:1 }); k.cone(1.75, 1.7, 0x231e22, 0, -2.2, 0, { seg:6, flat:1, rx:PI });
+      [[-1.2, .3, 1.1, .4], [.6, -.9, .9, -.7], [1, .8, .8, 1.1], [-.3, 1.35, .7, .2]].forEach(([x, z, l, r]) => k.box(l, .02, .035, 0xd9401a, x, -.005, z, { ry:r, e:0xd9300c, ei:1.1 }));
+      const d = k.sub(.2, 0, .15, -.3), OX = 0x3a1512;
+      d.box(1.4, .66, .72, OX, 0, 0, 0, { r:.5 });
+      [-.42, .42].forEach(x => [.08, .3].forEach(yy => { d.box(.44, .18, .02, 0x4a1c16, x, yy, .365, { r:.45 }); d.ball(.022, C.brass, x, yy + .09, .385, BR); }));
+      d.box(1.46, .05, .78, 0x2c0f0d, 0, .66, 0, { r:.4 });
+      const sl = d.sub(0, .72, .12, 0); sl.parent.rotation.x = .2; sl.box(1.1, .03, .46, 0x1f3b2c, 0, 0, 0, { r:.7 });
+      d.box(1.4, .5, .2, OX, 0, .71, -.27, { r:.5 });
+      for (let i = 0; i < 5; i++) { [.74, .95].forEach(yy => d.box(.22, .18, .02, 0x120706, -.52 + i * .26, yy, -.165)); if (i % 2 === 0) d.box(.16, .12, .03, C.cream, -.52 + i * .26, .96, -.155, { rz:.1 }); }
+      const le = sl.sub(-.05, .032, 0, .15); le.box(.4, .006, .3, C.cream, 0, 0, 0); for (let i = 0; i < 5; i++) le.box(.3, .003, .012, 0x4a3f36, 0, .007, -.1 + i * .045);
+      le.cyl(.035, .035, .012, 0xc0261c, .13, .006, .1, { seg:10, e:0x7a0f08, ei:.9, r:.3 });
+      d.cyl(.055, .065, .08, 0x121014, .5, .71, .14, { seg:10, r:.25 }); d.cyl(.04, .04, .006, 0xff6a2a, .5, .79, .14, { seg:10, e:0xff5a1a, ei:2.2 });
+      const q = d.sub(.5, .79, .14, .4); q.parent.rotation.z = -.45; q.cyl(.006, .012, .5, 0x0e0c10, 0, 0, 0, { seg:5 }); q.box(.09, .3, .008, 0x17141a, .03, .2, 0);
+      d.cyl(.07, .09, .03, C.brass, -.5, .71, 0, BR); d.cyl(.015, .015, .3, C.brass, -.5, .74, 0, { seg:6, m:.3, r:.35 }); d.rod(.07, .3, 0x2f8a5a, -.44, 1.06, .02, 'x', { seg:12, e:0x2fd08a, ei:1.3, r:.25 });
+      addGlow(st, d.parent, -.44, 1, .1, 0x3fe09a, 1.6, .5);
+      [0, 1, 2, 3].forEach(i => d.box(.3, .012, .22, C.cream, .45, .71 + i * .012, -.06, { ry:.05 * i }));
+      const c = k.sub(-1.2, 0, .85, .9), CH = 0x2c0f0d;                                           // Stuhl mit zwei Hörnchen an der Lehne
+      c.box(.44, .06, .42, CH, 0, .4, 0); [[-.18, -.17], [.18, -.17], [-.18, .17], [.18, .17]].forEach(([x, z]) => c.box(.05, .4, .05, CH, x, 0, z));
+      c.box(.44, .95, .05, CH, 0, .46, -.19); c.box(.34, .5, .02, 0x7a1f1a, 0, .75, -.16); c.box(.38, .04, .36, 0x7a1f1a, 0, .46, .01);
+      [-1, 1].forEach(s => c.cone(.055, .26, 0x7a1f1a, s * .2, 1.4, -.19, { seg:6, rz:-s * .45 }));
+      const f = k.sub(1.25, 0, -.6, -.5), FM = { r:.45, m:.4 };
+      f.box(.5, 1.25, .55, 0x2b2f35, 0, 0, 0, FM);
+      [.08, .48, .88].forEach((yy, i) => { const o = i === 1 ? .14 : 0; f.box(.42, .32, .02, 0x353a41, 0, yy, .28 + o, FM); f.box(.14, .03, .03, C.brass, 0, yy + .2, .3 + o, BR); });
+      f.box(.4, .26, .14, 0x24272c, 0, .5, .34); f.box(.36, .2, .1, C.cream, 0, .6, .33);
+      addGlow(st, k.parent, 0, -1.3, 0, 0xff4a1a, 7.5, .5, true);
+      const n = 22, geo = new T.BufferGeometry(), arr = new Float32Array(n * 3); geo.setAttribute('position', new T.BufferAttribute(arr, 3));
+      const pm = new T.PointsMaterial({ map:flakeTex, size:.11, transparent:true, depthWrite:false, color:0xff7a3a, blending:T.AdditiveBlending, opacity:.9 });
+      const sparks = new T.Points(geo, pm); sparks.frustumCulled = false; k.parent.add(sparks); st.fx.push({ m:pm, base:.9 });
+      st.ticks.push(t => { for (let i = 0; i < n; i++) { const p = (t * .13 + i * .618) % 1, a = i * 2.39; arr[i * 3] = Math.cos(a) * (2.1 - p * .5) + Math.sin(t + i) * .1; arr[i * 3 + 1] = -1.2 + p * 3.4; arr[i * 3 + 2] = Math.sin(a) * (2.1 - p * .5); } geo.attributes.position.needsUpdate = true; });
+      st.ember = new T.PointLight(0xff5a2a, .9, 7, 1.4); st.ember.position.set(.3, 1.6, 1.9); k.parent.add(st.ember);
+      return { pin:[.2, 2.05, .15], eye:.7, zoom:1.1 };
+    },
+    perelandra(k, st) {                                     // ein Stück Venus-Ozean mit schwimmenden Pflanzeninseln, die auf den Wellen reiten
+      k.bowl(2.1, 0x2a8f80, 0, 0, 0, { sy:.62, r:.2, e:0x0f5a4c, ei:.45, op:.94 });
+      const wave = (x, z, t) => .07 * Math.sin(1.5 * x + t * 1.1) + .05 * Math.sin(2 * z - t * .9 + 1.3);
+      const wg = new T.RingGeometry(.02, 2.1, 44, 9); wg.rotateX(-PI / 2);
+      const water = new T.Mesh(wg, k.M(0x2f9a84, { r:.12, m:.15, e:0x6a5a16, ei:.22 })); water.userData.keep = true; water.receiveShadow = true; k.parent.add(water);
+      const wp = wg.attributes.position;
+      const rafts = [[-.4, .25, .95, 0xd88a4c], [1.05, -.65, .52, 0xd9786a], [.6, 1.15, .4, 0xb9c04e]].map(([x, z, r, col]) => { const g = k.dyn(x, 0, z); g.ball(r, col, 0, 0, 0, { sy:.13, seg:18, hseg:8 }); return [g, x, z]; });
+      st.ticks.push(t => {
+        for (let i = 0; i < wp.count; i++) { const x = wp.getX(i), z = wp.getZ(i); wp.setY(i, wave(x, z, t) * (1 - Math.pow(Math.hypot(x, z) / 2.1, 4))); }
+        wp.needsUpdate = true; wg.computeVertexNormals();
+        rafts.forEach(([g, x, z]) => { g.parent.position.y = wave(x, z, t) + .03; g.parent.rotation.z = .095 * Math.cos(1.5 * x + t * 1.1); g.parent.rotation.x = -.09 * Math.cos(2 * z - t * .9 + 1.3); });
+      });
+      const i1 = rafts[0][0], i2 = rafts[1][0], i3 = rafts[2][0];
+      i1.ball(.62, 0xa8b64c, .05, .06, 0, { sy:.13, seg:14, hseg:6 });
+      i1.tube([[-.3, .08, -.1], [-.36, .5, -.08], [-.24, .9, -.02], [-.06, 1.15, .05]], .03, 0x9fb7c9, { r:.4 });
+      [[-.06, 1.2, .05, .16], [.12, 1.08, -.05, .11], [-.2, 1.05, .14, .1], [.02, .98, .16, .08], [-.22, 1.22, -.08, .09], [.16, 1.26, .08, .07]].forEach(([x, yy, z, r]) => i1.ball(r, 0xe6f6ff, x, yy, z, { op:.72, r:.1, e:0x9fd0ff, ei:.6, seg:10, hseg:8 }));
+      i1.cyl(.035, .05, .5, 0x8a5a3a, .42, .08, .15, { seg:6 }); i1.ball(.34, 0xf0b445, .42, .75, .15, { seg:8, hseg:6, flat:1 });
+      [[.6, .62, .3], [.25, .68, .3], [.5, .9, 0], [.3, .58, -.05]].forEach(([x, yy, z]) => i1.ball(.055, 0xfff07a, x, yy, z, { e:0xffd84a, ei:1.2 }));
+      [[-.6, .25], [.1, .55], [-.1, -.5], [.7, -.25], [-.55, -.3]].forEach(([x, z], j) => i1.cone(.07, .2, j % 2 ? 0xe39a5a : 0xc9d05a, x, .08, z, { seg:5 }));
+      i2.box(.5, .12, .2, 0xffffff, 0, .07, 0, { op:.55, e:0xcfe8ff, ei:.5, ry:.5 }); i2.cone(.06, .18, 0xe39a5a, .3, .06, .15, { seg:5 });
+      i3.cone(.07, .22, 0xc9d05a, .05, .05, 0, { seg:5 }); i3.cone(.06, .16, 0xe39a5a, -.15, .05, .1, { seg:5 });
+      const halo = k.dyn(0, 1.95, 0); halo.torus(2.3, .02, C.gold, 0, 0, 0, { rx:PI / 2, seg:64, rseg:5, e:0xd9a030, ei:.9 });
+      st.ticks.push(t => { halo.parent.rotation.x = Math.sin(t * .23) * .12; halo.parent.rotation.z = Math.cos(t * .19) * .12; });
+      addGlow(st, k.parent, 0, 1.1, 0, 0xffd27a, 7, .16); addGlow(st, k.parent, 0, -1, 0, 0x5fe0c0, 5, .22);
+      return { pin:[-.4, 2.3, .25], eye:.7, zoom:1.1 };
+    },
+  };
+
+  /* ---------- Reale Welt: Hügel, Bäume, Dampfer auf der Irischen See */
+  const realDefs = STATIONS.filter(s => s.world === 'real');
+  {
+    const HILLS = [[-14.5,-6.4,.8,.62],[-13.8,-6.9,.6,.5],[-15,-5.7,.6,.44],[-15.6,-12.2,.9,.5],[-16.6,-12.6,.7,.4],[-14.5,2.3,.75,.5],[-15,3.4,.6,.42],[-20.5,6.5,.8,.46],[-21.2,-9.8,.9,.5],
+      [-6.4,-5,.8,.66],[-5.6,-4.3,.65,.54],[-6.9,-4.2,.55,.42],[-5.3,-1.2,.6,.4],[-5.6,.9,.6,.38],[-3,-11.3,.75,.56],[-2.2,-12.1,.6,.46],[1.3,-11.6,.7,.46],[1.9,-9.7,.65,.42],[1.5,-7.7,.6,.38],[1.1,-13.4,.75,.5],[-7.3,7.5,.65,.36],[-3.5,-4.5,.5,.34],[-4,-4.1,.4,.28]];
+    const hills = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), mk('real', 0xc4b17e, { flat:1, r:.95 }), HILLS.length), o = new T.Object3D();
+    HILLS.forEach(([x, z, r, h], i) => { o.position.set(x, LAND_Y - h * .55, z); o.scale.set(r * 1.1, h * 1.25, r * 1.1); o.rotation.y = rnd() * 6; o.updateMatrix(); hills.setMatrixAt(i, o.matrix); });
+    hills.castShadow = hills.receiveShadow = true; real.add(hills);
+    const spots = [], onLand = (x, z) => inPoly(x, z, LAND.irland) || inPoly(x, z, LAND.britannien) || inPoly(x, z, LAND.frankreich);
+    [[-19.5,-5,6,1.4],[-18,2.5,7,1.6],[-20.5,3.5,5,1.2],[-17,6,5,1.2],[-20.4,-11.8,4,1],[-.5,-6.2,6,1.3],[4.5,-6.6,7,1.5],[8.2,-7.6,5,1.2],[15.2,-4.5,5,1.2],[15,.5,5,1.2],[9,.8,5,.9],[.6,6.2,7,1.4],[-4.5,6.8,5,1],[7,-12.5,5,1.3],[14.2,6.9,3,.6],[-1,-9.5,5,1.2],[21.6,11.2,3,.5]].forEach(([cx, cz, n, sp]) => {
+      for (let i = 0; i < n; i++) { const x = cx + rr(-sp, sp), z = cz + rr(-sp, sp); if (onLand(x, z) && !realDefs.some(s => Math.hypot(s.pos[0] - x, s.pos[1] - z) < 2.6)) spots.push([x, z]); }
+    });
+    const trees = new T.InstancedMesh(new T.IcosahedronGeometry(.2, 0), mk('real', 0xffffff, { flat:1, r:.9 }), spots.length), col = new T.Color();
+    spots.forEach(([x, z], i) => { const s = rr(.8, 1.5); o.position.set(x, LAND_Y + .14 * s, z); o.scale.set(s, s * rr(.9, 1.3), s); o.rotation.set(rnd() * 3, rnd() * 3, 0); o.updateMatrix(); trees.setMatrixAt(i, o.matrix); trees.setColorAt(i, col.setHSL(rr(.2, .27), rr(.22, .34), rr(.26, .36))); });
+    trees.castShadow = trees.receiveShadow = true; real.add(trees);
+    const s = Kit(real, matFactory('real')).sub(-10.4, .03, -5.4, -.6);
+    s.box(1, .16, .3, 0x2a211a, 0, 0, 0); s.box(.55, .12, .22, C.cream, -.05, .16, 0); s.cyl(.06, .07, .3, 0xa8382a, -.05, .28, 0, { seg:8 }); s.cyl(.062, .062, .06, C.black, -.05, .56, 0, { seg:8 });
+    s.ball(.1, 0xb8b0a4, -.2, .8, 0, { op:.7 }); s.ball(.14, 0xb8b0a4, -.42, .98, .03, { op:.5 });
+    bake(s.parent);
+  }
+
+  /* ---------- Fantasiewelt: die schwebende Insel mit Fluss, Meer, Bergen und Wald */
+  const NW = 26, NH = 17;
+  const isle = smooth([[-12,.5],[-11,-3.2],[-8,-5.8],[-3.5,-6.9],[1.5,-7.2],[6,-6.2],[9.8,-4],[11.6,-1],[12.2,2],[10.8,4.8],[7.2,6.4],[2.5,7.2],[-2.5,6.9],[-7,6],[-10.5,3.9]], 150, true);
+  const seaLine = smooth([[9.4,-8.5],[9.9,-5.2],[9.2,-3.4],[8.4,-2.5],[9.3,-1.9],[10.1,-.2],[10,1.6],[9.2,2.8],[9.6,4.6],[9,8.5]], 60);
+  const river = smooth([[-10.8,-2.5],[-7.8,-3.1],[-4.5,-3.3],[-1.5,-3.6],[1.8,-3.4],[4.6,-2.7],[7,-2.3],[8.6,-2.5]], 80);
+  function paintIsle(g, w, h) {
+    const S = w / NW, { X, Z, trace, text } = painter(g, S, NW / 2, NH / 2), r = prng(11), ik = 'rgba(46,66,96,.9)';
+    g.fillStyle = '#f1f5fa'; g.fillRect(0, 0, w, h);
+    mottle(g, w, h, r, 60, '120,150,190', '255,255,255');
+    const thaw = (x, z, rad, a) => { const gr = g.createRadialGradient(X(x), Z(z), 0, X(x), Z(z), rad * S); gr.addColorStop(0, `rgba(118,150,88,${a})`); gr.addColorStop(.6, `rgba(128,158,96,${a * .6})`); gr.addColorStop(1, 'rgba(128,158,96,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); };
+    thaw(.2, -.4, 4.6, .9); thaw(4.5, .5, 4.5, .7); thaw(7.6, .6, 4.2, .85); thaw(6, 3.5, 3.5, .6);      // im Osten taut es schon
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const rg = g.createLinearGradient(X(-10), 0, X(9), 0); rg.addColorStop(0, '#cfe2f3'); rg.addColorStop(.5, '#b7d6ea'); rg.addColorStop(.75, '#7fb9c9'); rg.addColorStop(1, '#5aa3b0');
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = S * .52; trace(river); g.stroke();
+    g.strokeStyle = rg; g.lineWidth = S * .34; trace(river); g.stroke();
+    g.strokeStyle = 'rgba(226,208,164,.95)'; g.lineWidth = S * .7; trace(seaLine); g.stroke();
+    const sg = g.createLinearGradient(X(9), 0, X(12.6), 0); sg.addColorStop(0, '#62aab6'); sg.addColorStop(1, '#2f7f93');
+    g.fillStyle = sg; trace(seaLine.concat([[13.2, 8.5], [13.2, -8.5]]), true); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = S * .06; trace(seaLine); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = S * .04; for (const off of [.45, .95, 1.5]) { trace(seaLine.map(p => [p[0] + off, p[1]])); g.stroke(); }
+    text('Narnia', .4, 4.9, 1.5, { caps:true, sp:.6, col:'rgba(46,66,96,.26)' });
+    text('Laternenwald', -7.6, 3.45, .56, { caps:true, sp:.08, col:ik }); text('Steinerner Tisch', .2, 2.5, .56, { caps:true, sp:.08, col:ik }); text('Cair Paravel', 7.5, 3.45, .56, { caps:true, sp:.08, col:ik });
+    text('Großer Fluss', -2.6, -2.75, .42, { it:true, col:ik, rot:-.03 }); text('Östliches Meer', 11.35, .3, .5, { it:true, col:'rgba(240,250,255,.92)', rot:PI / 2, sp:.12 });
+    text('Haus der Hexe', -1.6, -5.35, .38, { it:true, col:ik, align:'left' }); text('Biberdamm', -5.2, -3.95, .38, { it:true, col:ik });
+  }
+  const isleTop = new T.MeshStandardMaterial({ map:canvasTex(NW * 56, NH * 56, paintIsle, true), roughness:.82, transparent:true });
+  isleTop.userData = { c:isleTop.color.clone(), e:isleTop.emissive.clone(), op:1 }; MATS.fantasy.push(isleTop);
+  const fStationDefs = STATIONS.filter(s => s.world === 'fantasy' && s.lift === undefined);
+  let ship = null;
+  {
+    const geo = new T.ExtrudeGeometry(new T.Shape(isle.map(p => new T.Vector2(p[0], -p[1]))), { depth:.5, bevelEnabled:true, bevelThickness:.08, bevelSize:.08, bevelSegments:2 });
+    const uv = geo.attributes.uv, pos = geo.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / NW + .5, pos.getY(i) / NH + .5);
+    const top = new T.Mesh(geo, [isleTop, mk('fantasy', 0xdde7f2, { r:.8 })]); top.rotation.x = -PI / 2; top.position.y = -.58; top.castShadow = top.receiveShadow = true; fantasy.add(top);
+    // Felsunterseite: Ringe, die sich nach unten verjüngen
+    const out = isle.filter((p, i) => i % 3 === 0), N = out.length, RG = 6, rings = [], up = [];
+    for (let k = 0; k <= RG; k++) { const f = k / RG, s = 1.02 - Math.pow(f, 1.3) * .98, yy = -.5 - 6.2 * Math.pow(f, .85); rings.push(out.map(p => [p[0] * s + (k ? rr(-.3, .3) : 0), yy + (k && k < RG ? rr(-.35, .35) : 0), p[1] * s + (k ? rr(-.3, .3) : 0)])); }
+    for (let k = 0; k < RG; k++) for (let i = 0; i < N; i++) { const a = rings[k][i], b = rings[k][(i + 1) % N], c = rings[k + 1][i], d = rings[k + 1][(i + 1) % N]; up.push(...a, ...c, ...b, ...b, ...c, ...d); }
+    const ug = new T.BufferGeometry(); ug.setAttribute('position', new T.Float32BufferAttribute(up, 3)); ug.computeVertexNormals();
+    const under = new T.Mesh(ug, mk('fantasy', 0x6f7c93, { flat:1, r:.95, ds:1 })); under.castShadow = true; fantasy.add(under);
+    // Berge am Rand
+    const MT = [[-6,-5.5,1.1,1.5],[2.6,-6.2,1.2,1.7],[6.3,-5.2,1,1.3],[-9.6,-3.6,.9,1.1],[-5.6,5.3,1,1.3],[-1,6,1.2,1.6],[3.6,6,1.1,1.5],[7.4,5.2,.9,1.1],[-9.8,3.2,.9,1.1],[-.6,-6.4,.9,1.2]];
+    const rock = new T.InstancedMesh(new T.ConeGeometry(1, 1, 6), mk('fantasy', 0x8a93a4, { flat:1 }), MT.length), cap = new T.InstancedMesh(new T.ConeGeometry(.52, .5, 6), mk('fantasy', 0xf6f9fd, { flat:1 }), MT.length), o = new T.Object3D();
+    MT.forEach(([x, z, r, h], i) => { o.rotation.y = rnd() * 6; o.scale.set(r, h, r); o.position.set(x, h / 2, z); o.updateMatrix(); rock.setMatrixAt(i, o.matrix); o.position.y = h * .76; o.updateMatrix(); cap.setMatrixAt(i, o.matrix); });
+    rock.castShadow = cap.castShadow = rock.receiveShadow = cap.receiveShadow = true; fantasy.add(rock, cap);
+    // Tannen im Westen, Laubbäume im aufgetauten Osten
+    const freeSpot = (x, z, pad) => inPoly(x, z, isle) && inPoly(x * 1.08, z * 1.12, isle) && x < 8.5 && !fStationDefs.some(s => Math.hypot(s.pos[0] - x, s.pos[1] - z) < 2.5 + pad) && !river.some(p => Math.hypot(p[0] - x, p[1] - z) < .6) && !MT.some(m => Math.hypot(m[0] - x, m[1] - z) < m[2] + .2);
+    const pines = [], oaks = [];
+    for (let i = 0; i < 1200 && pines.length < 90; i++) { const x = rr(-12, 5), z = rr(-7, 7); if (!freeSpot(x, z, 0) || (Math.hypot(x - .2, z + .4) < 3.6 && rnd() < .85) || (x > -2 && rnd() < .55)) continue; pines.push([x, z, rr(.7, 1.25)]); }
+    for (let i = 0; i < 500 && oaks.length < 26; i++) { const x = rr(2, 8.4), z = rr(-6, 6.5); if (freeSpot(x, z, .2)) oaks.push([x, z, rr(.7, 1.2)]); }
+    const cone = (r, h, y) => [new T.ConeGeometry(r, h, 7), TR(0, y + h / 2, 0)];
+    const inst = (geo2, mat, list) => { const im = new T.InstancedMesh(geo2, mat, list.length); list.forEach(([x, z, s], i) => { o.position.set(x, 0, z); o.scale.setScalar(s); o.rotation.set(0, (i * 2.4) % 6.28, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.castShadow = im.receiveShadow = true; fantasy.add(im); };
+    inst(merged([cone(.5, .7, .25), cone(.4, .6, .7), cone(.27, .5, 1.15)]), mk('fantasy', C.pine, { flat:1 }), pines);
+    inst(merged([cone(.26, .34, .63), cone(.215, .3, 1.02), cone(.175, .3, 1.37)]), mk('fantasy', C.snow), pines);
+    inst(merged([[new T.CylinderGeometry(.06, .08, .3, 5), TR(0, .15, 0)]]), mk('fantasy', 0x4a3323), pines);
+    inst(merged([[new T.IcosahedronGeometry(.36, 0), TR(0, .62, 0)], [new T.IcosahedronGeometry(.25, 0), TR(.2, .46, .1)]]), mk('fantasy', 0x6f9a4e, { flat:1 }), oaks);
+    inst(merged([[new T.CylinderGeometry(.05, .07, .45, 5), TR(0, .22, 0)]]), mk('fantasy', 0x5a3d26), oaks);
+    // Haus der Hexe, Biberdamm, ein Schiff im Östlichen Meer
+    const F = Kit(fantasy, matFactory('fantasy'));
+    const wz = F.sub(-2.7, 0, -5.1, 0); [[0, 0, .22, 1.5], [.35, .1, .15, 1], [-.35, -.05, .16, 1.15], [.1, .35, .12, .8], [-.15, -.3, .13, .9]].forEach(([x, z, r, h]) => wz.cone(r, h, 0xbfe8e2, x, 0, z, { seg:5, flat:1, e:0x4fb0a0, ei:.5, r:.3 }));
+    const dam = F.sub(-4.4, .02, -3.3, .3); for (let i = 0; i < 7; i++) dam.rod(.03, .5, 0x6a4a30, -.25 + i * .08, .05 + (i % 2) * .04, (i % 3 - 1) * .08, i % 2 ? 'x' : 'z', { seg:5 }); dam.ball(.22, 0x7a5a3c, .45, .02, .1, { sy:.6, seg:8, hseg:5, flat:1 });
+    bake(wz.parent); bake(dam.parent);
+    const sh = F.dyn(10.9, .03, 2.4); sh.box(.9, .16, .28, 0x6a4326, 0, 0, 0); sh.box(.22, .16, .24, 0x6a4326, .47, .08, 0, { rz:.5 }); sh.cyl(.02, .02, .8, 0x4a3323, 0, .16, 0, { seg:5 }); sh.box(.03, .5, .56, 0x7a4a9c, .03, .4, 0, { e:0x2a1040, ei:.5 });
+    ship = sh.parent; ship.rotation.y = .5;
+  }
+  const underGlow = glowSprite(fantasy, 0, -4.5, 0, 0x7fb4ff, 34, 0);
+
+  /* ---------- Stationen aufbauen: Sockel, Miniatur, Nadel, Lichtfleck, Trefferfläche */
+  const stations = [], stById = {}, proxies = { real:[], fantasy:[] }, proxyMat = new T.MeshBasicMaterial();
+  STATIONS.forEach(def => {
+    const isReal = def.world === 'real', floating = def.lift !== undefined;
+    const st = { def, world:def.world, group:new T.Group(), mats:[], fx:[], ticks:[], lit:1, heat:0, on:true, vis:1, sig:-1, ph:rr(0, 6) };
+    st.group.position.set(def.pos[0], isReal ? LAND_Y : (def.lift || 0), def.pos[1]);
+    (isReal ? real : fantasy).add(st.group);
+    const M = matFactory(def.world, st.mats), k = Kit(st.group, M);
+    const info = BUILD[def.id](k, st, floating ? 0 : baseDisc(k, isReal));
+    bake(st.group);
+    st.eye = info.eye || 1.2; st.zoom = info.zoom || 1; st.pinAt = info.pin;
+    st.home = st.group.position.clone(); if (!isReal) st.home.add(ISLE);
+    const pinCol = isReal ? 0xffb14a : 0x9cd3ff;
+    info.pin[1] += .3; st.pin = new T.Group(); st.pin.position.set(info.pin[0], info.pin[1], info.pin[2]); st.group.add(st.pin);
+    st.gem = new T.Mesh(new T.OctahedronGeometry(.13), M(pinCol, { e:pinCol, ei:.7, r:.25, flat:1 })); st.gem.scale.y = 1.55; st.pin.add(st.gem);
+    st.fx.push({ m:glowSprite(st.pin, 0, 0, 0, pinCol, 1, .45).material, base:.45 });
+    if (!floating) {
+      const dm = new T.MeshBasicMaterial({ map:glowTex, color:isReal ? 0xffa355 : (def.id === 'laterne' ? 0xffc56a : 0xcfe6ff), blending:T.AdditiveBlending, transparent:true, depthWrite:false, opacity:0, toneMapped:false, fog:false });
+      const decal = new T.Mesh(new T.PlaneGeometry(9.5, 9.5), dm); decal.rotation.x = -PI / 2; decal.position.y = .035; decal.renderOrder = 2; st.group.add(decal);
+      st.fx.push({ m:dm, base:isReal ? .15 : (def.id === 'laterne' ? .2 : .07) });
+    }
+    const hgt = info.pin[1] + .7 + (floating ? 1 : 0), pr = new T.Mesh(new T.CylinderGeometry(2.25, 2.25, hgt, 10), proxyMat);
+    pr.position.y = hgt / 2 - (floating ? 1.1 : .1); pr.visible = false; pr.userData.st = st; st.group.add(pr); proxies[def.world].push(pr);
+    stations.push(st); stById[def.id] = st;
+  });
+  const lampLight = new T.PointLight(0xffc56a, 0, 9, 1.4); stById.laterne.lampAt.add(lampLight);
+
+  /* ---------- Lebensfaden: Perlenbögen von Station zu Station, die mit dem Zeitstrahl aufleuchten */
+  function arcs(root, ids, col) {
+    const pts = [], years = [];
+    for (let i = 0; i < ids.length - 1; i++) {
+      const a = stById[ids[i]], b = stById[ids[i + 1]];
+      const A = a.group.position.clone().add(new V3(a.pinAt[0], a.pinAt[1] - .3, a.pinAt[2])), B = b.group.position.clone().add(new V3(b.pinAt[0], b.pinAt[1] - .3, b.pinAt[2]));
+      const mid = A.clone().add(B).multiplyScalar(.5); mid.y = Math.max(A.y, B.y) + 1.2 + A.distanceTo(B) * .2;
+      const curve = new T.QuadraticBezierCurve3(A, mid, B), n = Math.max(6, Math.round(curve.getLength() / .55));
+      for (let j = 1; j < n; j++) { pts.push(curve.getPoint(j / n)); years.push(lerp(a.def.t, b.def.t, j / n)); }
+    }
+    const im = new T.InstancedMesh(new T.SphereGeometry(.055, 6, 4), new T.MeshBasicMaterial({ color:col, transparent:true, toneMapped:false, fog:false }), pts.length);
+    root.add(im); return { im, pts, years, on:pts.map(() => null), last:-1 };
+  }
+  const arcsReal = arcs(real, realDefs.map(s => s.id), new T.Color(1, .72, .3));
+  const arcsFan = arcs(fantasy, fStationDefs.map(s => s.id), new T.Color(.72, .88, 1));
+  const beadO = new T.Object3D();
+  function paintBeads(b, year) {                            // der Faden wächst mit dem Zeitstrahl
+    const key = Math.round(year * 25); if (key === b.last) return; b.last = key; let changed = false;
+    b.years.forEach((t, i) => { const on = t <= year; if (on === b.on[i]) return; b.on[i] = on; beadO.position.copy(b.pts[i]); beadO.scale.setScalar(on ? 1 : .001); beadO.updateMatrix(); b.im.setMatrixAt(i, beadO.matrix); changed = true; });
+    if (changed) b.im.instanceMatrix.needsUpdate = true;
+  }
+
+  /* ---------- Schnee, Staub im Lampenlicht, Funkeln über der Karte, Lichtspur vom Kleiderschrank zur Laterne */
+  function cloud(n, size, opts, init) {
+    const arr = new Float32Array(n * 3), geo = new T.BufferGeometry(); for (let i = 0; i < n; i++) init(arr, i * 3);
+    geo.setAttribute('position', new T.BufferAttribute(arr, 3));
+    const m = new T.PointsMaterial(Object.assign({ map:flakeTex, size, transparent:true, depthWrite:false, opacity:0 }, opts)), p = new T.Points(geo, m);
+    p.frustumCulled = false; return { p, arr, geo, m, n };
+  }
+  const SB = { x0:-32, x1:32, y0:-4, y1:40, z0:-38, z1:26 }, snowN = REDUCED ? 500 : LOW ? 1100 : 2000;
+  const snow = cloud(snowN, .34, { color:0xffffff, fog:false }, (a, i) => { a[i] = rr(SB.x0, SB.x1); a[i + 1] = rr(SB.y0, SB.y1); a[i + 2] = rr(SB.z0, SB.z1); });
+  const snowV = Float32Array.from({ length:snowN }, () => rr(1.1, 2.6)), snowP = Float32Array.from({ length:snowN }, () => rr(0, 6.28));
+  const dust = cloud(140, .14, { color:0xffd9a0, blending:T.AdditiveBlending }, (a, i) => { a[i] = rr(-24, 24); a[i + 1] = rr(1, 15); a[i + 2] = rr(-17, 17); });
+  const beam = cloud(80, .3, { color:0xcfe6ff, blending:T.AdditiveBlending, fog:false }, () => {}), beamS = Array.from({ length:beam.n }, () => [rnd(), rr(.035, .08), rr(0, 6.28), rr(.1, .5)]);
+  scene.add(snow.p, dust.p, beam.p);
+  const gN = 240, gPh = [], sparkle = cloud(gN, .36, { vertexColors:true, blending:T.AdditiveBlending, fog:false }, (a, i) => { let x, z; do { x = rr(-12, 12); z = rr(-7, 7); } while (!inPoly(x, z, isle)); a[i] = x; a[i + 1] = rr(0, 3.2); a[i + 2] = z; gPh.push([rr(0, 6.28), rr(.6, 2.2)]); });
+  const gCol = new Float32Array(gN * 3); sparkle.geo.setAttribute('color', new T.BufferAttribute(gCol, 3)); ghost.add(sparkle.p);
+  const ghostLamp = glowSprite(ghost, stById.laterne.def.pos[0] + .15, 2.6, stById.laterne.def.pos[1] + .25, 0xffc56a, 2.4, 0);
+  scene.updateMatrixWorld(true);
+  const P0 = stById.belfast.portal.getWorldPosition(new V3()), P2 = stById.laterne.home.clone().add(new V3(.15, 2.6, .25)), P1 = P0.clone().lerp(P2, .5).setY(P2.y + 5);
+  const pulses = [0, 1, 2, 3].map(() => {
+    const m = new T.Mesh(new T.RingGeometry(.93, 1, 48), new T.MeshBasicMaterial({ color:0xffc56a, transparent:true, opacity:0, blending:T.AdditiveBlending, depthWrite:false, side:T.DoubleSide, fog:false, toneMapped:false }));
+    m.rotation.x = -PI / 2; m.visible = false; return { m, t:1 };
+  });
+  function pulse(st) { const p = pulses.find(q => q.t >= 1) || pulses[0]; p.t = 0; p.m.visible = true; p.m.material.color.set(st.world === 'real' ? 0xffc56a : 0xbfe2ff); st.group.add(p.m); p.m.position.set(0, .14, 0); p.st = st; }
+
+  /* ---------- Welten überblenden */
+  let mix = 0, mixT = 0, fade = 0, burst = 0, realDim = 1, lookDirty = true, ready = false;
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+  const colA = { sky:new T.Color(0xffe7c6), gnd:new T.Color(0x23160c), fog:new T.Color(0x160e08), fill:new T.Color(0xffb070), focus:new T.Color(0xffc988) };
+  const colB = { sky:new T.Color(0xb4cdfc), gnd:new T.Color(0x121a2c), fog:new T.Color(0x0a1222), fill:new T.Color(0x8fb6ff), focus:new T.Color(0xdcecff) };
+  for (const m of MATS.fantasy) m.transparent = true;       // dauerhaft, damit beim Einblenden kein Shader neu übersetzt wird
+  function applyMix() {
+    const e = easeIO(mix);
+    warmKey.intensity = lerp(.95, .1, e); coolKey.intensity = .78 * e; hemi.intensity = lerp(.26, .22, e); fill.intensity = lerp(.14, .12, e);
+    hemi.color.lerpColors(colA.sky, colB.sky, e); hemi.groundColor.lerpColors(colA.gnd, colB.gnd, e); scene.fog.color.lerpColors(colA.fog, colB.fog, e);
+    fill.color.lerpColors(colA.fill, colB.fill, e); focus.color.lerpColors(colA.focus, colB.focus, e);
+    fade = clamp((e - .08) / .8, 0, 1);
+    fantasy.visible = fade > .004;
+    for (const m of MATS.fantasy) m.opacity = m.userData.op * fade;
+    realDim = lerp(1, .3, e);
+    for (const m of MATS.real) if (!m.userData.st) m.color.copy(m.userData.c).multiplyScalar(realDim);
+    snow.m.opacity = e * .92; dust.m.opacity = (1 - e) * .5; underGlow.material.opacity = .3 * fade;
+    lookDirty = true;
+  }
+  const HI = { real:new T.Color(1, .6, .18), fantasy:new T.Color(.45, .72, 1) }, GREY = { real:new T.Color(0x2a221a), fantasy:new T.Color(0x1c2532) };
+  function applyLook(st) {                                  // Helligkeit nach Zeitstrahl, Hervorhebung beim Überfahren
+    const isReal = st.world === 'real', k = lerp(.32, 1, st.lit) * (isReal ? realDim : 1), ke = st.lit * (isReal ? lerp(1, .55, easeIO(mix)) : 1), h = st.heat * .13, c = HI[st.world];
+    for (const m of st.mats) {
+      const u = m.userData; m.color.copy(u.c).multiplyScalar(k); if (st.lit < .995) m.color.lerp(GREY[st.world], (1 - st.lit) * .3);
+      m.emissive.copy(u.e).multiplyScalar(ke); if (h > .001) { m.emissive.r += c.r * h; m.emissive.g += c.g * h; m.emissive.b += c.b * h; }
+    }
+    st.vis = isReal ? lerp(1, .6, easeIO(mix)) : fade;
+  }
+
+  /* ---------- Kamera: Posen, sanfte Fahrten, leichtes Pendeln im Ruhezustand */
+  const vo = { x:0, y:0, tx:0, ty:0 }, free = { w:1, h:1 }, sph = new T.Spherical(), tmp = new V3();
+  let vw = 1, vh = 1, flight = null, idle = null, userMoved = false, focusI = 0;
+  function layout() {                                       // freie Bildfläche neben Tafel und Zeitstrahl; das Bild wird dorthin verschoben
+    const open = el.body.dataset.panel === 'open';
+    if (vw > 860) { vo.tx = open ? 212 : 0; vo.ty = 26; free.w = vw - (open ? 440 : 0); free.h = vh - 200; }
+    else { const ph = open ? Math.min(vh * .4, 380) + 12 : 0; vo.tx = 0; vo.ty = ph / 2 + 2; free.w = vw; free.h = Math.max(120, vh - 196 - ph); }
+  }
+  function fit(wu, du) {                                    // Abstand, bei dem ein Feld von wu × du Einheiten in die freie Fläche passt
+    const tanV = Math.tan(camera.fov * PI / 360), tanW = tanV * free.w / vh, tanH = tanV * free.h / vh;
+    return clamp(Math.max(wu / 2 / tanW + du * .44, du * .52 / tanH + 4), 30, 215);
+  }
+  const homePose = w => w === 'real' ? { target:new V3(0, 0, 1.4), az:0, pol:.92, dist:fit(W + 2, H + 3), sway:.04 }
+                                     : { target:ISLE.clone().add(new V3(0, .2, .6)), az:0, pol:1.06, dist:fit(36, 17), sway:.05 };
+  const stationPose = st => ({ target:st.home.clone().setY(st.home.y + st.eye), az:st.def.az || .4, pol:1.12, dist:(vw > 860 ? 15 : 18.5) * st.zoom, sway:.2 });
+  const poseNow = () => { sph.setFromVector3(tmp.copy(camera.position).sub(controls.target)); return { target:controls.target.clone(), az:sph.theta, pol:sph.phi, dist:sph.radius }; };
+  const setPose = (target, az, pol, dist) => { controls.target.copy(target); camera.position.setFromSphericalCoords(dist, pol, az).add(controls.target); };
+  function flyTo(to, instant) {
+    if (instant || REDUCED) { setPose(to.target, to.az, to.pol, to.dist); controls.update(); flight = null; idle = REDUCED ? null : { az:to.az, t:0, amp:to.sway }; return; }
+    const from = poseNow(), travel = from.target.distanceTo(to.target); let daz = to.az - from.az; daz = Math.atan2(Math.sin(daz), Math.cos(daz));
+    flight = { from, to, daz, t:0, dur:1.5 + Math.min(1.5, travel / 26), bump:travel > 8 && from.dist < 40 && to.dist < 40 ? Math.min(16, travel * .2) : 0 };
+    idle = null;
+  }
+  controls.addEventListener('start', () => { flight = null; idle = null; userMoved = true; stopTour(); });
+  const keys = new Set();
+  addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (k.length === 1 && 'wasdqe'.includes(k) && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target.closest && e.target.closest('[role="slider"]'))) { keys.add(k); flight = null; idle = null; userMoved = true; }
+  });
+  addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+  addEventListener('blur', () => keys.clear());
+  function walk(dt) {                                       // mit W, A, S, D über die Karte gehen, Q und E drehen
+    if (!keys.size) return;
+    const p = poseNow(), sp = Math.max(6, p.dist * .55) * dt, fx = -Math.sin(p.az), fz = -Math.cos(p.az); let dx = 0, dz = 0;
+    if (keys.has('w')) { dx += fx; dz += fz; } if (keys.has('s')) { dx -= fx; dz -= fz; }
+    if (keys.has('a')) { dx += fz; dz -= fx; } if (keys.has('d')) { dx -= fz; dz += fx; }
+    tmp.set(dx * sp, 0, dz * sp); controls.target.add(tmp); camera.position.add(tmp);
+    if (keys.has('q') !== keys.has('e')) { const q = poseNow(); setPose(q.target, q.az + (keys.has('q') ? 1 : -1) * dt * .9, q.pol, q.dist); }
+  }
+  function clampTarget() {
+    const b = state.world === 'real' ? [-27, 27, -.5, 4, -20, 20] : [-21, 21, ISLE.y - 5, ISLE.y + 7, ISLE.z - 12, ISLE.z + 12], tg = controls.target;
+    tmp.set(clamp(tg.x, b[0], b[1]), clamp(tg.y, b[2], b[3]), clamp(tg.z, b[4], b[5])).sub(tg);
+    if (tmp.lengthSq() > 1e-8) { tg.add(tmp); camera.position.add(tmp); }
+  }
+  function resize() {
+    vw = innerWidth; vh = innerHeight; renderer.setSize(vw, vh, false); camera.aspect = vw / vh; camera.updateProjectionMatrix(); layout();
+    if (ready && !state.sel && !userMoved) flyTo(homePose(state.world), true);
+  }
+
+  /* ---------- Zeigen und Klicken */
+  const ray = new T.Raycaster(), ndc = new T.Vector2(); let down = null, pend = null;
+  const pick = e => {
+    const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(ndc, camera); const hit = ray.intersectObjects(proxies[state.world], false)[0]; return hit ? hit.object.userData.st : null;
+  };
+  const hover = (st, x, y) => { canvas.classList.toggle('is-hot', !!st); if (st && st.def.id !== state.sel) tipShow(st.def, x, y); else tipHide(); setHot(st ? st.def.id : null); };
+  canvas.addEventListener('pointerdown', e => { down = { x:e.clientX, y:e.clientY, t:performance.now() }; canvas.classList.add('is-drag'); tipHide(); });
+  canvas.addEventListener('pointerup', e => {
+    canvas.classList.remove('is-drag');
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 7 && performance.now() - down.t < 700) { const st = pick(e); if (st) select(st.def.id); }
+    down = null;
+  });
+  canvas.addEventListener('pointercancel', () => { down = null; canvas.classList.remove('is-drag'); });
+  canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'touch' && !down) pend = e; });
+  canvas.addEventListener('pointerleave', () => { pend = null; if (canvas.classList.contains('is-hot')) hover(null); });
+
+  /* ---------- Ein Bild */
+  function frame(dt, t) {
+    if (mix !== mixT) { mix = mixT > mix ? Math.min(mixT, mix + dt / 1.9) : Math.max(mixT, mix - dt / 1.5); applyMix(); }
+    burst = Math.max(0, burst - dt * .45);
+    const e = easeIO(mix), bob = Math.sin(t * .45) * .14;
+    fantasy.position.y = ISLE.y + (1 - easeOut(e)) * 8 + bob; ghost.position.y = ISLE.y + bob;
+    if (flight) {
+      const f = flight; f.t = Math.min(1, f.t + dt / f.dur); const q = easeIO(f.t);
+      setPose(tmp.lerpVectors(f.from.target, f.to.target, q), f.from.az + f.daz * q, lerp(f.from.pol, f.to.pol, q), lerp(f.from.dist, f.to.dist, q) + f.bump * Math.sin(PI * q));
+      if (f.t >= 1) { idle = { az:f.to.az, t:0, amp:f.to.sway }; flight = null; }
+    } else if (idle) { idle.t += dt; const p = poseNow(); setPose(p.target, idle.az + Math.sin(idle.t * .21) * idle.amp, p.pol, p.dist); }
+    walk(dt);
+    controls.update();
+    if (!flight) clampTarget();
+    vo.x = damp(vo.x, vo.tx, 6, dt); vo.y = damp(vo.y, vo.ty, 6, dt);
+    if (Math.abs(vo.x) + Math.abs(vo.y) < .5) camera.clearViewOffset(); else camera.setViewOffset(vw, vh, vo.x, vo.y, vw, vh);
+    if (pend) { const st = pick(pend); hover(st, pend.clientX, pend.clientY); pend = null; }
+
+    for (const st of stations) {
+      st.lit = damp(st.lit, st.on ? 1 : 0, 3.2, dt); if (Math.abs(st.lit - (st.on ? 1 : 0)) < .004) st.lit = st.on ? 1 : 0;
+      st.heat = damp(st.heat, state.hot === st.def.id ? 1 : state.sel === st.def.id ? .35 : 0, 9, dt);
+      const sig = Math.round(st.lit * 250) + Math.round(st.heat * 250) * 1000;
+      if (sig !== st.sig || lookDirty) { st.sig = sig; applyLook(st); }
+      const glowK = lerp(.06, 1, st.lit) * st.vis * (1 + st.heat * .5);
+      for (const f of st.fx) f.m.opacity = f.base * glowK * (f.flick ? 1 + Math.sin(t * 11 + f.flick) * .07 + Math.sin(t * 23.7 + f.flick * 2) * .05 : 1);
+      st.pin.position.y = st.pinAt[1] + Math.sin(t * 1.5 + st.ph) * .07; st.gem.rotation.y = t * .8 + st.ph; st.pin.scale.setScalar(1 + st.heat * .45);
+      if (st.world === 'real' || fade > .004) for (const fn of st.ticks) fn(t, dt);
+    }
+    lookDirty = false;
+    const lit50 = stById.laterne.lit, fs = state.sel && stById[state.sel];
+    lampLight.intensity = 1.1 * fade * lit50 * (1 + Math.sin(t * 9) * .05); stById.screwtape.ember.intensity = .8 * fade * stById.screwtape.lit;
+    focusI = damp(focusI, fs ? 1 : 0, 4, dt); focus.intensity = focusI * .4;
+    if (fs) { fs.group.getWorldPosition(tmp); tmp.x += .8; tmp.y += 3.4; tmp.z += 2.6; focus.position.lerp(tmp, 1 - Math.exp(-5 * dt)); }
+    paintBeads(arcsReal, state.year); paintBeads(arcsFan, state.year);
+    const nearK = clamp((camera.position.distanceTo(controls.target) - 18) / 24, .1, 1);
+    arcsReal.im.material.opacity = lerp(1, .35, e) * nearK; arcsFan.im.material.opacity = fade * nearK;
+    if (ship) { ship.position.y = .03 + Math.sin(t * 1.2) * .03; ship.rotation.z = Math.sin(t * .9) * .05; }
+
+    if (snow.m.opacity > .01) {
+      const a = snow.arr, sp = 1 + burst * 2.4;
+      for (let i = 0; i < snow.n; i++) { const j = i * 3; let y = a[j + 1] - snowV[i] * dt * sp; if (y < SB.y0) y = SB.y1; a[j + 1] = y; a[j] += Math.sin(t * .7 + snowP[i]) * .35 * dt; }
+      snow.geo.attributes.position.needsUpdate = true;
+    }
+    if (dust.m.opacity > .01) { const a = dust.arr; for (let i = 0; i < dust.n; i++) { const j = i * 3; a[j] += Math.sin(t * .2 + i) * .12 * dt; a[j + 1] += Math.cos(t * .17 + i * 1.7) * .1 * dt; } dust.geo.attributes.position.needsUpdate = true; }
+    const gOp = (1 - e) * .85 * lit50; sparkle.m.opacity = gOp; ghostLamp.material.opacity = gOp;
+    if (gOp > .01) { for (let i = 0; i < gN; i++) { const c = .22 + .78 * Math.pow(Math.max(0, Math.sin(t * gPh[i][1] + gPh[i][0])), 3); gCol[i * 3] = .75 * c; gCol[i * 3 + 1] = .88 * c; gCol[i * 3 + 2] = c; } sparkle.geo.attributes.color.needsUpdate = true; }
+    beam.m.opacity = lerp(.4, .75, e) * lit50 * stById.belfast.lit;
+    if (beam.m.opacity > .01) {
+      const a = beam.arr;
+      for (let i = 0; i < beam.n; i++) { const s = beamS[i], u = (s[0] + t * s[1]) % 1, v = 1 - u, w = s[3] * Math.sin(u * PI), j = i * 3;
+        a[j] = v * v * P0.x + 2 * v * u * P1.x + u * u * P2.x + Math.sin(t * 1.3 + s[2]) * w; a[j + 1] = v * v * P0.y + 2 * v * u * P1.y + u * u * P2.y + Math.cos(t * 1.1 + s[2]) * w * .6; a[j + 2] = v * v * P0.z + 2 * v * u * P1.z + u * u * P2.z + Math.cos(t * 1.3 + s[2]) * w; }
+      beam.geo.attributes.position.needsUpdate = true;
+    }
+    for (const p of pulses) if (p.t < 1) { p.t += dt / 1.3; const s = 1.6 + p.t * 5.2; p.m.scale.set(s, s, 1); p.m.material.opacity = Math.pow(1 - Math.min(1, p.t), 2) * .9 * p.st.vis; if (p.t >= 1) p.m.visible = false; }
+    renderer.render(scene, camera);
+    ready = true;
+  }
+
+  /* Die Kartenbeschriftung nutzt die Webschrift; sobald sie geladen ist, werden die Texturen neu gezeichnet. */
+  if (D.fonts && D.fonts.load) Promise.all([D.fonts.load("40px 'IM Fell English'"), D.fonts.load("italic 40px 'IM Fell English'"), D.fonts.load("40px 'IM Fell English SC'")])
+    .then(() => painted.forEach(p => { const c = p.t.image; p.draw(c.getContext('2d'), c.width, c.height); p.t.needsUpdate = true; })).catch(() => {});
+
+  resize(); applyMix();
+  /* Die Shader der Fantasiewelt vorab übersetzen, damit das erste Umschalten nicht ruckelt. */
+  setTimeout(() => { if (fade < .004) { fantasy.visible = true; renderer.compile(scene, camera); fantasy.visible = false; } }, 2600);
+  return {
+    frame, resize,
+    layout() { layout(); if (ready && !state.sel && !userMoved) flyTo(homePose(state.world)); },   // Tafel auf oder zu: Übersicht neu einpassen
+    year(y) { for (const st of stations) { const on = st.def.t <= y + 1e-3; if (on && !st.on && ready && st.world === state.world) pulse(st); st.on = on; } },
+    world(w) { mixT = w === 'fantasy' ? 1 : 0; if (w === 'fantasy') burst = 1; canvas.classList.remove('is-hot'); },
+    focus(id) { userMoved = false; flyTo(stationPose(stById[id])); },
+    home(instant) {
+      userMoved = false; const h = homePose(state.world);
+      if (instant && !REDUCED) { setPose(h.target, h.az - .22, h.pol - .1, h.dist * 1.2); controls.update(); flyTo(h); } else flyTo(h, instant);
+    },
+    busy:() => !!flight,
+  };
+}
+
+/* ------------------------------------------------------------------ Start */
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(.1, (now - lastT) / 1000); lastT = now;
+  if (yearAnim) {
+    yearAnim.t += dt / yearAnim.dur;
+    state.year = lerp(yearAnim.from, yearAnim.to, easeIO(Math.min(1, yearAnim.t)));
+    if (yearAnim.t >= 1) { state.year = yearAnim.to; yearAnim = null; }
+    renderYear(); view && view.year(state.year);
+  }
+  if (state.tour) {
+    if (!(view && view.busy())) state.tourT += dt;
+    el.tourBar.style.transform = `scaleX(${clamp(state.tourT / DWELL, 0, 1)})`;
+    if (state.tourT >= DWELL) { if (state.tourI < listOf(state.world).length - 1) tourGo(state.tourI + 1); else stopTour(); }
+  }
+  view && view.frame(dt, now / 1000);
+  requestAnimationFrame(loop);
+}
+function start(saved) {
+  if (innerWidth <= 860 && innerHeight < 620) el.body.dataset.panel = 'closed';
+  buildTimeline(); renderYear();
+  try { view = createView(); }
+  catch (err) {
+    console.error(err);
+    const note = $('#nogl'); note.hidden = false;
+    if (!window.THREE) note.textContent = 'Die 3D-Bibliothek Three.js konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite neu. Alle Stationen und Texte findest du in der Liste und über den Zeitstrahl.';
+  }
+  const id = location.hash.slice(1) || saved.sel;
+  if (!id && saved.world === 'fantasy') setWorld('fantasy', true);
+  if (id && byId[id]) select(id); else { renderOverview(); renderMarks(); view && view.home(true); }
+  requestAnimationFrame(loop);
+}
+/* Wird eine neue Fassung der Seite veröffentlicht, lädt sie neu: Welt und Station bleiben erhalten. */
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ world:state.world, sel:state.sel }));
+if (hot && hot.ready) { let begun = false; const go = d => { if (!begun) { begun = true; start(d || {}); } }; hot.ready(go); setTimeout(go, 1500); }
+else start((hot && hot.data) || {});
+</script>
+</body>
+</html>

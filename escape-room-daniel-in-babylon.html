@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape Room Daniel in Babylon</title>
+<meta name="claude:search" content="Ein Escape Room als Browserspiel auf Deutsch zum Buch Daniel. Man tippt sich durch sechs gezeichnete Kammern im Palast von Babylon, löst in jeder ein Rätsel zu Daniel 1 bis 6 und sammelt Rollsiegel, bis sich das Tor zur Löwengrube öffnet. Nachtblaue Ziegel, goldene Löwen und Tontafeln prägen das Bild. Auch zu finden als Rätselspiel, Exit-Spiel oder Point-and-Click-Abenteuer für Familien und Gruppen.">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* Plan: zwei Materialien. Nachtblaue Glasurziegel rahmen alles, gelesen wird auf Ton. Gold heißt: antippbar.
+   Eine Spalte, linksbündig; ab 900px steht die Szene links und der Text rechts. */
+:root{color-scheme:dark;--nacht:#080f2a;--ziegel:#1c4796;--gold:#e3b34d;--gold-hell:#f8de98;--ton:#d6b084;--pech:#2a190f;--kalk:#f3ebd9;--glut:#ff8b2b;--stumm:#aab2d4;
+  --schrift:"Frank Ruhl Libre","Iowan Old Style","Palatino Linotype",Palatino,"Noto Serif",Georgia,serif}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--nacht);color:var(--kalk);font:400 17px/1.5 var(--schrift);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+h1,h2,h3{margin:0;text-wrap:balance}
+p{margin:0}
+:focus-visible{outline:2px solid var(--gold-hell);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- Gemeinsame Farbverläufe und Muster für alle Zeichnungen -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<defs>
+  <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a1e"/><stop offset=".6" stop-color="#121c4c"/><stop offset="1" stop-color="#27336f"/></linearGradient>
+  <linearGradient id="gDawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141c4c"/><stop offset=".42" stop-color="#46387a"/><stop offset=".7" stop-color="#b9655c"/><stop offset="1" stop-color="#ffc47a"/></linearGradient>
+  <linearGradient id="gMorn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f78c0"/><stop offset=".5" stop-color="#f3a877"/><stop offset="1" stop-color="#ffe6ad"/></linearGradient>
+  <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe6a0"/><stop offset=".45" stop-color="#e3b044"/><stop offset="1" stop-color="#9a6a1c"/></linearGradient>
+  <linearGradient id="gSilver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7f9fb"/><stop offset=".5" stop-color="#b9c2cb"/><stop offset="1" stop-color="#77818b"/></linearGradient>
+  <linearGradient id="gBronze" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eaa66a"/><stop offset=".5" stop-color="#b56a2c"/><stop offset="1" stop-color="#6e3c14"/></linearGradient>
+  <linearGradient id="gIron" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a3abb2"/><stop offset=".5" stop-color="#5d646a"/><stop offset="1" stop-color="#2f3438"/></linearGradient>
+  <linearGradient id="gStone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a9283"/><stop offset="1" stop-color="#5f584d"/></linearGradient>
+  <linearGradient id="gWood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5f3d22"/><stop offset=".5" stop-color="#7a5230"/><stop offset="1" stop-color="#523319"/></linearGradient>
+  <linearGradient id="gPlaster" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d0bb"/><stop offset="1" stop-color="#b9ae96"/></linearGradient>
+  <linearGradient id="gFlame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a1f"/><stop offset=".55" stop-color="#ffb23c"/><stop offset="1" stop-color="#fff3b0"/></linearGradient>
+  <linearGradient id="gTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+  <linearGradient id="gRay" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff0b8" stop-opacity=".85"/><stop offset="1" stop-color="#fff0b8" stop-opacity="0"/></linearGradient>
+  <radialGradient id="gGlow"><stop offset="0" stop-color="#ffd58a" stop-opacity=".8"/><stop offset=".4" stop-color="#ff9a3c" stop-opacity=".3"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gEmber"><stop offset="0" stop-color="#fff2b8"/><stop offset=".5" stop-color="#ff9a2e"/><stop offset="1" stop-color="#b9310a"/></radialGradient>
+  <radialGradient id="gMoon"><stop offset="0" stop-color="#fffdf0"/><stop offset="1" stop-color="#e2dcc0"/></radialGradient>
+  <radialGradient id="gHalo"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gSun"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffe9a8" stop-opacity=".8"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gVig" cx=".5" cy=".55" r=".75"><stop offset=".45" stop-color="#02040c" stop-opacity="0"/><stop offset="1" stop-color="#02040c" stop-opacity=".62"/></radialGradient>
+  <pattern id="pBrick" width="40" height="20" patternUnits="userSpaceOnUse"><rect width="40" height="20" fill="#3b2c24"/><path d="M0 .5H40M0 10.5H40M20 0V10M0 10V20M40 10V20" stroke="#241a15" stroke-width="1.3"/><path d="M2 2.2H18M22 2.2H38M2 12.2H38" stroke="#4d3a2f" stroke-width=".7"/></pattern>
+  <pattern id="pSoot" width="40" height="20" patternUnits="userSpaceOnUse"><rect width="40" height="20" fill="#241b18"/><path d="M0 .5H40M0 10.5H40M20 0V10M0 10V20M40 10V20" stroke="#120d0b" stroke-width="1.3"/></pattern>
+  <pattern id="pBlue" width="44" height="22" patternUnits="userSpaceOnUse"><rect width="44" height="22" fill="#1c4796"/><path d="M0 .5H44M0 11.5H44M22 0V11M0 11V22M44 11V22" stroke="#102c69" stroke-width="1.4"/><path d="M2 2.4H20M24 2.4H42M2 13.4H42" stroke="#3f72cf" stroke-width=".7" opacity=".6"/></pattern>
+  <pattern id="pIronClay" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#5d646a"/><path d="M0 0H7V7H0ZM7 7H14V14H7Z" fill="#b5764a"/></pattern>
+</defs>
+</svg>
+
+<style>
+.stern{animation:funkeln 4s ease-in-out infinite}
+@keyframes funkeln{50%{opacity:.15}}
+.flamme{transform-box:fill-box;transform-origin:50% 100%;animation:flackern .42s ease-in-out infinite alternate}
+@keyframes flackern{from{transform:scale(1,1) skewX(-3deg)}to{transform:scale(.9,1.14) skewX(4deg)}}
+.schein{animation:schein 1.9s ease-in-out infinite alternate}
+@keyframes schein{from{opacity:.7}to{opacity:1}}
+#app{height:100%;overflow-x:hidden;overflow-y:auto;background:radial-gradient(90% 55% at 50% 0%,#16245a 0%,rgba(22,36,90,0) 70%),var(--nacht)}
+.btn{appearance:none;-webkit-appearance:none;border:0;border-radius:6px;min-height:46px;padding:11px 18px;font-weight:700;font-size:1rem;line-height:1.2;text-align:center;background:var(--ziegel);color:var(--kalk);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -3px 0 rgba(0,0,0,.3)}
+.btn:active{transform:translateY(1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(0,0,0,.3)}
+.btn.gold{background:linear-gradient(180deg,var(--gold-hell),var(--gold));color:var(--pech)}
+.btn.schlicht{background:transparent;color:var(--gold-hell);box-shadow:inset 0 0 0 1.5px rgba(227,179,77,.65)}
+.btn.klein{min-height:42px;padding:8px 14px}
+.reihe{display:flex;flex-wrap:wrap;gap:10px}
+.klein-text{font-size:.88rem;color:var(--stumm)}
+.schalter{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--kalk);cursor:pointer}
+.schalter input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:26px;margin:0;border-radius:13px;background:#27336a;position:relative;cursor:pointer;transition:background .2s}
+.schalter input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--kalk);transition:transform .2s}
+.schalter input:checked{background:var(--gold)}
+.schalter input:checked::after{transform:translateX(20px);background:var(--pech)}
+.tafel{padding:16px 16px 15px;color:var(--pech);font-size:1rem;line-height:1.5;border-radius:14px 10px 16px 9px/9px 16px 10px 14px;
+  background:radial-gradient(120% 70% at 15% 0%,rgba(255,255,255,.3),rgba(255,255,255,0) 60%),radial-gradient(90% 90% at 95% 100%,rgba(110,60,20,.3),rgba(110,60,20,0) 60%),var(--ton);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -4px 8px rgba(90,45,12,.35)}
+.tafel p+p{margin-top:.7em}
+.tafel .quelle{font-size:.86rem;color:#6b4526}
+.tafel.stein{background:linear-gradient(160deg,#aaa294,#7d766a);color:#1d1a16;border-radius:6px}
+.tafel.rolle{background:linear-gradient(180deg,#f0e2bd,#e2cf9f);color:#33240f;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(120,90,40,.4),inset 0 10px 14px -10px rgba(120,90,40,.5),inset 0 -10px 14px -10px rgba(120,90,40,.5)}
+.tafel .deut{margin:.7em 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.45em}
+.tafel .deut b{letter-spacing:.04em}
+.tafel .deut+p{margin-top:.7em}
+</style>
+
+<main id="app">
+
+<!-- Titel -->
+<style>
+.titel{max-width:600px;margin:0 auto;padding-bottom:36px}
+.titel-bild{display:block;width:100%;height:auto;border-bottom:4px solid var(--gold)}
+.titel-text{display:flex;flex-direction:column;gap:16px;padding:22px 20px 0}
+.titel h1{font-weight:900;font-size:clamp(2.5rem,12vw,3.6rem);line-height:.95;letter-spacing:-.02em;color:var(--gold-hell)}
+.titel h2{font-weight:900;font-size:1.35rem;line-height:1.15;color:var(--gold-hell);margin-top:8px}
+.titel-unter{font-size:1.12rem;font-weight:500;line-height:1.35}
+.titel-lead{color:var(--stumm);max-width:34em}
+.fakten{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-size:.92rem;color:var(--stumm)}
+</style>
+<section id="vTitle" class="titel">
+  <svg class="titel-bild" viewBox="0 0 400 250" role="img" aria-label="Ein goldener Löwe auf blauen Glasurziegeln unter dem Nachthimmel von Babylon"><rect width="400" height="250" fill="url(#gSky)"/><circle class="stern" style="animation-delay:-4.4s" cx="130.0" cy="25.1" r="0.99" fill="#fff8e0" opacity="0.93"/><circle class="stern" style="animation-delay:-3.8s" cx="199.7" cy="31.4" r="1.23" fill="#fff8e0" opacity="0.51"/><circle class="stern" style="animation-delay:-4.7s" cx="80.6" cy="37.3" r="1.28" fill="#fff8e0" opacity="0.77"/><circle class="stern" style="animation-delay:-0.8s" cx="268.9" cy="32.3" r="1.42" fill="#fff8e0" opacity="0.47"/><circle class="stern" style="animation-delay:-5.5s" cx="24.9" cy="11.3" r="0.64" fill="#fff8e0" opacity="0.45"/><circle class="stern" style="animation-delay:-5.6s" cx="180.8" cy="55.8" r="1.44" fill="#fff8e0" opacity="0.58"/><circle class="stern" style="animation-delay:-2.8s" cx="139.3" cy="4.6" r="0.97" fill="#fff8e0" opacity="0.50"/><circle class="stern" style="animation-delay:-0.3s" cx="384.1" cy="70.8" r="0.45" fill="#fff8e0" opacity="0.99"/><circle class="stern" style="animation-delay:-0.4s" cx="388.9" cy="46.4" r="0.64" fill="#fff8e0" opacity="0.82"/><circle class="stern" style="animation-delay:-0.3s" cx="311.2" cy="80.2" r="1.28" fill="#fff8e0" opacity="0.70"/><circle class="stern" style="animation-delay:-5.7s" cx="28.5" cy="62.8" r="1.43" fill="#fff8e0" opacity="0.91"/><circle class="stern" style="animation-delay:-3.8s" cx="209.8" cy="2.9" r="1.30" fill="#fff8e0" opacity="0.91"/><circle class="stern" style="animation-delay:-3.3s" cx="125.0" cy="79.4" r="1.38" fill="#fff8e0" opacity="0.70"/><circle class="stern" style="animation-delay:-2.1s" cx="7.4" cy="83.8" r="0.76" fill="#fff8e0" opacity="0.69"/><circle class="stern" style="animation-delay:-4.8s" cx="347.0" cy="80.9" r="0.88" fill="#fff8e0" opacity="0.56"/><circle class="stern" style="animation-delay:-3.9s" cx="249.7" cy="62.8" r="1.39" fill="#fff8e0" opacity="0.56"/><circle class="stern" style="animation-delay:-1.7s" cx="138.1" cy="47.3" r="0.48" fill="#fff8e0" opacity="0.61"/><circle class="stern" style="animation-delay:-5.0s" cx="66.9" cy="68.4" r="0.84" fill="#fff8e0" opacity="0.68"/><circle class="stern" style="animation-delay:-2.4s" cx="337.5" cy="41.9" r="1.44" fill="#fff8e0" opacity="0.59"/><circle class="stern" style="animation-delay:-0.5s" cx="283.2" cy="1.8" r="1.18" fill="#fff8e0" opacity="0.88"/><circle class="stern" style="animation-delay:-3.9s" cx="114.7" cy="28.8" r="1.10" fill="#fff8e0" opacity="0.51"/><circle class="stern" style="animation-delay:-1.1s" cx="293.0" cy="85.8" r="1.08" fill="#fff8e0" opacity="0.51"/><circle class="stern" style="animation-delay:-3.5s" cx="378.2" cy="2.5" r="1.03" fill="#fff8e0" opacity="0.73"/><circle class="stern" style="animation-delay:-4.3s" cx="338.6" cy="37.4" r="0.96" fill="#fff8e0" opacity="0.49"/><circle class="stern" style="animation-delay:-5.2s" cx="178.1" cy="20.0" r="1.03" fill="#fff8e0" opacity="0.70"/><circle class="stern" style="animation-delay:-3.4s" cx="208.4" cy="26.7" r="0.67" fill="#fff8e0" opacity="0.95"/><circle class="stern" style="animation-delay:-3.6s" cx="207.9" cy="17.9" r="0.61" fill="#fff8e0" opacity="0.59"/><circle class="stern" style="animation-delay:-4.9s" cx="75.7" cy="86.0" r="0.68" fill="#fff8e0" opacity="0.90"/><circle class="stern" style="animation-delay:-1.9s" cx="125.9" cy="65.1" r="1.36" fill="#fff8e0" opacity="0.65"/><circle class="stern" style="animation-delay:-2.4s" cx="328.4" cy="78.7" r="0.79" fill="#fff8e0" opacity="0.69"/><circle class="stern" style="animation-delay:-5.4s" cx="369.1" cy="47.4" r="1.28" fill="#fff8e0" opacity="0.53"/><circle class="stern" style="animation-delay:-2.2s" cx="123.5" cy="12.2" r="0.76" fill="#fff8e0" opacity="0.95"/><circle class="stern" style="animation-delay:-1.6s" cx="112.8" cy="77.5" r="0.57" fill="#fff8e0" opacity="0.56"/><circle class="stern" style="animation-delay:-0.4s" cx="270.0" cy="60.0" r="1.04" fill="#fff8e0" opacity="0.88"/><circle class="stern" style="animation-delay:-2.2s" cx="343.3" cy="5.0" r="1.12" fill="#fff8e0" opacity="0.83"/><circle class="stern" style="animation-delay:-5.1s" cx="65.7" cy="48.5" r="0.63" fill="#fff8e0" opacity="0.67"/><circle class="stern" style="animation-delay:-2.2s" cx="353.1" cy="51.8" r="1.20" fill="#fff8e0" opacity="0.46"/><circle class="stern" style="animation-delay:-4.1s" cx="36.4" cy="78.6" r="0.46" fill="#fff8e0" opacity="0.59"/><circle class="stern" style="animation-delay:-0.6s" cx="369.2" cy="9.2" r="1.10" fill="#fff8e0" opacity="0.74"/><circle class="stern" style="animation-delay:-3.0s" cx="10.6" cy="31.8" r="0.96" fill="#fff8e0" opacity="0.95"/><circle class="stern" style="animation-delay:-0.9s" cx="265.4" cy="53.1" r="0.62" fill="#fff8e0" opacity="0.48"/><circle class="stern" style="animation-delay:-3.0s" cx="331.9" cy="47.0" r="1.09" fill="#fff8e0" opacity="0.80"/><circle class="stern" style="animation-delay:-2.7s" cx="274.1" cy="10.9" r="0.91" fill="#fff8e0" opacity="0.54"/><circle class="stern" style="animation-delay:-4.0s" cx="9.0" cy="61.9" r="1.30" fill="#fff8e0" opacity="0.57"/><circle class="stern" style="animation-delay:-0.9s" cx="145.2" cy="82.3" r="0.83" fill="#fff8e0" opacity="0.69"/><circle class="stern" style="animation-delay:-3.1s" cx="271.0" cy="37.2" r="0.51" fill="#fff8e0" opacity="0.76"/><circle class="stern" style="animation-delay:-4.1s" cx="138.8" cy="42.1" r="1.06" fill="#fff8e0" opacity="0.88"/><circle class="stern" style="animation-delay:-0.3s" cx="381.6" cy="77.5" r="0.60" fill="#fff8e0" opacity="0.65"/><circle class="stern" style="animation-delay:-2.4s" cx="6.8" cy="43.8" r="1.42" fill="#fff8e0" opacity="0.57"/><circle class="stern" style="animation-delay:-1.2s" cx="10.5" cy="0.8" r="1.01" fill="#fff8e0" opacity="0.70"/><circle class="stern" style="animation-delay:-3.0s" cx="306.9" cy="20.2" r="0.97" fill="#fff8e0" opacity="0.89"/><circle class="stern" style="animation-delay:-4.6s" cx="41.0" cy="54.4" r="1.10" fill="#fff8e0" opacity="0.49"/><circle class="stern" style="animation-delay:-2.9s" cx="129.7" cy="82.1" r="0.79" fill="#fff8e0" opacity="0.54"/><circle class="stern" style="animation-delay:-5.4s" cx="293.6" cy="36.9" r="1.18" fill="#fff8e0" opacity="0.59"/><circle class="stern" style="animation-delay:-0.4s" cx="298.4" cy="47.2" r="1.26" fill="#fff8e0" opacity="0.92"/><circle class="stern" style="animation-delay:-0.6s" cx="312.6" cy="66.7" r="0.93" fill="#fff8e0" opacity="0.65"/><circle class="stern" style="animation-delay:-1.5s" cx="219.5" cy="58.9" r="0.76" fill="#fff8e0" opacity="0.57"/><circle class="stern" style="animation-delay:-0.7s" cx="184.6" cy="31.3" r="1.12" fill="#fff8e0" opacity="0.45"/><circle class="stern" style="animation-delay:-0.5s" cx="114.9" cy="78.7" r="1.26" fill="#fff8e0" opacity="0.98"/><circle class="stern" style="animation-delay:-0.7s" cx="27.4" cy="11.8" r="1.29" fill="#fff8e0" opacity="0.59"/><circle class="stern" style="animation-delay:-1.9s" cx="245.2" cy="11.0" r="1.02" fill="#fff8e0" opacity="0.70"/><circle class="stern" style="animation-delay:-3.0s" cx="151.9" cy="50.5" r="0.77" fill="#fff8e0" opacity="0.88"/><circle class="stern" style="animation-delay:-4.9s" cx="180.1" cy="6.6" r="0.55" fill="#fff8e0" opacity="0.84"/><circle class="stern" style="animation-delay:-1.9s" cx="161.8" cy="20.4" r="1.26" fill="#fff8e0" opacity="0.49"/><g transform="translate(334 38) rotate(-28)"><circle r="39" fill="url(#gHalo)" opacity=".3"/><path d="M0 -15 A15 15 0 0 0 0 15 A20.3 20.3 0 0 1 0 -15 Z" fill="url(#gMoon)"/></g>
+  <g fill="#1c4796"><path d="M-6 96 V78 H1 V70 H9 V78 H16 V96 Z"/><path d="M28 96 V78 H35 V70 H43 V78 H50 V96 Z"/><path d="M62 96 V78 H69 V70 H77 V78 H84 V96 Z"/><path d="M96 96 V78 H103 V70 H111 V78 H118 V96 Z"/><path d="M130 96 V78 H137 V70 H145 V78 H152 V96 Z"/><path d="M164 96 V78 H171 V70 H179 V78 H186 V96 Z"/><path d="M198 96 V78 H205 V70 H213 V78 H220 V96 Z"/><path d="M232 96 V78 H239 V70 H247 V78 H254 V96 Z"/><path d="M266 96 V78 H273 V70 H281 V78 H288 V96 Z"/><path d="M300 96 V78 H307 V70 H315 V78 H322 V96 Z"/><path d="M334 96 V78 H341 V70 H349 V78 H356 V96 Z"/><path d="M368 96 V78 H375 V70 H383 V78 H390 V96 Z"/></g><rect y="94" width="400" height="156" fill="url(#pBlue)"/>
+  <rect y="104" width="400" height="5" fill="#e3b34d"/><rect y="214" width="400" height="5" fill="#e3b34d"/>
+  <g transform="translate(114 115) scale(1.44 1.44)" stroke="#7a531a" stroke-width=".9" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M19 26 C8 25 3 35 6 44 C8 49 6 54 2 52" fill="none" stroke="#c9932e" stroke-width="3.6"/>
+      <path d="M22 34 L15 50 L11 60 L10 65 H24 V60 L27 51 L34 42 Z" fill="#c08a2c"/>
+      <path d="M71 38 L69 52 L65 60 L64 65 H78 V60 L80 50 L82 40 Z" fill="#c08a2c"/>
+      <path d="M17 26 C19 15 40 14 58 16 C72 15 86 15 92 26 C95 36 86 43 72 44 C56 46 38 46 27 43 C19 40 15 34 17 26 Z" fill="url(#gGold)"/>
+      <path d="M30 37 L38 50 L33 58 L32 65 H46 V59 L50 50 L47 38 Z" fill="url(#gGold)"/>
+      <path d="M82 36 L90 50 L91 58 L89 65 H104 V60 L100 48 L94 34 Z" fill="url(#gGold)"/>
+      <path d="M76 12 C82 3 97 4 102 12 C106 20 104 32 97 38 C90 43 80 41 76 34 C72 27 72 18 76 12 Z" fill="#c08a2c"/>
+      <path d="M80 15 q3 5 0 10 M86 12 q3 6 0 13 M92 12 q3 6 0 14 M84 28 q3 4 1 8 M91 28 q3 4 1 8" fill="none" stroke-width=".7"/>
+      <path d="M95 10 C101 7 108 9 112 14 L117 19 C118.500 21.500 117.500 24 115 24.500 L109 25.500 L114 28 C113 31 109 32 105 31 C99 31 95 27 94 22 C93 17 93 12 95 10 Z" fill="url(#gGold)"/>
+      <circle cx="96" cy="8.500" r="3" fill="url(#gGold)"/>
+      <circle cx="105" cy="16" r="1.300" fill="#3b2508" stroke="none"/>
+    </g><g transform="translate(20 233)"><circle r="8" fill="#102c69"/><ellipse rx="8" ry="2.4" transform="rotate(0)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(45)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(90)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(135)" fill="#f8de98"/><circle r="2.6" fill="#a8741f"/></g><g transform="translate(60 233)"><circle r="8" fill="#102c69"/><ellipse rx="8" ry="2.4" transform="rotate(0)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(45)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(90)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(135)" fill="#f8de98"/><circle r="2.6" fill="#a8741f"/></g><g transform="translate(100 233)"><circle r="8" fill="#102c69"/><ellipse rx="8" ry="2.4" transform="rotate(0)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(45)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(90)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(135)" fill="#f8de98"/><circle r="2.6" fill="#a8741f"/></g><g transform="translate(140 233)"><circle r="8" fill="#102c69"/><ellipse rx="8" ry="2.4" transform="rotate(0)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(45)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(90)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(135)" fill="#f8de98"/><circle r="2.6" fill="#a8741f"/></g><g transform="translate(180 233)"><circle r="8" fill="#102c69"/><ellipse rx="8" ry="2.4" transform="rotate(0)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(45)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(90)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(135)" fill="#f8de98"/><circle r="2.6" fill="#a8741f"/></g><g transform="translate(220 233)"><circle r="8" fill="#102c69"/><ellipse rx="8" ry="2.4" transform="rotate(0)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(45)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(90)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(135)" fill="#f8de98"/><circle r="2.6" fill="#a8741f"/></g><g transform="translate(260 233)"><circle r="8" fill="#102c69"/><ellipse rx="8" ry="2.4" transform="rotate(0)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(45)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(90)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(135)" fill="#f8de98"/><circle r="2.6" fill="#a8741f"/></g><g transform="translate(300 233)"><circle r="8" fill="#102c69"/><ellipse rx="8" ry="2.4" transform="rotate(0)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(45)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(90)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(135)" fill="#f8de98"/><circle r="2.6" fill="#a8741f"/></g><g transform="translate(340 233)"><circle r="8" fill="#102c69"/><ellipse rx="8" ry="2.4" transform="rotate(0)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(45)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(90)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(135)" fill="#f8de98"/><circle r="2.6" fill="#a8741f"/></g><g transform="translate(380 233)"><circle r="8" fill="#102c69"/><ellipse rx="8" ry="2.4" transform="rotate(0)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(45)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(90)" fill="#f8de98"/><ellipse rx="8" ry="2.4" transform="rotate(135)" fill="#f8de98"/><circle r="2.6" fill="#a8741f"/></g></svg>
+  <div class="titel-text">
+    <h1>Die Nacht der Löwen</h1>
+    <p class="titel-unter">Ein Escape Room in Babylon, nach dem Buch Daniel</p>
+    <p class="titel-lead">Daniel liegt in der Löwengrube. Bei Tagesanbruch eilt der König dorthin. Du willst dabei sein, aber du bist im Palast eingeschlossen.</p>
+    <div class="reihe">
+      <button class="btn gold" id="bStart">Spiel beginnen</button>
+      <button class="btn" id="bWeiter" hidden>Weiterspielen</button>
+    </div>
+    <div>
+      <label class="schalter" for="optZeit"><input type="checkbox" id="optZeit" checked><span>Auf Zeit spielen: 40 Minuten bis zum Morgengrauen</span></label>
+      <label class="schalter" for="optTon"><input type="checkbox" id="optTon" checked><span>Mit Ton spielen</span></label>
+    </div>
+    <ul class="fakten">
+      <li>Sechs Kammern, etwa 30 bis 40 Minuten</li>
+      <li>Für 1 bis 4 Spieler ab etwa 8 Jahren, Jüngere mit Hilfe</li>
+      <li>Mit Ton, Hinweisen und Speicherstand auf diesem Gerät</li>
+    </ul>
+    <claude-share hidden><button class="btn schlicht" type="button">Spiel teilen</button></claude-share>
+  </div>
+</section>
+
+<!-- Vorgeschichte -->
+<style>
+.vorspann{max-width:600px;margin:0 auto;padding-bottom:28px;display:flex;flex-direction:column;gap:16px}
+.vorspann-bild{display:block;width:100%;height:auto;background:#04060f}
+.vorspann .tafel{margin:0 16px}
+.vorspann .tafel h2{font-weight:900;font-size:1.4rem;line-height:1.12;margin-bottom:.45em}
+.vorspann .reihe{padding:0 16px;justify-content:space-between}
+.punkte{display:flex;gap:6px;justify-content:center}
+.punkte i{width:8px;height:8px;border-radius:50%;background:#33427e}
+.punkte i.an{background:var(--gold)}
+</style>
+<section id="vIntro" class="vorspann" hidden>
+  <svg class="vorspann-bild" id="introBild" viewBox="0 110 400 250" role="img" aria-label="Die versiegelte Löwengrube bei Nacht"></svg>
+  <div class="punkte" id="introPunkte" aria-hidden="true"></div>
+  <div class="tafel" id="introText" aria-live="polite"></div>
+  <div class="reihe"><button class="btn schlicht" id="introSkip">Überspringen</button><button class="btn gold" id="introNext">Weiter</button></div>
+</section>
+
+<!-- Spiel -->
+<style>
+.spiel{height:100%;max-width:600px;margin:0 auto;display:flex;flex-direction:column}
+.hud{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px 6px}
+.hud-ort{flex:1;min-width:0;line-height:1.15}
+.hud-ort small{display:block;font-size:.8rem;color:var(--stumm)}
+.hud-ort strong{display:block;font-size:1.08rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uhr{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.08rem;color:var(--gold-hell);padding:0 4px}
+.uhr.spaet{color:var(--glut)}
+.hud-b{flex:none;width:42px;height:42px;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:var(--gold-hell);display:grid;place-items:center}
+.hud-b svg{width:22px;height:22px}
+.frage-k{font-weight:900;font-size:1.4rem;line-height:1}
+.nachtband{flex:none;height:6px;margin:0 12px 8px;border-radius:3px;position:relative;background:linear-gradient(90deg,#182a6e 0%,#24378a 55%,#7a4e86 80%,#f0a25a 95%,#ffe3a6 100%)}
+.nachtband i{position:absolute;top:50%;left:4%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fffbe6;box-shadow:0 0 8px 2px rgba(255,250,220,.7);transition:left 1s linear}
+.buehne{flex:0 0 auto;position:relative;width:100%;aspect-ratio:1/1;max-height:58%;background:#04060f;overflow:hidden}
+.buehne svg{display:block;width:100%;height:100%}
+#scene{width:100%;height:100%}
+.hs{cursor:pointer;outline:none}
+.hs rect{fill:#fff;fill-opacity:0}
+.hs:focus-visible rect{stroke:var(--gold-hell);stroke-width:2;fill-opacity:.07}
+.mk-r{fill:none;stroke:var(--gold-hell);stroke-width:1.6;transform-box:fill-box;transform-origin:50% 50%;animation:marke 2.8s ease-out infinite}
+.mk{filter:drop-shadow(0 0 1.2px rgba(20,10,0,.95))}
+.mk-d{fill:var(--gold-hell);stroke:#3a2412;stroke-width:.8}
+@keyframes marke{0%{transform:scale(.35);opacity:.95}70%{transform:scale(1.5);opacity:0}100%{transform:scale(1.5);opacity:0}}
+.ohne-marken .mk{display:none}
+.schreib{animation:schreib 1.3s ease both}
+@keyframes schreib{from{opacity:0}}
+.karte{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px;text-align:center;background:rgba(4,7,20,.8);opacity:0;pointer-events:none}
+.karte.zeig{animation:karte 2.6s ease both}
+@keyframes karte{0%{opacity:0}12%{opacity:1}72%{opacity:1}100%{opacity:0}}
+.karte small{font-size:.95rem;color:var(--stumm)}
+.karte strong{font-size:2rem;font-weight:900;line-height:1.05;color:var(--gold-hell)}
+.karte span{font-size:1rem}
+.unten{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.erzaehl{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;margin:10px 12px 8px;color:var(--pech);font-size:1rem;line-height:1.45;border-radius:12px 9px 14px 8px/8px 14px 9px 12px;
+  background:radial-gradient(120% 80% at 15% 0%,rgba(255,255,255,.3),rgba(255,255,255,0) 60%),radial-gradient(90% 90% at 95% 100%,rgba(110,60,20,.28),rgba(110,60,20,0) 60%),var(--ton);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 6px rgba(90,45,12,.35)}
+.erz-text{flex:1 1 auto;min-height:0;overflow-y:auto;padding:12px 14px}
+.erzaehl.neu p{animation:einblenden .35s ease both}
+@keyframes einblenden{from{opacity:0;transform:translateY(4px)}}
+.erzaehl .btn{flex:none;align-self:flex-start;margin:4px 14px 12px}
+.erzaehl .hilfe{display:block;margin-top:.5em;font-size:.9rem;color:#5b3a1e}
+.inventar{flex:none;display:flex;align-items:center;gap:6px;min-height:56px;padding:0 12px 10px;overflow-x:auto}
+.inv-leer{font-size:.88rem;color:var(--stumm)}
+.ding{flex:none;width:46px;height:46px;padding:4px;border:0;border-radius:8px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1.5px rgba(227,179,77,.5)}
+.ding svg{display:block;width:100%;height:100%}
+@media (max-height:640px){.buehne{max-height:50%}.erzaehl{font-size:.94rem;line-height:1.4}}
+@media (min-width:900px){
+  .spiel{max-width:1180px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:10px;padding:8px 16px 16px}
+  .spiel .hud,.spiel .nachtband{grid-column:1/-1}
+  .buehne{max-height:100%;border-radius:10px;align-self:start}
+  .erzaehl{flex:0 1 auto;margin-top:0;font-size:1.06rem}
+}
+</style>
+<section id="vGame" class="spiel" hidden>
+  <header class="hud">
+    <div class="hud-ort"><small id="hudK">Kammer 1 von 6</small><strong id="hudN">Das Archiv</strong></div>
+    <span class="uhr" id="clock" role="timer" aria-label="Zeit">40:00</span>
+    <button class="hud-b frage-k" id="bHint" aria-label="Hinweis holen"><span aria-hidden="true">?</span></button>
+    <button class="hud-b" id="bSnd" aria-label="Ton ausschalten"></button>
+    <button class="hud-b" id="bMenu" aria-label="Pause und Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <div class="nachtband" aria-hidden="true"><i id="mond"></i></div>
+  <div class="buehne" id="stage"><div id="scene"></div><div class="karte" id="card" aria-hidden="true"></div></div>
+  <div class="unten">
+    <div class="erzaehl" id="narr" aria-live="polite"></div>
+    <div class="inventar" id="inv" aria-label="Eingesteckt"></div>
+  </div>
+</section>
+
+<!-- Abschluss -->
+<style>
+.werte{margin:0;display:grid;grid-template-columns:auto auto 1fr;gap:6px 22px}
+.werte dt{font-size:.82rem;color:var(--stumm)}
+.werte dd{margin:0;font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.siegel-liste,.fragen{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.siegel-liste li{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center}
+.siegel-liste svg{width:44px;height:44px}
+.siegel-liste b{display:block;line-height:1.2}
+.siegel-liste span{display:block;font-size:.92rem;color:var(--stumm);line-height:1.35}
+.fragen li{padding-left:14px;border-left:3px solid var(--gold);max-width:36em}
+</style>
+<section id="vEnd" class="titel" hidden></section>
+
+</main>
+
+<!-- Nahansicht: Tafeln lesen, Schlösser bedienen -->
+<style>
+.blatt{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,6,18,.74)}
+.blatt-in{width:100%;max-width:600px;max-height:94%;display:flex;flex-direction:column;background:#0f1a44;border-top:3px solid var(--gold);border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.5);animation:blatt .22s ease-out}
+@keyframes blatt{from{transform:translateY(24px);opacity:0}}
+.blatt-kopf{flex:none;display:flex;align-items:flex-start;gap:10px;padding:14px 12px 8px 16px}
+.blatt-kopf div{flex:1;min-width:0}
+.blatt-kopf h2{font-size:1.32rem;font-weight:900;line-height:1.1;color:var(--gold-hell)}
+.blatt-kopf small{display:block;margin-top:3px;font-size:.84rem;color:var(--stumm)}
+.blatt-zu{flex:none;width:44px;height:44px;margin:-6px 0 0;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:var(--kalk);display:grid;place-items:center}
+.blatt-zu svg{width:20px;height:20px}
+.blatt-koerper{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 16px 20px;-webkit-overflow-scrolling:touch}
+@media (min-width:700px){.blatt{align-items:center}.blatt-in{border-radius:14px;max-height:90%}}
+.vor{margin-bottom:12px}
+.rueck{min-height:1.5em;margin-top:10px;font-weight:500;color:var(--gold-hell)}
+.spruch{margin-top:12px}
+.spruch+.btn{margin-top:12px}
+.daneben{margin-top:14px}
+.daneben summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:700;color:var(--gold-hell)}
+.wackel{animation:wackel .36s}
+@keyframes wackel{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.bild{display:block;width:100%;height:auto;border-radius:8px}
+
+/* Zahlzeichen und Walzenschloss */
+.zahlen-t{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 6px;margin-top:10px}
+.zahlen-t div{display:flex;flex-direction:column;align-items:center;font-weight:700;font-size:.95rem}
+.zahlen-t svg{width:100%;max-width:74px;height:auto}
+.walzen{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.walze{display:flex;flex-direction:column;gap:6px;text-align:center}
+.walze span{font-size:.86rem;line-height:1.2;color:var(--stumm)}
+.walze-f{aspect-ratio:6/5;border-radius:8px;background:linear-gradient(180deg,#4a2a0c,#8a5a1e 28%,#a8741f 50%,#8a5a1e 72%,#4a2a0c);box-shadow:inset 0 0 0 2px var(--gold)}
+.walze-f svg{display:block;width:100%;height:100%}
+.pf{height:44px;border:0;border-radius:8px;background:rgba(255,255,255,.09);color:var(--gold-hell);display:grid;place-items:center}
+.pf svg{width:22px;height:22px}
+
+/* Standbild */
+.sb-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.sb{display:block;width:100%;max-width:330px;height:auto;margin:0 auto;background:#070b1c;border-radius:10px}
+.sb .teil{cursor:pointer;stroke:#e3b34d;stroke-width:1.4;transform-box:fill-box;transform-origin:50% 50%}
+.sb .teil.leer{fill:#141c3d;stroke-dasharray:4 4}
+.sb .teil.falsch{stroke:#ff6a4a;stroke-width:3;stroke-dasharray:none}
+.sb text{font-family:var(--schrift);font-size:12.5px;fill:#cfd5ee}
+.sb .berg,.sb .fels{opacity:0;transform-box:fill-box;pointer-events:none}
+.sb .berg{transform-origin:50% 100%}
+.sb .fels{transform-origin:50% 50%}
+.sb.fall .fels{opacity:1;animation:fels 1s cubic-bezier(.6,0,.9,.5) both}
+@keyframes fels{from{transform:translate(160px,-330px) rotate(-220deg)}}
+.sb.bruch .teil{animation:bruch .9s ease-in both}
+@keyframes bruch{to{transform:translate(var(--dx),170px) rotate(var(--dr));opacity:0}}
+.sb.wachs .berg{animation:berg 1.5s ease-out both}
+.sb.wachs .fels{opacity:0}
+@keyframes berg{from{opacity:0;transform:scale(.08)}to{opacity:1;transform:scale(1)}}
+.sb.bruch text,.sb.bruch .linie,.sb.fertig text,.sb.fertig .linie{opacity:0}
+.sb.fertig .teil{opacity:0}
+.sb.fertig .berg{opacity:1}
+.metalle{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.metall{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:64px;padding:6px 2px;border:0;border-radius:8px;background:rgba(255,255,255,.07);font-size:.78rem;line-height:1.1;color:var(--kalk)}
+.metall i{width:34px;height:22px;border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.35)}
+.metall.wahl{box-shadow:inset 0 0 0 2px var(--gold-hell);background:rgba(227,179,77,.2)}
+.metall.weg{opacity:.35}
+.m-gold{background:linear-gradient(135deg,#fbe6a0,#e3b044 50%,#9a6a1c)}
+.m-silber{background:linear-gradient(135deg,#f7f9fb,#b9c2cb 50%,#77818b)}
+.m-bronze{background:linear-gradient(135deg,#eaa66a,#b56a2c 50%,#6e3c14)}
+.m-eisen{background:linear-gradient(135deg,#a3abb2,#5d646a 50%,#2f3438)}
+.m-ton{background:conic-gradient(#5d646a 25%,#b5764a 0 50%,#5d646a 0 75%,#b5764a 0) 0 0/14px 14px}
+
+/* Relief und Ofen */
+.rl .fg{cursor:pointer;outline:none}
+.rl .fg:focus-visible rect{stroke:var(--gold-hell);stroke-width:1.5}
+.rl .ring{fill:none;stroke:#fff3c4;stroke-width:2.5}
+.of-b{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.of-q{margin-top:6px}
+.wahl-zahlen{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+
+/* Himmelsscheibe */
+.hs-scheibe{display:block;width:100%;max-width:360px;height:auto;margin:0 auto}
+.hs-scheibe .hit{fill:#fff;fill-opacity:0;cursor:pointer}
+
+/* Schrift an der Wand, Lehrtafel, Symbolschloss */
+.wand{padding:26px 10px;border-radius:6px;background:linear-gradient(180deg,#e9e2cf,#d2c8ae);text-align:center;direction:rtl}
+.wand span{display:inline-block;margin:0 .22em;font-size:clamp(1.9rem,9vw,2.7rem);font-weight:700;line-height:1.2;color:#7a2a12;text-shadow:0 0 12px rgba(255,170,60,.9),0 0 2px #ffdf9a}
+.buchst{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.buchst div{display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:6px;background:rgba(255,255,255,.28);text-align:center}
+.buchst b{font-size:1.75rem;line-height:1.15}
+.buchst span{font-size:.8rem;line-height:1.15}
+.scheiben{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.scheiben>div{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.wort{width:100%;padding:4px 0;border-radius:4px;background:linear-gradient(180deg,#e9e2cf,#d2c8ae);color:#3a2416;font-size:1.9rem;font-weight:700;line-height:1.2}
+.scheibe{width:100%;max-width:104px;aspect-ratio:1/1;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#eaa66a,#b56a2c 55%,#6e3c14);box-shadow:inset 0 0 0 3px var(--gold),0 3px 0 rgba(0,0,0,.35)}
+.scheibe svg{display:block;width:100%;height:100%}
+.scheiben .sname{font-size:.84rem;line-height:1.15;color:var(--stumm);min-height:2.3em}
+
+/* Löwentor */
+.saetze{margin:0 0 14px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.saetze li{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;padding:6px 10px 6px 6px;border-radius:8px;background:rgba(28,71,150,.55)}
+.fassung{width:52px;height:52px;padding:4px;border:0;border-radius:50%;background:#070b1c;box-shadow:inset 0 0 0 2px var(--gold)}
+.fassung svg,.ablage svg{display:block;width:100%;height:100%}
+.fassung.falsch{box-shadow:inset 0 0 0 3px #ff6a4a}
+.ablage{display:flex;flex-wrap:wrap;gap:8px;min-height:62px;padding:6px;border-radius:8px;background:rgba(255,255,255,.06)}
+.ablage button{width:52px;height:52px;padding:4px;border:0;border-radius:8px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1.5px rgba(227,179,77,.5)}
+.ablage button.wahl{box-shadow:inset 0 0 0 3px var(--gold-hell);background:rgba(227,179,77,.25)}
+.frage{margin-top:14px;font-size:1.3rem;font-weight:900;line-height:1.2;color:var(--gold-hell)}
+
+/* Belohnung nach einer Kammer */
+.lohn{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.lohn svg{flex:none;width:84px;height:84px;filter:drop-shadow(0 0 14px rgba(248,222,152,.45))}
+.lohn p{flex:1}
+
+/* Hinweise, Menü, Meldung */
+.tipps{margin:0 0 14px;padding-left:1.3em;display:flex;flex-direction:column;gap:8px}
+.menue{display:flex;flex-direction:column;gap:12px}
+.meldung{position:fixed;left:50%;top:14px;z-index:30;max-width:min(92%,440px);padding:10px 16px;border-radius:8px;background:var(--gold-hell);color:var(--pech);font-weight:700;line-height:1.3;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.45);opacity:0;transform:translate(-50%,-140%);transition:transform .3s ease,opacity .3s ease;pointer-events:none}
+.meldung.an{opacity:1;transform:translate(-50%,0)}
+</style>
+<div class="blatt" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT" hidden>
+  <div class="blatt-in">
+    <div class="blatt-kopf"><div><h2 id="sheetT"></h2><small id="sheetS"></small></div><button class="blatt-zu" id="sheetX" aria-label="Schließen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div>
+    <div class="blatt-koerper" id="sheetB"></div>
+  </div>
+</div>
+<div class="meldung" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ===== 1. Grundgerüst: Zustand, Speichern, Ton, kleine Helfer ===== */
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+const SAVE_KEY = 'daniel-babylon-v1';
+const NACHT = 40 * 60;                         // Sekunden bis zum Morgengrauen
+
+function state0() {
+  return { v: 1, phase: 'title', room: 0, timed: true, t: 0, warn: 0, hints: 0, lv: {}, inv: [], f: {}, sound: true, marks: true, intro: 0, fin: 0 };
+}
+let S = state0();
+
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+function loadSave() { try { const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return o && o.v === 1 ? o : null; } catch (e) { return null; } }
+function wipeSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+
+// Kleiner Zufallsgenerator mit festem Startwert: jede Szene sieht bei jedem Aufruf gleich aus.
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const ruhig = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+
+/* ----- Ton: alles wird im Browser erzeugt, es gibt keine Tondateien ----- */
+const Snd = (() => {
+  let ac = null, out = null, amb = null, nbuf = null;
+  const on = () => S.sound && ac && ac.state !== 'closed';
+  function wake() {
+    if (!S.sound) return;
+    try {
+      if (!ac) {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        ac = new AC(); out = ac.createGain(); out.gain.value = .55; out.connect(ac.destination);
+      }
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) { ac = null; }
+  }
+  function tone(f, o) {
+    if (!on()) return;
+    try {
+      const { t = 0, a = .008, d = .2, type = 'sine', v = .18, to = 0 } = o || {};
+      const T = ac.currentTime + t, osc = ac.createOscillator(), g = ac.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(f, T);
+      if (to) osc.frequency.exponentialRampToValueAtTime(to, T + a + d);
+      g.gain.setValueAtTime(.0001, T); g.gain.exponentialRampToValueAtTime(v, T + a); g.gain.exponentialRampToValueAtTime(.0001, T + a + d);
+      osc.connect(g); g.connect(out); osc.start(T); osc.stop(T + a + d + .05);
+    } catch (e) {}
+  }
+  function noise(o) {
+    if (!on()) return;
+    try {
+      const { t = 0, a = .01, d = .4, v = .2, f = 800, to = 0, q = .8, type = 'lowpass' } = o || {};
+      if (!nbuf) { nbuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const ch = nbuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+      const T = ac.currentTime + t, src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = nbuf; src.loop = true; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, T);
+      if (to) fl.frequency.exponentialRampToValueAtTime(to, T + a + d);
+      g.gain.setValueAtTime(.0001, T); g.gain.exponentialRampToValueAtTime(v, T + a); g.gain.exponentialRampToValueAtTime(.0001, T + a + d);
+      src.connect(fl); fl.connect(g); g.connect(out); src.start(T); src.stop(T + a + d + .05);
+    } catch (e) {}
+  }
+  const fx = {
+    tap() { tone(520, { d: .05, v: .06, type: 'triangle' }); },
+    turn() { noise({ d: .07, v: .12, f: 1800, type: 'bandpass', q: 2 }); tone(240, { d: .06, v: .07, type: 'square' }); },
+    take() { tone(587, { d: .12, v: .13, type: 'triangle' }); tone(880, { t: .09, d: .22, v: .13, type: 'triangle' }); },
+    no() { tone(150, { d: .22, v: .14, type: 'sawtooth', to: 95 }); },
+    page() { noise({ d: .18, v: .07, f: 3000, type: 'highpass' }); },
+    light() { noise({ d: .5, v: .16, f: 500, to: 2400, type: 'bandpass', q: .7 }); tone(330, { t: .1, d: .5, v: .06 }); },
+    stone() { noise({ a: .05, d: 1.1, v: .3, f: 420, to: 110 }); tone(62, { d: 1, v: .2, to: 40 }); },
+    crash() { noise({ d: .9, v: .4, f: 1600, to: 180 }); tone(80, { d: .7, v: .3, to: 38 }); },
+    fire(h) { noise({ a: .04, d: .7, v: .08 + (h || 3) * .02, f: 300 + (h || 3) * 120, type: 'bandpass', q: .5 }); },
+    growl() { tone(74, { a: .25, d: 1.5, v: .16, type: 'sawtooth', to: 52 }); tone(111, { a: .3, d: 1.3, v: .07, type: 'sawtooth', to: 70 }); noise({ a: .3, d: 1.4, v: .12, f: 240, to: 130 }); },
+    good() { [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { tone(f, { t: i * .11, d: .9, v: .13, type: 'triangle' }); tone(f * 2, { t: i * .11, d: .5, v: .04 }); }); },
+    step() { tone(196, { d: .5, v: .12, type: 'triangle' }); tone(294, { t: .12, d: .6, v: .1, type: 'triangle' }); },
+    run() { for (let i = 0; i < 6; i++) noise({ t: i * .17, d: .07, v: .16, f: 500, type: 'bandpass', q: 1.5 }); },
+    heart() { tone(58, { d: .16, v: .24 }); tone(52, { t: .24, d: .2, v: .2 }); },
+    dawn() { [261.6, 329.6, 392, 523.25, 659.25].forEach((f, i) => tone(f, { t: i * .22, a: .2, d: 2.2, v: .1 })); for (let i = 0; i < 7; i++) tone(2300 + Math.random() * 900, { t: .9 + i * .33 + Math.random() * .1, d: .09, v: .05, to: 3300 }); }
+  };
+  function ambient(go) {
+    try {
+      if (!go || !on()) {
+        if (amb) { const a = amb; amb = null; a.g.gain.setTargetAtTime(0, ac.currentTime, .3); setTimeout(() => { try { a.o.forEach(x => x.stop()); } catch (e) {} }, 1500); }
+        return;
+      }
+      if (amb) return;
+      const g = ac.createGain(); g.gain.value = 0; g.connect(out);
+      const o = [82.4, 123.5, 164.8].map((f, i) => { const os = ac.createOscillator(), og = ac.createGain(); os.type = 'sine'; os.frequency.value = f; og.gain.value = [.5, .32, .14][i]; os.connect(og); og.connect(g); os.start(); return os; });
+      const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = .07; lg.gain.value = .014; lfo.connect(lg); lg.connect(g.gain); lfo.start(); o.push(lfo);
+      g.gain.setTargetAtTime(.04, ac.currentTime, 2);
+      amb = { g, o };
+    } catch (e) {}
+  }
+  return { wake, fx, ambient };
+})();
+function sfx(name, arg) { try { if (Snd.fx[name]) Snd.fx[name](arg); } catch (e) {} }
+
+/* ----- Meldung, Erzähltext, Nahansicht ----- */
+let toastT = 0;
+function toast(msg) {
+  const el = $('#toast'); el.textContent = msg; el.classList.add('an');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('an'), 3200);
+}
+function say(html, o) {
+  const el = $('#narr');
+  el.innerHTML = '<div class="erz-text"><p>' + html + '</p></div>' + (o && o.btn ? '<button class="btn gold klein" id="narrBtn" type="button">' + o.btn + '</button>' : '');
+  el.classList.remove('neu'); void el.offsetWidth; el.classList.add('neu');
+  if (o && o.btn) $('#narrBtn').onclick = o.fn;
+}
+let sheetClose = null;
+function sheet(o) {                     // { title, sub, html, onOpen(body), onClose() }
+  const b = $('#sheetB');
+  $('#sheetT').textContent = o.title || ''; $('#sheetS').textContent = o.sub || ''; $('#sheetS').hidden = !o.sub;
+  b.onclick = null; b.onchange = null; b.innerHTML = o.html || ''; b.scrollTop = 0;
+  $('#sheet').hidden = false; sheetClose = o.onClose || null;
+  if (o.onOpen) o.onOpen(b);
+  try { $('#sheetX').focus({ preventScroll: true }); } catch (e) {}
+}
+function closeSheet() {
+  const m = $('#sheet'); if (m.hidden) return;
+  m.hidden = true; const b = $('#sheetB'); b.onclick = null; b.onchange = null; b.innerHTML = '';
+  const fn = sheetClose; sheetClose = null; if (fn) fn();
+}
+function wackel(el) { if (!el) return; el.classList.remove('wackel'); void el.getBoundingClientRect(); el.classList.add('wackel'); }
+
+/* ===== 2. Zeichenhelfer: jede Funktion gibt SVG-Text zurück ===== */
+const A = {
+  stars(n, seed, x, y, w, h, o = 1) {
+    const r = rng(seed); let s = '';
+    for (let i = 0; i < n; i++) s += `<circle class="stern" style="animation-delay:-${(r() * 6).toFixed(1)}s" cx="${(x + r() * w).toFixed(1)}" cy="${(y + r() * h).toFixed(1)}" r="${(.45 + r()).toFixed(2)}" fill="#fff8e0" opacity="${(o * (.45 + r() * .55)).toFixed(2)}"/>`;
+    return s;
+  },
+  moon(x, y, r) {
+    const R = (r * 1.35).toFixed(1);
+    return `<g transform="translate(${x} ${y}) rotate(-28)"><circle r="${r * 2.6}" fill="url(#gHalo)" opacity=".3"/><path d="M0 ${-r} A${r} ${r} 0 0 0 0 ${r} A${R} ${R} 0 0 1 0 ${-r} Z" fill="url(#gMoon)"/></g>`;
+  },
+  flame(x, y, s = 1, d = 0) {
+    return `<g transform="translate(${x} ${y}) scale(${s})"><g class="flamme" style="animation-delay:-${d}s"><path d="M0 0 C-7 -6 -6 -14 -1 -23 C0 -17 6 -13 5 -6 C5 -2 3 0 0 0 Z" fill="url(#gFlame)"/><path d="M0 -1 C-3 -4 -2.4 -8 0 -12 C1.4 -9 2.8 -7 2.3 -4 C2 -2 1.2 -1 0 -1 Z" fill="#fff6c8"/></g></g>`;
+  },
+  torch(x, y, s = 1) {
+    return `<g transform="translate(${x} ${y}) scale(${s})"><circle r="54" cy="-8" fill="url(#gGlow)" class="schein"/><path d="M-2.500 6 H2.500 L1.600 30 H-1.600 Z" fill="#5b3a1e"/><path d="M-7 0 H7 L4.500 7 H-4.500 Z" fill="#a8741f"/>${A.flame(0, 1, 1.15)}</g>`;
+  },
+  rosette(x, y, r) {
+    return `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#102c69"/>${[0, 45, 90, 135].map(a => `<ellipse rx="${r}" ry="${(r * .3).toFixed(1)}" transform="rotate(${a})" fill="#f8de98"/>`).join('')}<circle r="${(r * .32).toFixed(1)}" fill="#a8741f"/></g>`;
+  },
+  // Schreitender Löwe wie auf den Glasurziegeln der Prozessionsstraße; Kasten 120 x 68, Blick nach rechts
+  lion(x, y, s = 1, flip = false) {
+    const g = 'url(#gGold)', d = '#c08a2c', l = '#7a531a';
+    return `<g transform="translate(${flip ? x + 120 * s : x} ${y}) scale(${flip ? -s : s} ${s})" stroke="${l}" stroke-width=".9" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M19 26 C8 25 3 35 6 44 C8 49 6 54 2 52" fill="none" stroke="#c9932e" stroke-width="3.6"/>
+      <path d="M22 34 L15 50 L11 60 L10 65 H24 V60 L27 51 L34 42 Z" fill="${d}"/>
+      <path d="M71 38 L69 52 L65 60 L64 65 H78 V60 L80 50 L82 40 Z" fill="${d}"/>
+      <path d="M17 26 C19 15 40 14 58 16 C72 15 86 15 92 26 C95 36 86 43 72 44 C56 46 38 46 27 43 C19 40 15 34 17 26 Z" fill="${g}"/>
+      <path d="M30 37 L38 50 L33 58 L32 65 H46 V59 L50 50 L47 38 Z" fill="${g}"/>
+      <path d="M82 36 L90 50 L91 58 L89 65 H104 V60 L100 48 L94 34 Z" fill="${g}"/>
+      <path d="M76 12 C82 3 97 4 102 12 C106 20 104 32 97 38 C90 43 80 41 76 34 C72 27 72 18 76 12 Z" fill="${d}"/>
+      <path d="M80 15 q3 5 0 10 M86 12 q3 6 0 13 M92 12 q3 6 0 14 M84 28 q3 4 1 8 M91 28 q3 4 1 8" fill="none" stroke-width=".7"/>
+      <path d="M95 10 C101 7 108 9 112 14 L117 19 C118.500 21.500 117.500 24 115 24.500 L109 25.500 L114 28 C113 31 109 32 105 31 C99 31 95 27 94 22 C93 17 93 12 95 10 Z" fill="${g}"/>
+      <circle cx="96" cy="8.500" r="3" fill="${g}"/>
+      <circle cx="105" cy="16" r="1.300" fill="#3b2508" stroke="none"/>
+    </g>`;
+  },
+  person(x, y, s, o = {}) {
+    const { robe = '#6b3fa0', trim = '#e3b34d', skin = '#c8956a', hair = '#2b1d14', beard = '', crown = false, arms = 'down', lean = 0 } = o;
+    const arm = { down: 'M-10 -41 L-13 -18 M10 -41 L13 -18', up: 'M-10 -41 L-21 -62 M10 -41 L21 -62', fwd: 'M8 -40 L24 -36 M-8 -40 L6 -30', call: 'M-9 -41 L-14 -20 M9 -41 L17 -50 L10 -57' }[arms];
+    return `<g transform="translate(${x} ${y}) scale(${s}) rotate(${lean})">
+      <path d="M-11 -45 Q0 -50 11 -45 L15 0 H-15 Z" fill="${robe}"/>
+      <path d="M-15 0 H15 L14.600 -5 H-14.600 Z" fill="${trim}"/>
+      <path d="M-4 -47 L0 -31 L4 -47" fill="none" stroke="${trim}" stroke-width="1.600"/>
+      <path d="${arm}" fill="none" stroke="${robe}" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cy="-55" r="8" fill="${skin}"/>
+      <path d="M-8 -56 A8 8 0 0 1 8 -56 Q0 -62 -8 -56 Z" fill="${hair}"/>
+      ${beard ? `<path d="M-6 -51 Q0 -40 6 -51 Q0 -47.500 -6 -51 Z" fill="${beard}"/>` : ''}
+      ${crown ? '<path d="M-8 -61 V-69 L-4 -65 L0 -71 L4 -65 L8 -69 V-61 Z" fill="#f3cf6b" stroke="#8a5a14" stroke-width=".6"/>' : ''}
+    </g>`;
+  },
+  palm(x, y, h, c) {
+    return `<g fill="none" stroke="${c}" stroke-linecap="round"><path d="M${x} ${y} q3 ${-h / 2} 0 ${-h}" stroke-width="2.600"/><path d="M${x} ${y - h} q-10 -9 -19 1 M${x} ${y - h} q-7 -13 -14 -9 M${x} ${y - h} q-1 -14 4 -16 M${x} ${y - h} q8 -12 15 -8 M${x} ${y - h} q11 -8 19 3" stroke-width="2.200"/></g>`;
+  },
+  cup(x, y, rot = 0) {
+    return `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M-7 -17 H7 Q7 -7 0 -6 Q-7 -7 -7 -17 Z M-1.500 -6 H1.500 V-1.500 H-1.500 Z M-6 0 H6 V-1.800 H-6 Z" fill="url(#gGold)" stroke="#7a531a" stroke-width=".6"/></g>`;
+  }
+};
+
+// Babylonische Zahlzeichen: ein Keil zählt 1, ein Winkelhaken zählt 10. Gezeichnet um den Nullpunkt.
+function keil(n, u = 1) {
+  const tens = Math.floor(n / 10), ones = n % 10, hookW = 13 * u, wedgeW = 10 * u, rowH = 16 * u;
+  const cols = Math.min(ones, 3), rows = Math.ceil(ones / 3), gap = tens && ones ? 4 * u : 0;
+  let x = -(tens * hookW + gap + cols * wedgeW) / 2, out = '';
+  for (let i = 0; i < tens; i++) { out += `<path transform="translate(${(x + hookW / 2).toFixed(1)} 0) scale(${u})" d="M5 -9 L-5 0 L5 9 L2 0 Z"/>`; x += hookW; }
+  x += gap;
+  for (let i = 0; i < ones; i++) {
+    const r = Math.floor(i / 3), c = i % 3;
+    out += `<path transform="translate(${(x + c * wedgeW + wedgeW / 2).toFixed(1)} ${((r - (rows - 1) / 2) * rowH).toFixed(1)}) scale(${u})" d="M-3.700 -6.500 H3.700 L.9 -1.500 L.6 6.500 H-.6 L-.9 -1.500 Z"/>`;
+  }
+  return out;
+}
+
+// Zeichen auf den fünf Rollsiegeln (und dem Löwensiegel am Schluss), gezeichnet im Kasten -12..12
+const SYM = {
+  krug: '<path d="M-5 -11 H5 L4 -7 C9 -3 10 5 5 11 H-5 C-10 5 -9 -3 -4 -7 Z"/><path d="M7 -4 C13 -4 13 4 7.500 5" fill="none" stroke-width="2"/>',
+  stein: '<path d="M-11 9 L-8 -1 L-2 -9 L6 -6 L11 2 L9 9 Z"/>',
+  flamme: '<path d="M0 11 C-9 7 -8 -1 -4 -5 C-3 -1 0 -2 -1 -12 C5 -7 10 0 8 6 C7 9 4 11 0 11 Z"/>',
+  baum: '<path d="M-2 11 H2 L1.500 2 H-1.500 Z"/><path d="M0 -12 C7 -12 10 -6 9 -2 C11 2 6 6 0 5 C-6 6 -11 2 -9 -2 C-10 -6 -7 -12 0 -12 Z"/>',
+  waage: '<path d="M0 -10 V9 M-6 10 H6 M-10 -7 H10" fill="none" stroke-width="2"/><path d="M-10 -7 L-13 2 M-10 -7 L-7 2 M10 -7 L7 2 M10 -7 L13 2" fill="none" stroke-width="1.200"/><path d="M-13.500 2 H-6.500 Q-10 7 -13.500 2 Z M6.500 2 H13.500 Q10 7 6.500 2 Z"/>',
+  loewe: '<circle r="6"/><path d="M0 -11 V-8 M5.500 -9.500 L4 -7 M9.500 -5.500 L7 -4 M11 0 H8 M9.500 5.500 L7 4 M5.500 9.500 L4 7 M0 11 V8 M-5.500 9.500 L-4 7 M-9.500 5.500 L-7 4 M-11 0 H-8 M-9.500 -5.500 L-7 -4 M-5.500 -9.500 L-4 -7" fill="none" stroke-width="2"/>'
+};
+const ICON = {
+  auf: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13 L10 6 L17 13" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  ab: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7 L10 14 L17 7" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  tonAn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>',
+  tonAus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M16 9.500l5 5M21 9.500l-5 5"/></svg>',
+  lampe(lit) {
+    return `<svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M-15 3 C-10 -4 8 -5 12 1 C13 7 8 11 -2 11 C-9 11 -13 8 -15 3 Z" fill="#b5764a" stroke="#6b4526"/><circle cx="14" cy="2" r="4.500" fill="none" stroke="#b5764a" stroke-width="2.400"/><path d="M-15 3 L-18 0" stroke="#3a2416" stroke-width="2.400" stroke-linecap="round"/>${lit ? '<path d="M-18 -1 C-23 -6 -21 -11 -17 -17 C-16 -11 -12 -9 -14 -4 C-15 -2 -16 -1 -18 -1 Z" fill="url(#gFlame)"/>' : ''}</svg>`;
+  },
+  griff() { return '<svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M-12 11 L7 -8" stroke="#eaa66a" stroke-width="5" stroke-linecap="round"/><path d="M2 -14 L13 -3" stroke="#b56a2c" stroke-width="6.500" stroke-linecap="round"/><circle cx="-12" cy="11" r="4" fill="#6e3c14"/></svg>'; },
+  lehrtafel() { return '<svg viewBox="-20 -20 40 40" aria-hidden="true"><rect x="-13" y="-15" width="26" height="30" rx="4" fill="#d6b084" stroke="#6b4526"/><text x="0" y="5.500" font-size="15" font-weight="700" text-anchor="middle" fill="#2a190f" font-family="Frank Ruhl Libre, Times New Roman, serif">אב</text></svg>'; },
+  siegel(id) {
+    return `<svg viewBox="-20 -20 40 40" aria-hidden="true"><rect x="-12" y="-16" width="24" height="32" rx="6" fill="#77705f" stroke="#cfc6b0"/><path d="M-12 -10 H12 M-12 10 H12" stroke="#4a463c"/><g fill="#f8de98" stroke="#f8de98" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" transform="scale(.64)">${SYM[id]}</g></svg>`;
+  }
+};
+
+// Die Löwengrube: -1 Nacht (Vorgeschichte), 0 Morgengrauen, 1 der König eilt herbei, 2 der König ruft, 3 und 4 die Grube ist offen
+function denScene(st) {
+  const night = st < 0, open = st >= 3;
+  const sky = night ? 'url(#gSky)' : open ? 'url(#gMorn)' : 'url(#gDawn)';
+  const wall = night ? '#191b3b' : open ? '#5b4a5e' : '#2c2540', wall2 = night ? '#11132c' : open ? '#4a3c50' : '#221c34';
+  const ground = night ? '#1d1a2c' : open ? '#7a6468' : '#3a3140';
+  const rim = night ? '#3b3640' : '#5f564d', rim2 = night ? '#2a2630' : '#463e37', slab = night ? '#6a6670' : '#958d7e', slab2 = night ? '#4c4850' : '#6b655a';
+  let merl = ''; for (let x = -8; x < 400; x += 40) merl += `<rect x="${x}" y="138" width="24" height="14"/>`;
+  let pave = ''; for (let i = 0; i < 9; i++) pave += `M${200 + (i - 4) * 60} 262 L${200 + (i - 4) * 130} 400 `;
+  const king = { robe: '#6b2d8a', trim: '#e3b34d', beard: '#3a2a20', crown: true };
+  const seal = x => `<g><path d="M${x} 350 L${x - 7} 372 M${x} 350 L${x + 8} 372" stroke="#8c1f1a" stroke-width="3.500" stroke-linecap="round"/><circle cx="${x}" cy="350" r="8" fill="#b52a22"/><circle cx="${x}" cy="350" r="4" fill="none" stroke="#7d1712"/></g>`;
+  return `
+  <rect width="400" height="400" fill="${sky}"/>
+  ${night ? A.stars(60, 5, 0, 0, 400, 130) + A.moon(318, 52, 15) : open ? '<circle cx="322" cy="150" r="90" fill="url(#gSun)"/>' : A.stars(16, 5, 0, 0, 400, 90, .55)}
+  <g fill="${wall}">${merl}<rect y="150" width="400" height="112"/></g>
+  <path d="M0 176 H400 M0 204 H400 M0 232 H400" stroke="${wall2}" stroke-width="1.500"/>
+  <rect y="260" width="400" height="140" fill="${ground}"/>
+  <path d="${pave}M0 290 H400 M0 350 H400" stroke="${wall2}" fill="none" opacity=".6"/>
+  ${open ? '' : A.torch(56, 196) + A.torch(344, 196)}
+  <ellipse cx="200" cy="330" rx="130" ry="39" fill="${rim}"/>
+  <path d="M70 330 V348 Q200 398 330 348 V330 Q200 380 70 330 Z" fill="${rim2}"/>
+  <ellipse cx="200" cy="327" rx="102" ry="27" fill="#05040a"/>
+  ${open ? `
+    <path d="M112 327 L150 110 H250 L288 327 Z" fill="url(#gRay)" opacity=".55"/>
+    <ellipse cx="200" cy="327" rx="102" ry="27" fill="#ffe9a8" opacity=".3"/>
+    <g fill="#ffcf5a"><ellipse cx="146" cy="333" rx="3.200" ry="1.500"/><ellipse cx="157" cy="333" rx="3.200" ry="1.500"/><ellipse cx="243" cy="337" rx="3.200" ry="1.500"/><ellipse cx="254" cy="337" rx="3.200" ry="1.500"/></g>
+    <g transform="rotate(-14 338 300)"><ellipse cx="338" cy="306" rx="58" ry="17" fill="#6b655a"/><ellipse cx="338" cy="299" rx="58" ry="17" fill="#958d7e"/></g>
+    ${A.person(104, 326, 1.3, Object.assign({ arms: 'up' }, king))}
+    ${A.person(212, 306, 1.3, { robe: '#ece5d2', trim: '#2e63c2', hair: '#d8d4cc', beard: '#f3f0ea', arms: 'up' })}
+  ` : `
+    <path d="M92 322 V332 Q200 372 308 332 V322 Q200 360 92 322 Z" fill="${slab2}"/>
+    <ellipse cx="200" cy="321" rx="108" ry="30" fill="${slab}"/>
+    <path d="M130 316 q30 -8 60 -2 M210 330 q30 6 62 -4" stroke="${slab2}" stroke-width="1.500" fill="none"/>
+    ${seal(150)}${seal(250)}
+    ${st === 1 ? A.person(40, 330, 1.3, Object.assign({ arms: 'fwd', lean: 14 }, king)) : ''}
+    ${st === 2 ? A.person(74, 334, 1.3, Object.assign({ arms: 'call', lean: 8 }, king)) : ''}
+  `}`;
+}
+
+// Titelbild: Zinnenmauer aus blauen Ziegeln, goldener Löwe, Nachthimmel
+function titleArt() {
+  let merl = ''; for (let x = -6; x < 400; x += 34) merl += `<path d="M${x} 96 V78 H${x + 7} V70 H${x + 15} V78 H${x + 22} V96 Z"/>`;
+  let ros = ''; for (let x = 20; x < 400; x += 40) ros += A.rosette(x, 233, 8);
+  return `<rect width="400" height="250" fill="url(#gSky)"/>${A.stars(64, 2, 0, 0, 400, 88)}${A.moon(334, 38, 15)}
+  <g fill="#1c4796">${merl}</g><rect y="94" width="400" height="156" fill="url(#pBlue)"/>
+  <rect y="104" width="400" height="5" fill="#e3b34d"/><rect y="214" width="400" height="5" fill="#e3b34d"/>
+  ${A.lion(114, 115, 1.44)}${ros}`;
+}
+
+/* ===== 3. Die sechs Kammern: Bild, antippbare Stellen, Texte, Hinweise ===== */
+const SEALS = {
+  krug:   { name: 'Siegel des Kruges', chap: 'Daniel 1', memo: 'Daniel blieb Gott treu, sogar beim Essen. Und Gott schenkte ihm Weisheit.' },
+  stein:  { name: 'Siegel des Steins', chap: 'Daniel 2', memo: 'Gott zeigte Daniel, was kein Mensch wissen konnte. Alle Reiche vergehen, Gottes Reich bleibt.' },
+  flamme: { name: 'Siegel der Flamme', chap: 'Daniel 3', memo: 'Drei Männer im Feuer, und ein vierter bei ihnen. Gott lässt die Seinen nicht allein.' },
+  baum:   { name: 'Siegel des Baumes', chap: 'Daniel 4', memo: 'Der mächtigste König der Welt musste lernen: Der Höchste regiert.' },
+  waage:  { name: 'Siegel der Waage',  chap: 'Daniel 5', memo: 'Gezählt, gewogen, zu leicht befunden. Über jeden König hat Gott das letzte Wort.' }
+};
+const ITEMS = {
+  lampe: { name: 'Öllampe', icon: f => ICON.lampe(f.lit), text: f => f.lit ? 'Deine Öllampe brennt mit ruhiger Flamme.' : 'Eine Öllampe aus Ton. Der Docht ist kalt.' },
+  griff: { name: 'Tretgriff', icon: () => ICON.griff(), text: () => 'Der Tretgriff eines Blasebalgs, aus Bronze gegossen.' },
+  lehrtafel: { name: 'Lehrtafel', icon: () => ICON.lehrtafel(), open: () => sheet({ title: 'Lehrtafel der Schreiberschule', sub: 'Die Buchstaben der Hebräer und Aramäer', html: lehrTafel() }) }
+};
+Object.keys(SEALS).forEach(id => { ITEMS[id] = { name: SEALS[id].name, icon: () => ICON.siegel(id), text: () => SEALS[id].name + '. ' + SEALS[id].memo }; });
+
+/* ----- Texte auf Tafeln, Stelen und Rollen ----- */
+const TXT = {
+  chronik: `<div class="tafel"><p>Nebukadnezar, König von Babel, ließ junge Männer aus Juda in seinen Palast bringen. Drei Jahre lang sollten sie die Schrift und die Sprache der Chaldäer lernen und danach dem König dienen.</p><p>Unter ihnen waren Daniel, Hananja, Mischaël und Asarja. Man gab ihnen babylonische Namen: Daniel hieß nun Beltschazar, die anderen drei Schadrach, Meschach und Abed-Nego. Zu essen bekamen sie Speise und Wein vom Tisch des Königs.</p><p>Aber Daniel nahm sich fest vor, sich damit nicht unrein zu machen. Er bat den Aufseher: „Versuch es zehn Tage lang mit uns. Gib uns nur Gemüse zu essen und Wasser zu trinken.“</p><p>Nach den zehn Tagen sahen die vier besser und kräftiger aus als alle anderen. Und Gott gab ihnen Einsicht und Weisheit. Als der König sie prüfte, fand er sie zehnmal klüger als alle Gelehrten seines Reiches.</p><p class="quelle">Nach Daniel 1,3–20</p></div>`,
+  inschrift: `<div class="tafel stein"><p>„Kein Weiser und kein Sterndeuter kann dem König sein Geheimnis sagen. Aber es gibt einen Gott im Himmel, der Geheimnisse offenbart.</p><p>Du, König, hast ein gewaltiges Standbild gesehen.</p><p>Du selbst bist das Haupt aus Gold.</p><p>Nach dir kommt ein zweites Reich, geringer als deines: aus Silber.</p><p>Dann ein drittes Reich, aus Bronze.</p><p>Das vierte wird hart sein wie Eisen.</p><p>Die Füße aber sind teils aus Eisen, teils aus Ton: ein geteiltes Reich, das nicht zusammenhält.“</p><p class="quelle">Nach Daniel 2,27–43</p></div>`,
+  gebet: `<div class="tafel"><p>Der König wollte alle Weisen von Babel töten lassen, auch Daniel und seine Freunde. Da baten die vier ihren Gott um Hilfe. Und in der Nacht zeigte Gott Daniel den Traum des Königs.</p><p>Daniel lobte den Gott des Himmels:</p><p>„Gelobt sei der Name Gottes von Ewigkeit zu Ewigkeit! Ihm gehören Weisheit und Stärke. Er setzt Könige ab und setzt Könige ein. Er offenbart, was tief und verborgen ist. Er weiß, was in der Finsternis liegt, und bei ihm ist lauter Licht.“</p><p class="quelle">Nach Daniel 2,12–22</p></div>`,
+  herold: `<div class="tafel"><p>Befehl an alle Völker und Sprachen: In der Ebene Dura steht ein Standbild aus Gold, sechzig Ellen hoch und sechs Ellen breit. Sobald ihr Hörner, Flöten, Harfen und Lauten hört, sollt ihr niederfallen und es anbeten. Wer das nicht tut, wird in den glühenden Ofen geworfen.</p><p>Drei Männer aus Juda blieben stehen: Schadrach, Meschach und Abed-Nego. Sie sagten zum König: „Unser Gott, dem wir dienen, kann uns aus dem glühenden Ofen retten. Und selbst wenn er es nicht tut: Deine Götter verehren wir nicht, und dein goldenes Bild beten wir nicht an.“</p><p>Da wurde der König so zornig, dass er den Ofen siebenmal heißer machen ließ als sonst.</p><p class="quelle">Nach Daniel 3,1–19</p></div>`,
+  stele: `<div class="tafel stein"><p>Ich, Nebukadnezar, sah im Traum einen Baum. Er wuchs bis an den Himmel, und alle Tiere fanden Schatten unter ihm.</p><p>Da rief ein Wächter vom Himmel: „Haut den Baum um! Doch den Stumpf lasst in der Erde, in Fesseln aus Eisen und Bronze. Sieben Zeiten sollen über ihn hingehen.“</p><p>Daniel erschrak, als er den Traum hörte. Denn der Baum war ich.</p><p>Zwölf Monate später rühmte ich auf diesem Dach meine eigene Größe. Noch während ich redete, verlor ich den Verstand. Ich lebte bei den Tieren und fraß Gras wie ein Rind, sieben Zeiten lang.</p><p>Dann hob ich meine Augen auf zum Himmel, und mein Verstand kehrte zurück. Nun lobe und ehre ich den König des Himmels. Alles, was er tut, ist recht. Und wer stolz ist, den kann er demütigen.</p><p class="quelle">Nach Daniel 4</p></div>`,
+  rolle: `<div class="tafel rolle"><p>König Belsazar gab ein Fest für tausend Gäste. Er ließ die goldenen und silbernen Becher bringen, die aus dem Tempel in Jerusalem geraubt waren. Daraus tranken sie Wein und lobten ihre Götter aus Gold, Silber, Bronze, Eisen, Holz und Stein.</p><p>Da erschienen die Finger einer Menschenhand und schrieben auf die gekalkte Wand, gegenüber dem Leuchter. Der König wurde bleich, und seine Knie zitterten. Keiner seiner Weisen konnte die Schrift lesen.</p><p>Da holte man Daniel. Er las und deutete:</p><ul class="deut"><li><b>MENE</b> heißt gezählt. Gott hat die Tage deiner Herrschaft gezählt und beendet sie.</li><li><b>TEKEL</b> heißt gewogen. Du bist auf der Waage gewogen und zu leicht befunden.</li><li><b>PERES</b> heißt geteilt. Dein Reich wird geteilt und den Medern und Persern gegeben.</li></ul><p>Noch in derselben Nacht wurde Belsazar getötet.</p><p class="quelle">Nach Daniel 5</p></div>`,
+  erlass: `<div class="tafel"><p>Erlass des Königs Darius: Dreißig Tage lang darf niemand eine Bitte an irgendeinen Gott oder Menschen richten, nur an den König. Wer es dennoch tut, wird in die Löwengrube geworfen.</p><p>Gesiegelt nach dem Gesetz der Meder und Perser, das niemand aufheben kann.</p><p class="quelle">Die Fürsten des Reiches hatten sich das ausgedacht. Sie suchten einen Grund, Daniel anzuklagen, und fanden keinen. Außer seinem Glauben. (Daniel 6,5–10)</p></div>`
+};
+function zahlTafel() {
+  return `<div class="tafel"><p>So drücken die Schreiber von Babel Zahlen in den Ton: Ein Keil zählt eins. Ein Winkelhaken zählt zehn.</p><div class="zahlen-t">${[1, 2, 3, 5, 9, 10, 11, 12].map(n => `<div><svg viewBox="-34 -30 68 60" role="img" aria-label="Zeichen für ${n}"><g fill="#2a190f">${keil(n, 1.25)}</g></svg><span>= ${n}</span></div>`).join('')}</div></div>`;
+}
+function lehrTafel() {
+  const L = [['מ', 'M'], ['נ', 'N'], ['ן', 'N am Wortende'], ['א', 'stumm'], ['ת', 'T'], ['ק', 'K'], ['ל', 'L'], ['פ', 'P'], ['ר', 'R'], ['ס', 'S'], ['ו', 'U'], ['י', 'I']];
+  return `<div class="tafel"><p>Gelesen wird von rechts nach links. Vokale wie a und e schreibt man meist nicht mit.</p><div class="buchst">${L.map(([h, l]) => `<div><b lang="he">${h}</b><span>${l}</span></div>`).join('')}</div><p class="quelle">Beispiel: <b lang="he" dir="rtl">נר</b> liest man N-R, gesprochen „ner“. Das heißt Lampe.</p></div>`;
+}
+
+function spotsHtml(list) {
+  return list.map((h, i) => {
+    const cx = h.mx == null ? h.x + h.w / 2 : h.mx, cy = h.my == null ? h.y + h.h / 2 : h.my;
+    return `<g class="hs" data-hs="${h.id}" tabindex="0" role="button" aria-label="${h.label}"><rect x="${h.x}" y="${h.y}" width="${h.w}" height="${h.h}" rx="8"/><g class="mk" transform="translate(${cx} ${cy})"><circle class="mk-r" r="10" style="animation-delay:-${(i * .45).toFixed(2)}s"/><circle class="mk-d" r="2.800"/></g></g>`;
+  }).join('');
+}
+const hintDone = { k: 'done', s: 'Diese Kammer ist geschafft', t: 'Hier gibt es nichts mehr zu lösen. Geh weiter in die nächste Kammer.', h: [] };
+let fresh5 = false;                      // lässt die Schrift an der Wand nur beim Anzünden des Leuchters aufscheinen
+
+const ROOMS = [];
+
+/* ---------- Kammer 1: Das Archiv (Daniel 1) ---------- */
+ROOMS.push({
+  name: 'Das Archiv', chap: 'Daniel 1', flag: 'r1', seal: 'krug', next: 'Durch die Tür gehen',
+  intro: 'Die Tür ist von außen verriegelt. Durch das Gitterfenster fällt ein Streifen Mondlicht, sonst ist es stockdunkel. Irgendwie musst du hier raus. <span class="hilfe">Tippe auf die leuchtenden Punkte im Bild. Wenn du feststeckst, hilft das Fragezeichen oben.</span>',
+  again: 'Die Tür des Archivs steht offen. Dahinter flackert Fackellicht in einem langen Gang.',
+  scene(f) {
+    const lit = !!f.lit, open = !!f.r1, rn = rng(7), cols = ['#c9a074', '#b98a5c', '#d8b78c', '#a8794e', '#c29468'];
+    let tabs = '';
+    [[66, 100], [108, 145], [153, 190], [198, 235], [243, 270]].forEach(([y0, y1]) => {
+      let x = 26;
+      while (x < 146) {
+        const w = 9 + Math.floor(rn() * 9), h = Math.min(y1 - y0, 18 + Math.floor(rn() * 14)), tilt = rn() < .18 ? rn() * 16 - 8 : 0;
+        tabs += `<rect x="${x}" y="${y1 - h}" width="${w}" height="${h}" rx="2" fill="${cols[Math.floor(rn() * 5)]}" stroke="#6b4526" stroke-width=".6"${tilt ? ` transform="rotate(${tilt.toFixed(1)} ${x + w / 2} ${y1})"` : ''}/>`;
+        x += w + 2 + Math.floor(rn() * 4);
+      }
+    });
+    let fl = ''; for (let i = 0; i < 9; i++) fl += `M${200 + (i - 4) * 52} 272 L${200 + (i - 4) * 104} 400 `;
+    return `
+    <rect width="400" height="400" fill="#17110f"/>
+    <rect width="400" height="272" fill="url(#pBrick)"/>
+    <rect width="400" height="100" fill="url(#gTop)"/>
+    <rect y="272" width="400" height="128" fill="#2b221c"/>
+    <path d="${fl}M0 302 H400 M0 344 H400" stroke="#1a1310" fill="none"/>
+    <rect x="16" y="56" width="154" height="220" fill="#4a2f1b"/><rect x="22" y="62" width="142" height="208" fill="#1c130d"/>
+    <path d="M22 102 H164 M22 147 H164 M22 192 H164 M22 237 H164" stroke="#4a2f1b" stroke-width="5"/>
+    ${tabs}
+    <rect x="88" y="115" width="17" height="30" rx="2" fill="#e6cb9c" stroke="#6b4526" stroke-width=".8"/><circle cx="96.500" cy="123" r="2.600" fill="#e3b34d"/>
+    <path d="M202 272 V140 a47 47 0 0 1 94 0 V272 Z" fill="#120c09"/>
+    ${open ? `
+      <path d="M210 272 V140 a39 39 0 0 1 78 0 V272 Z" fill="#0a1233"/>
+      <ellipse cx="252" cy="236" rx="30" ry="56" fill="url(#gGlow)"/>
+      <path d="M210 272 V140 a39 39 0 0 1 9 -24 L224 272 Z" fill="url(#gWood)"/>` : `
+      <path d="M210 272 V140 a39 39 0 0 1 78 0 V272 Z" fill="url(#gWood)"/>
+      <path d="M236 106 V272 M262 106 V272" stroke="#3a2412" stroke-width="1.200"/>
+      <path d="M210 160 H288 M210 232 H288" stroke="#a8741f" stroke-width="6"/>
+      <rect x="230" y="182" width="38" height="28" rx="3" fill="#8a5a1e" stroke="#e3b34d" stroke-width="1.200"/>
+      <rect x="235" y="187" width="7" height="18" rx="2.500" fill="#e3b34d"/><rect x="245.500" y="187" width="7" height="18" rx="2.500" fill="#e3b34d"/><rect x="256" y="187" width="7" height="18" rx="2.500" fill="#e3b34d"/>`}
+    <rect x="296" y="264" width="9" height="62" fill="#3f2816"/><rect x="384" y="264" width="9" height="62" fill="#3f2816"/>
+    <path d="M286 254 H400 V266 H282 Z" fill="#5f3d22"/><path d="M286 254 H400" stroke="#7a5230" stroke-width="2"/>
+    <path d="M348 254 L353 226 H384 L389 254 Z" fill="#cfa77a" stroke="#6b4526"/>
+    <path d="M358 233 H380 M357 239 H381 M356 245 H382" stroke="#6b4526" stroke-width="1.300" stroke-dasharray="3 2 5 2"/>
+    ${f.lamp ? '' : `<g transform="translate(316 247)"><path d="M-16 -1 C-12 -7 8 -8 12 -2 C13 3 8 6 -2 6 C-8 6 -13 4 -16 -1 Z" fill="#b5764a" stroke="#6b4526" stroke-width=".8"/><circle cx="14" cy="-1" r="4" fill="none" stroke="#b5764a" stroke-width="2.200"/><path d="M-16 -1 L-20 -4" stroke="#2a190f" stroke-width="2.200" stroke-linecap="round"/></g>`}
+    <g transform="translate(112 340)"><path d="M-30 -8 Q0 16 30 -8 Z" fill="#3a3028" stroke="#6b5a48"/><path d="M-18 5 L-27 36 M18 5 L27 36 M0 9 V36" stroke="#3a3028" stroke-width="4" stroke-linecap="round"/></g>
+    ${lit ? '<rect width="400" height="400" fill="url(#gVig)"/><circle cx="210" cy="400" r="170" fill="url(#gGlow)" opacity=".45"/>' : '<rect width="400" height="400" fill="#02040c" opacity=".76"/>'}
+    <path d="M284 96 V52 a28 28 0 0 1 56 0 V96 Z" fill="#191210"/>
+    <path d="M289 92 V52 a23 23 0 0 1 46 0 V92 Z" fill="url(#gSky)"/>
+    ${A.stars(8, 11, 290, 32, 44, 56)}<path transform="translate(321 54) rotate(-28)" d="M0 -8 A8 8 0 0 0 0 8 A10.800 10.800 0 0 1 0 -8 Z" fill="url(#gMoon)"/>
+    <path d="M300 34 V92 M312 30 V92 M324 31 V92" stroke="#191210" stroke-width="3"/>
+    <path d="M289 92 H335 L262 272 H156 Z" fill="#a9bcff" opacity="${lit ? '.05' : '.09'}"/>
+    <g transform="translate(112 340)"><circle cy="-12" r="${lit ? 60 : 74}" fill="url(#gGlow)" class="schein"/><ellipse cy="-8" rx="29" ry="6.500" fill="#1a0f0a"/><ellipse cy="-8" rx="23" ry="4.800" fill="url(#gEmber)" class="schein"/></g>`;
+  },
+  spots(f) {
+    const s = [
+      { id: 'regal', x: 16, y: 56, w: 154, h: 220, label: 'Regal mit Tontafeln' },
+      { id: 'tuer', x: 204, y: 96, w: 90, h: 176, label: f.r1 ? 'Offene Tür' : 'Tür mit Schloss', my: 196 },
+      { id: 'glut', x: 66, y: 296, w: 92, h: 84, label: 'Glutbecken', my: 330 },
+      { id: 'fenster', x: 278, y: 20, w: 68, h: 78, label: 'Gitterfenster' },
+      { id: 'pult', x: 342, y: 216, w: 56, h: 50, label: 'Schreibpult mit Tafel', my: 240 }
+    ];
+    if (!f.lamp) s.push({ id: 'lampe', x: 290, y: 216, w: 50, h: 50, label: 'Öllampe', mx: 314, my: 244 });
+    return s;
+  },
+  act: {
+    lampe(f) { f.lamp = 1; give('lampe'); refresh(); say('Du nimmst die Öllampe vom Pult. Der Docht ist kalt. Ohne Feuer nützt sie dir nichts.'); },
+    glut(f) {
+      if (!f.lamp) return say('Im Becken glimmt noch etwas Glut. Zum Lesen reicht ihr Schein nicht.');
+      if (!f.lit) { f.lit = 1; sfx('light'); refresh(); return say('Du hältst den Docht in die Glut. Eine Flamme springt auf, und das Archiv bekommt Farbe: Regale voller Tontafeln, dein Schreibpult, die Tür mit ihrem seltsamen Schloss.'); }
+      say('Die Glut knistert leise.');
+    },
+    regal(f) {
+      if (!f.lit) return say('Hunderte Tontafeln, Fach an Fach. Im Dunkeln kannst du keine einzige lesen.');
+      f.chron = 1; save(); sfx('page'); sheet({ title: 'Aus der Chronik des Palastes', sub: 'Eine Tontafel aus dem Regal', html: TXT.chronik });
+    },
+    pult(f) {
+      if (!f.lit) return say('Dein Schreibpult. Irgendwo hier liegt deine Übungstafel, aber du siehst die Hand vor Augen nicht.');
+      f.zahl = 1; save(); sfx('page'); sheet({ title: 'Übungstafel der Schreiberschule', sub: 'Sie liegt auf deinem Pult', html: zahlTafel() });
+    },
+    tuer(f) {
+      if (f.r1) return nextRoom();
+      if (!f.lit) return say('Die Tür. Du ertastest ein Schloss mit drei Walzen aus Bronze. Zeichen sind eingeritzt, aber im Dunkeln erkennst du sie nicht.');
+      P.walzen();
+    },
+    fenster() { say('Vergittert und viel zu hoch. Der Mond steht noch am Himmel. Aber die Nacht dauert nicht ewig, und bei Tagesanbruch will der König zur Grube.'); }
+  },
+  hints(f) {
+    if (f.r1) return hintDone;
+    if (!f.lit) return { k: 'r1a', s: 'Im Dunkeln', t: 'Du siehst kaum etwas.', h: ['Im Dunkeln liest man keine Tontafeln. Gibt es hier etwas, das Licht geben könnte?', 'Auf dem Schreibpult steht eine Öllampe. Und im Becken links unten glimmt noch Glut.', 'Tippe erst die Öllampe an, dann das Glutbecken.'] };
+    return { k: 'r1b', s: 'Das Walzenschloss', t: 'Die Tür fragt nach drei Zahlen.', h: ['Die Chronik im Regal erzählt die Geschichte zu den drei Zahlen. Die Übungstafel auf dem Pult erklärt die Zahlzeichen.', 'In der Chronik steht, wie viele Jahre die jungen Männer lernen sollten, wie viele Tage Daniels Probe dauerte und wievielmal klüger die vier waren. Ein Keil zählt 1, ein Winkelhaken zählt 10.', 'Lösung: 3 Jahre (drei Keile), 10 Tage (ein Winkelhaken), 10-mal klüger (ein Winkelhaken).'] };
+  }
+});
+
+/* ---------- Kammer 2: Die Traumkammer (Daniel 2) ---------- */
+ROOMS.push({
+  name: 'Die Traumkammer', chap: 'Daniel 2', flag: 'r2', seal: 'stein', next: 'In den Durchgang steigen',
+  intro: 'Das alte Schlafgemach König Nebukadnezars. In der Wandnische steht ein leerer Sockel, davor liegen fünf schwere Metallstücke. Hier hatte der König einen Traum, der ihn nicht mehr losließ.',
+  again: 'Wo das Standbild stand, liegt nur noch der Stein. Dahinter ist ein Durchgang offen.',
+  scene(f) {
+    const done = !!f.r2;
+    let fr = ''; for (let x = 14; x < 400; x += 31) fr += A.rosette(x, 44, 7) + A.rosette(x, 268, 6);
+    const blocks = [['url(#gGold)', 112, 334], ['url(#gSilver)', 150, 350], ['url(#gBronze)', 198, 342], ['url(#gIron)', 246, 352], ['url(#pIronClay)', 286, 336]];
+    return `
+    <rect width="400" height="400" fill="#0c1230"/>
+    <rect width="400" height="284" fill="url(#pBlue)"/>
+    <rect y="30" width="400" height="28" fill="#102c69"/><path d="M0 30 H400 M0 58 H400" stroke="#e3b34d" stroke-width="1.500"/>
+    <rect y="256" width="400" height="24" fill="#102c69"/><path d="M0 256 H400 M0 280 H400" stroke="#e3b34d" stroke-width="1.500"/>${fr}
+    <rect y="282" width="400" height="118" fill="#1a1512"/>
+    <ellipse cx="200" cy="354" rx="176" ry="38" fill="#5b1f2a"/><ellipse cx="200" cy="354" rx="158" ry="30" fill="none" stroke="#e3b34d" stroke-width="1.200" stroke-dasharray="3 5"/>
+    <path d="M144 294 V118 a56 56 0 0 1 112 0 V294 Z" fill="#e3b34d"/>
+    <path d="M151 294 V118 a49 49 0 0 1 98 0 V294 Z" fill="#070a18"/>
+    ${done ? `
+      <path d="M166 294 V186 a34 34 0 0 1 68 0 V294 Z" fill="#02030a"/>
+      <ellipse cx="200" cy="262" rx="22" ry="36" fill="url(#gGlow)"/>
+      <path d="M176 294 H224 M181 282 H219 M186 271 H214" stroke="#2a2f52" stroke-width="2"/>` : `
+      <g fill="none" stroke="#e3b34d" stroke-width="1.200" stroke-dasharray="4 4" opacity=".5"><circle cx="200" cy="130" r="14"/><path d="M178 150 H222 L230 212 H219 L214 288 H186 L181 212 H170 Z"/></g>`}
+    <rect x="138" y="294" width="124" height="14" fill="#7a7264"/><rect x="130" y="308" width="140" height="10" fill="#58524a"/>
+    ${done ? `<path d="M222 296 l9 -13 l17 2 l9 13 l-5 14 l-19 4 l-12 -8 Z" fill="#9aa0a8" stroke="#565b62"/><g fill="#e3b34d"><circle cx="150" cy="330" r="1.600"/><circle cx="172" cy="338" r="1.200"/><circle cx="262" cy="334" r="1.500"/></g><g fill="#c7ced6"><circle cx="160" cy="344" r="1.300"/><circle cx="240" cy="342" r="1.300"/><circle cx="286" cy="330" r="1.100"/></g>`
+      : blocks.map(([fill, x, y]) => `<g transform="translate(${x} ${y})" stroke="#1a1208" stroke-width=".8"><path d="M-15 0 L-11 -12 H11 L15 0 Z" fill="${fill}"/><path d="M-15 0 H15 V6 H-15 Z" fill="${fill}" opacity=".75"/></g>`).join('')}
+    <rect x="6" y="150" width="5" height="152" fill="#a8741f"/><rect x="113" y="150" width="5" height="152" fill="#a8741f"/>
+    <path d="M3 146 H121 V160 Q62 190 3 160 Z" fill="#5a2a6e"/><path d="M11 160 Q22 220 13 264 H11 Z" fill="#4a2160"/>
+    <rect x="8" y="264" width="108" height="14" rx="4" fill="#7b3f93"/><rect x="8" y="277" width="108" height="25" fill="#8a5a1e"/><path d="M8 277 H116" stroke="#e3b34d" stroke-width="2"/>
+    <ellipse cx="32" cy="261" rx="17" ry="7" fill="#ead9b0"/>
+    <rect x="290" y="94" width="96" height="122" rx="3" fill="url(#gStone)" stroke="#e3b34d" stroke-width="2"/>
+    ${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<path d="M300 ${108 + i * 12} H${378 - (i % 3) * 12}" stroke="#2a2620" stroke-width="2" stroke-dasharray="7 3 11 3 4 3"/>`).join('')}
+    <g transform="translate(338 302)"><path d="M-2 0 V36 M-16 36 H12" stroke="#6b4526" stroke-width="4" stroke-linecap="round"/><path d="M-23 -3 L-17 -35 L19 -31 L17 1 Z" fill="#cfa77a" stroke="#6b4526"/><path d="M-13 -27 H11 M-14 -20 H12 M-15 -13 H9 M-16 -6 H10" stroke="#6b4526" stroke-width="1.400" stroke-dasharray="3 2 6 2"/></g>
+    <rect width="400" height="400" fill="url(#gVig)"/>
+    ${A.torch(128, 150)}${A.torch(272, 150)}`;
+  },
+  spots(f) {
+    return [
+      { id: 'nische', x: 104, y: 96, w: 192, h: 268, label: f.r2 ? 'Durchgang in der Nische' : 'Nische mit Sockel und Metallstücken', my: 230 },
+      { id: 'inschrift', x: 288, y: 90, w: 100, h: 130, label: 'Inschrift an der Wand' },
+      { id: 'gebet', x: 306, y: 258, w: 62, h: 86, label: 'Tontafel auf einem Ständer', my: 286 },
+      { id: 'bett', x: 2, y: 146, w: 100, h: 158, label: 'Bett des Königs', my: 240 }
+    ];
+  },
+  act: {
+    nische(f) { if (f.r2) return nextRoom(); P.standbild(); },
+    inschrift(f) { f.inschr = 1; save(); sfx('page'); sheet({ title: 'Was Daniel dem König sagte', sub: 'Inschrift an der Wand', html: TXT.inschrift }); },
+    gebet() { sfx('page'); sheet({ title: 'Daniels Lobgebet', sub: 'Tontafel auf dem Ständer', html: TXT.gebet }); },
+    bett() { say('Das Bett des Königs. Hier schreckte Nebukadnezar aus einem Traum hoch und fand keinen Schlaf mehr. Dann verlangte er das Unmögliche: Seine Weisen sollten ihm nicht nur sagen, was der Traum bedeutet, sondern auch, was er geträumt hatte. Keiner konnte es. (Daniel 2,1–11)'); }
+  },
+  hints(f) {
+    if (f.r2) return hintDone;
+    return { k: 'r2', s: 'Das Standbild', t: 'Fünf Metalle, fünf Körperteile.', h: ['Die Inschrift an der rechten Wand nennt die Reiche der Reihe nach. Das Standbild wird von oben nach unten gebaut.', 'Das Haupt ist aus Gold, die Füße sind aus Eisen und Ton. Dazwischen kommen das zweite, das dritte und das vierte Reich.', 'Lösung von oben nach unten: Gold, Silber, Bronze, Eisen, Eisen und Ton.'] };
+  }
+});
+
+/* ---------- Kammer 3: Die Halle des Feuers (Daniel 3) ---------- */
+const RELIEF = ['g', 'b', 'm0', 'b', 'b', 'g', 'b', 'b', 'b', 'f', 'b', 'b', 'b', 'f', 'b', 'b', 'm1', 'b', 'm2', 'b', 'b', 'b', 'b', 'f'];   // 6 Spalten, 4 Reihen
+ROOMS.push({
+  name: 'Die Halle des Feuers', chap: 'Daniel 3', flag: 'r3', seal: 'flamme', next: 'Durch den Ofen steigen',
+  intro: 'Rußschwarze Wände, kalte Asche. Das ist die Halle mit dem Ofen, von dem ganz Babylon erzählt. Irgendwo tief unter dir grollt ein Löwe.',
+  again: 'Das Bronzetor des Ofens steht offen. Dahinter führt ein dunkler Gang weiter.',
+  onEnter() { setTimeout(() => sfx('growl'), 1500); },
+  scene(f) {
+    const done = !!f.r3;
+    const mini = RELIEF.map((t, i) => { const x = 66 + (i % 6) * 21, y = 116 + Math.floor(i / 6) * 27; return t === 'b' ? `<path d="M${x - 7} ${y + 5} Q${x - 6} ${y - 5} ${x + 2} ${y - 5} Q${x + 7} ${y - 4} ${x + 7} ${y + 5} Z"/>` : `<path d="M${x - 2.5} ${y + 5} V${y - 9} H${x + 2.5} V${y + 5} Z"/><circle cx="${x}" cy="${y - 12}" r="2.600"/>`; }).join('');
+    return `
+    <rect width="400" height="400" fill="#0d0a09"/>
+    <rect width="400" height="300" fill="url(#pSoot)"/>
+    <path d="M0 0 H400 V64 Q200 112 0 64 Z" fill="#000" opacity=".55"/>
+    <rect y="300" width="400" height="100" fill="#171210"/>
+    <ellipse cx="120" cy="366" rx="70" ry="10" fill="#0c0908"/><ellipse cx="302" cy="322" rx="70" ry="16" fill="url(#gGlow)" opacity="${done ? 0 : .35}"/>
+    <rect x="16" y="68" width="182" height="160" fill="#a8741f"/><rect x="22" y="74" width="170" height="148" fill="#17346f"/>
+    <rect x="34" y="96" width="10" height="112" fill="url(#gGold)"/><circle cx="39" cy="89" r="7" fill="url(#gGold)"/><rect x="28" y="208" width="22" height="6" fill="#a8741f"/>
+    <g fill="#e3b34d">${mini}</g>
+    ${f.relief ? `<rect x="78" y="234" width="60" height="30" fill="#0a0706" stroke="#a8741f" stroke-width="2"/><path d="M78 264 H138 L132 277 H84 Z" fill="#a8741f"/>${f.griff ? '' : '<path d="M90 252 H122 M122 243 V259" stroke="#eaa66a" stroke-width="4.500" stroke-linecap="round"/>'}` : ''}
+    <rect x="288" y="0" width="34" height="100" fill="#2d1b14"/>
+    <path d="M212 300 V176 C212 84 394 84 394 176 V300 Z" fill="#3b2219"/>
+    <path d="M212 300 V176 C212 84 394 84 394 176 V300 Z" fill="url(#pBrick)" opacity=".5"/>
+    <path d="M256 300 V206 a47 47 0 0 1 94 0 V300 Z" fill="#1c100a"/>
+    ${done ? `
+      <path d="M262 300 V206 a41 41 0 0 1 82 0 V300 Z" fill="#040302"/>
+      <ellipse cx="303" cy="244" rx="15" ry="30" fill="#a9bcff" opacity=".22"/>
+      <path d="M282 300 H324 M287 288 H319 M292 277 H314" stroke="#2a2f52" stroke-width="2"/>` : `
+      <path d="M262 300 V206 a41 41 0 0 1 82 0 V300 Z" fill="url(#gBronze)"/>
+      <path d="M303 165 V300" stroke="#3a1c0a" stroke-width="2"/>
+      <g fill="#3a1c0a"><circle cx="276" cy="262" r="2.500"/><circle cx="330" cy="262" r="2.500"/><circle cx="276" cy="286" r="2.500"/><circle cx="330" cy="286" r="2.500"/></g>
+      <circle cx="303" cy="218" r="18" fill="#120806" stroke="#eaa66a" stroke-width="3"/><circle cx="303" cy="218" r="13.500" fill="url(#gEmber)" opacity=".6" class="schein"/>
+      <path d="M303 200 V236 M285 218 H321" stroke="#3a1c0a" stroke-width="2.200"/>`}
+    <g transform="translate(374 300)"><path d="M-18 0 L-12 -30 H14 L20 0 Z" fill="#5f3d22"/><path d="M-16 -8 H18 M-14 -16 H16 M-13 -23 H15" stroke="#2a180c" stroke-width="1.500"/><path d="M-12 -30 L-28 -44" stroke="#3a3028" stroke-width="5" stroke-linecap="round"/>${f.griff && !done ? '<path d="M14 -30 L26 -46" stroke="#eaa66a" stroke-width="4.500" stroke-linecap="round"/>' : ''}</g>
+    <g transform="translate(170 300)"><path d="M0 0 V46 M-14 46 H14" stroke="#4a3626" stroke-width="5" stroke-linecap="round"/><rect x="-24" y="-36" width="48" height="40" rx="4" fill="#cfa77a" stroke="#6b4526"/><path d="M-17 -27 H17 M-17 -20 H14 M-17 -13 H17 M-17 -6 H6" stroke="#6b4526" stroke-width="1.400" stroke-dasharray="4 2 7 2"/><circle cx="15" cy="-4" r="4.500" fill="#b52a22"/></g>
+    <rect width="400" height="400" fill="url(#gVig)"/>
+    ${A.torch(206, 130, .9)}`;
+  },
+  spots(f) {
+    const s = [
+      { id: 'relief', x: 16, y: 68, w: 182, h: 160, label: 'Wandrelief: die Ebene Dura' },
+      { id: 'herold', x: 140, y: 258, w: 60, h: 92, label: 'Tafel des Herolds', my: 282 },
+      { id: 'ofen', x: 240, y: 150, w: 126, h: 150, label: f.r3 ? 'Offenes Tor des Ofens' : 'Der Ofen', my: 250 }
+    ];
+    if (f.relief && !f.griff) s.push({ id: 'klappe', x: 74, y: 230, w: 68, h: 50, label: 'Offene Klappe unter dem Relief', my: 250 });
+    return s;
+  },
+  act: {
+    relief(f) { if (f.relief) return say('Schadrach, Meschach und Abed-Nego: die drei, die stehen blieben, als sich alle anderen niederwarfen.'); P.relief(); },
+    klappe(f) { f.griff = 1; give('griff'); refresh(); say('In der Klappe liegt der Tretgriff für einen Blasebalg. Du steckst ihn ein.'); },
+    herold(f) { f.herold = 1; save(); sfx('page'); sheet({ title: 'Befehl des Königs Nebukadnezar', sub: 'Tafel des Herolds', html: TXT.herold }); },
+    ofen(f) {
+      if (f.r3) return nextRoom();
+      if (!f.griff) return say(f.relief ? 'Am Blasebalg fehlt der Tretgriff. Unter dem Relief ist eben eine Klappe aufgesprungen.' : 'Der Ofen. Das Bronzetor ist verriegelt, hinter dem Guckloch glimmt ein Rest Glut. Daneben hängt ein Blasebalg, aber sein Tretgriff fehlt.');
+      P.ofen();
+    }
+  },
+  hints(f) {
+    if (f.r3) return hintDone;
+    if (!f.relief) return { k: 'r3a', s: 'Das Wandrelief', t: 'Alle fallen nieder. Fast alle.', h: ['Sieh dir das Wandrelief links genau an. Wer steht noch?', 'Wer ein Instrument spielt oder einen Speer hält, tut nur seinen Dienst. Gesucht sind drei, die einfach nur stehen.', 'Lösung: zweite Reihe von oben, der Vierte von links. Dritte Reihe, der Zweite von links. Unterste Reihe, ganz rechts.'] };
+    if (!f.griff) return { k: 'r3b', s: 'Der Blasebalg', t: 'Dem Blasebalg fehlt etwas.', h: ['Unter dem Wandrelief ist eine Klappe aufgesprungen. Tippe sie an und nimm den Tretgriff heraus.'] };
+    return { k: 'r3c', s: 'Der Ofen', t: 'Wie heiß muss der Ofen werden?', h: ['Auf der Tafel des Herolds steht, wie stark der König den Ofen heizen ließ.', 'Tritt den Blasebalg genau siebenmal. Dann zähle die Gestalten im Feuer. Zähl wirklich nach!', 'Lösung: Glut auf Stufe 7, Antwort 4.'] };
+  }
+});
+
+/* ---------- Kammer 4: Der Dachgarten (Daniel 4) ---------- */
+ROOMS.push({
+  name: 'Der Dachgarten', chap: 'Daniel 4', flag: 'r4', seal: 'baum', next: 'Die Treppe hinuntergehen',
+  intro: 'Hinter dem Ofen führt eine Treppe ins Freie. Du stehst auf dem Dach des Palastes. Unter dir liegt Babylon, über dir funkeln tausend Sterne. Hier oben ging einst Nebukadnezar auf und ab.',
+  again: 'Das Gitter über der Treppe steht offen.',
+  scene(f) {
+    const done = !!f.r4, rn = rng(21), c1 = '#0a1030', c2 = '#101842';
+    let lights = ''; for (let i = 0; i < 30; i++) lights += `<rect x="${(4 + rn() * 392).toFixed(0)}" y="${(206 + rn() * 30).toFixed(0)}" width="1.600" height="2.200" fill="#ffd27a" opacity="${(.35 + rn() * .55).toFixed(2)}"/>`;
+    let merl = ''; for (let x = -10; x < 400; x += 44) merl += `<rect x="${x}" y="244" width="26" height="12"/>`;
+    let zinn = ''; for (let x = 0; x < 400; x += 16) zinn += `<rect x="${x}" y="216" width="9" height="6"/>`;
+    let fl = ''; for (let i = 0; i < 9; i++) fl += `M${200 + (i - 4) * 56} 280 L${200 + (i - 4) * 112} 400 `;
+    const disc = done ? [-27, -23.500, -19.500, -16, -12, -8.500].map(y => `<circle cx="0" cy="${y}" r="1.700"/>`).join('') : '<circle cx="-30" cy="-12" r="1.700"/><circle cx="14" cy="-24" r="1.700"/><circle cx="24" cy="-6" r="1.700"/><circle cx="-12" cy="-2" r="1.700"/><circle cx="-18" cy="-19" r="1.700"/><circle cx="6" cy="-15" r="1.700"/>';
+    return `
+    <rect width="400" height="400" fill="url(#gSky)"/>
+    ${A.stars(90, 4, 0, 0, 400, 200)}${A.moon(64, 60, 17)}
+    <g fill="${c1}">
+      ${[0, 1, 2, 3, 4].map(i => `<rect x="${152 + i * 12}" y="${214 - i * 15}" width="${120 - i * 24}" height="16"/>`).join('')}<rect x="205" y="143" width="14" height="12"/>
+      <rect x="26" y="186" width="20" height="50"/><rect x="74" y="186" width="20" height="50"/><rect x="22" y="182" width="28" height="6"/><rect x="70" y="182" width="28" height="6"/><path d="M46 236 V206 a14 14 0 0 1 28 0 V236 Z" fill="${c2}"/><rect x="46" y="198" width="28" height="8"/>
+      <rect x="318" y="196" width="30" height="40"/><rect x="352" y="204" width="40" height="32"/>
+    </g>
+    ${A.palm(118, 232, 34, c1)}${A.palm(296, 232, 30, c1)}${A.palm(386, 230, 26, c1)}
+    <g fill="${c2}">${zinn}<rect y="221" width="400" height="40"/></g>
+    ${lights}
+    <g fill="#2b3058">${merl}<rect y="254" width="400" height="28"/></g><path d="M0 281 H400" stroke="#15193a" stroke-width="2"/>
+    <rect y="282" width="400" height="118" fill="#20254a"/><path d="${fl}M0 310 H400 M0 350 H400" stroke="#171b3c" fill="none"/>
+    <g><path d="M34 306 V180 a31 31 0 0 1 62 0 V306 Z" fill="url(#gStone)" stroke="#2c2a33" stroke-width="1.500"/><circle cx="65" cy="184" r="9" fill="#b5ad9c"/><path d="M57 177 V169 L61 173 L65 167 L69 173 L73 169 V177 Z" fill="#b5ad9c"/>
+      ${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<path d="M44 ${206 + i * 11} H${86 - (i % 2) * 8}" stroke="#3a3630" stroke-width="2" stroke-dasharray="7 3 4 3 9 3"/>`).join('')}<rect x="26" y="306" width="78" height="10" fill="#4f4a55"/></g>
+    <g><path d="M146 320 C151 300 152 284 153 266 H205 C206 284 207 300 212 320 C219 327 228 331 236 333 H122 C130 331 139 327 146 320 Z" fill="#6b6257"/>
+      <ellipse cx="179" cy="266" rx="26" ry="8" fill="#8c8274"/><ellipse cx="179" cy="266" rx="17" ry="5" fill="none" stroke="#6b6257"/><ellipse cx="179" cy="266" rx="8" ry="2.500" fill="none" stroke="#6b6257"/>
+      <path d="M152 282 Q179 293 206 282 V291 Q179 302 152 291 Z" fill="#4f565c"/><path d="M149 299 Q179 311 209 299 V309 Q179 321 149 309 Z" fill="#b56a2c"/>
+      <g fill="#f8de98">${[158, 165, 172, 179, 186, 193, 200].map((x, i) => `<circle cx="${x}" cy="${307 + Math.round(4.5 - Math.abs(i - 3) * 1.3)}" r="1.300"/>`).join('')}</g>
+      ${done ? '<rect x="171" y="302" width="16" height="11" rx="1.500" fill="#0a0706" stroke="#f8de98" stroke-width=".8"/>' : ''}</g>
+    <g transform="translate(310 300)"><path d="M-30 46 L-22 2 H22 L30 46 Z" fill="#4f4a55"/><rect x="-34" y="44" width="68" height="9" fill="#3d3944"/>
+      <ellipse cy="-8" rx="48" ry="19" fill="#6e3c14"/><ellipse cy="-12" rx="48" ry="19" fill="url(#gBronze)"/>
+      <ellipse cy="-12" rx="37" ry="14.500" fill="none" stroke="#17346f" stroke-width="7"/><ellipse cy="-12" rx="23" ry="9" fill="none" stroke="#102c69" stroke-width="6"/><ellipse cy="-12" rx="10" ry="4" fill="#17346f"/>
+      <g fill="#f8de98" transform="translate(0 -2)">${disc}</g></g>
+    ${done ? '<path d="M320 350 H392 L398 396 H314 Z" fill="#05060f"/><ellipse cx="356" cy="382" rx="26" ry="14" fill="url(#gGlow)"/><path d="M326 362 H388 M324 374 H390 M322 386 H394" stroke="#3a3f66" stroke-width="2.500"/>'
+      : '<path d="M320 350 H392 L398 396 H314 Z" fill="#05060f"/><path d="M332 350 L328 396 M346 350 L344 396 M360 350 V396 M374 350 L376 396 M388 350 L392 396 M317 372 H395" stroke="#b56a2c" stroke-width="3" stroke-linecap="round"/>'}
+    <g><path d="M4 398 L10 362 H50 L56 398 Z" fill="#8a4b2a"/><path d="M8 362 H52" stroke="#a8643c" stroke-width="4"/><g fill="none" stroke="#2f7a52" stroke-width="3.500" stroke-linecap="round"><path d="M30 360 q-16 -22 -26 -6"/><path d="M30 360 q-6 -30 -18 -30"/><path d="M30 360 q2 -34 12 -32"/><path d="M30 360 q14 -24 26 -10"/></g></g>`;
+  },
+  spots(f) {
+    return [
+      { id: 'stele', x: 26, y: 146, w: 78, h: 172, label: 'Stele des Königs', my: 240 },
+      { id: 'stumpf', x: 122, y: 252, w: 114, h: 84, label: 'Baumstumpf mit Bändern aus Eisen und Bronze', my: 290 },
+      { id: 'scheibe', x: 258, y: 262, w: 104, h: 82, label: 'Himmelsscheibe auf einem Sockel', my: 290 },
+      { id: 'stadt', x: 130, y: 140, w: 164, h: 84, label: 'Blick über Babylon', my: 186 },
+      { id: 'treppe', x: 312, y: 346, w: 86, h: 52, label: f.r4 ? 'Treppe nach unten' : 'Gitter über der Treppe' }
+    ];
+  },
+  act: {
+    stele(f) { f.stele = 1; save(); sfx('page'); sheet({ title: 'Stele des Königs Nebukadnezar', sub: 'In Stein gehauen', html: TXT.stele }); },
+    stadt() { say('Babylon. Mauern, Tore, der hohe Tempelturm. Hier oben stand Nebukadnezar und sagte: „Das ist das große Babel, das ich erbaut habe, durch meine große Macht, zu Ehren meiner Herrlichkeit!“ (Daniel 4,27)'); },
+    stumpf(f) { say(f.r4 ? 'Das Fach im Bronzeband steht offen.' : 'Ein mächtiger Baumstumpf, in Stein gehauen und mit Bändern aus Eisen und Bronze umschlossen. So sah ihn der König im Traum. In das Bronzeband sind sieben kleine Sterne geritzt. Dazwischen sitzt ein Fach, fest verschlossen.'); },
+    scheibe(f) { if (f.r4) return say('Die sieben Sterne der Himmelsscheibe stehen in einer Linie und zeigen nach oben.'); P.scheibe(); },
+    treppe(f) { if (f.r4) return nextRoom(); say('Ein Bronzegitter versperrt die Treppe nach unten. Es lässt sich nicht bewegen.'); }
+  },
+  hints(f) {
+    if (f.r4) return hintDone;
+    return { k: 'r4', s: 'Die Himmelsscheibe', t: 'Drei Ringe, sieben große Sterne.', h: ['Die Stele erzählt von sieben Zeiten und davon, wohin der König am Ende blickte.', 'Drehe die Ringe so, dass alle sieben großen Sterne in einer Linie nach oben zeigen. Achtung: Der äußere Ring nimmt den mittleren mit, der mittlere den inneren.', 'Lösung: Fang außen an. Tippe den äußeren Ring, bis seine zwei Sterne oben stehen. Dann den mittleren, zuletzt den inneren.'] };
+  }
+});
+
+/* ---------- Kammer 5: Der Festsaal (Daniel 5) ---------- */
+ROOMS.push({
+  name: 'Der Festsaal', chap: 'Daniel 5', flag: 'r5', seal: 'waage', next: 'Durch die Tür gehen',
+  intro: 'Der große Festsaal. Umgestürzte Becher, Staub auf den Polstern. Seit der Nacht, in der König Belsazar hier mit tausend Gästen feierte, hat niemand mehr den Saal betreten. Deine kleine Lampe erhellt nur ein paar Schritte.',
+  again: 'Die Bronzetür steht offen. Dahinter riechst du kühle Morgenluft.',
+  scene(f) {
+    const lit = !!f.lit5, done = !!f.r5, anim = fresh5; fresh5 = false;
+    let ros = ''; for (let x = 16; x < 400; x += 34) ros += A.rosette(x, 17, 7);
+    const words = [['מנא', 286], ['מנא', 240], ['תקל', 194], ['ופרסין', 128]];
+    return `
+    <rect width="400" height="400" fill="#120e16"/>
+    <rect y="34" width="400" height="232" fill="url(#gPlaster)"/>
+    <path d="M40 70 q30 14 20 40 M300 190 q20 10 50 4 M210 60 q-6 20 8 30" stroke="#a79c84" fill="none"/>
+    <rect width="400" height="34" fill="#102c69"/><path d="M0 34 H400" stroke="#e3b34d" stroke-width="2"/>${ros}
+    <rect x="0" y="34" width="20" height="232" fill="#8f8674"/><rect x="-2" y="34" width="26" height="10" fill="#a8741f"/><rect x="380" y="34" width="20" height="232" fill="#8f8674"/><rect x="376" y="34" width="26" height="10" fill="#a8741f"/>
+    ${lit ? `<ellipse cx="206" cy="110" rx="140" ry="40" fill="url(#gGlow)" opacity=".55"/>
+      <g font-family="Frank Ruhl Libre, Times New Roman, serif" font-size="27" font-weight="700" text-anchor="middle" fill="#8a2c10" stroke="#ffd98a" stroke-width=".5" paint-order="stroke">${words.map(([w, x], i) => `<text x="${x}" y="120"${anim ? ` class="schreib" style="animation-delay:${(.4 + i * .5).toFixed(1)}s"` : ''}>${w}</text>`).join('')}</g>` : ''}
+    <rect y="266" width="400" height="134" fill="#241b1f"/>
+    <g><rect x="84" y="254" width="86" height="12" fill="#7a7264"/><path d="M100 254 V168 Q127 150 154 168 V254 Z" fill="#a8741f"/><path d="M107 254 V174 Q127 162 147 174 V254 Z" fill="#5a2a6e"/>
+      <rect x="96" y="222" width="62" height="13" rx="3" fill="#7b3f93"/><rect x="93" y="206" width="9" height="48" fill="#e3b34d"/><rect x="152" y="206" width="9" height="48" fill="#e3b34d"/>
+      <g transform="translate(127 247)"><rect x="-15" y="-4" width="30" height="8" rx="4" fill="#ead9b0" stroke="#8a6a3a"/><circle cx="-15" r="4.200" fill="#d9c08a" stroke="#8a6a3a"/><circle cx="15" r="4.200" fill="#d9c08a" stroke="#8a6a3a"/></g></g>
+    <path d="M322 266 V140 a33 33 0 0 1 66 0 V266 Z" fill="#1c100a"/>
+    ${done ? '<path d="M327 266 V140 a28 28 0 0 1 56 0 V266 Z" fill="#33346e"/><ellipse cx="355" cy="226" rx="24" ry="44" fill="#ffc47a" opacity=".3"/>'
+      : `<path d="M327 266 V140 a28 28 0 0 1 56 0 V266 Z" fill="url(#gBronze)"/>
+      <g fill="#e9e2cf"><rect x="331" y="158" width="13" height="9" rx="1"/><rect x="348.500" y="158" width="13" height="9" rx="1"/><rect x="366" y="158" width="13" height="9" rx="1"/></g>
+      <g fill="#e3b34d" stroke="#6e3c14"><circle cx="337.500" cy="182" r="7"/><circle cx="355" cy="182" r="7"/><circle cx="372.500" cy="182" r="7"/></g>
+      <path d="M327 214 H383 M327 240 H383" stroke="#6e3c14" stroke-width="2"/>`}
+    <rect x="104" y="336" width="11" height="48" fill="#3f2816"/><rect x="362" y="336" width="11" height="48" fill="#3f2816"/>
+    <path d="M114 304 H360 L386 330 H90 Z" fill="#5f3d22"/><path d="M90 330 H386 V339 H90 Z" fill="#3f2816"/><path d="M178 304 H302 L320 330 H166 Z" fill="#6b2d7a" opacity=".9"/>
+    <ellipse cx="236" cy="322" rx="22" ry="4" fill="#5b1020" opacity=".75"/>
+    ${A.cup(150, 316)}${A.cup(206, 322, 82)}${A.cup(262, 320, -76)}${A.cup(294, 314)}
+    <path d="M176 318 q-8 -14 0 -24 h8 q8 10 0 24 Z" fill="url(#gSilver)" stroke="#59626b" stroke-width=".6"/>
+    ${f.key5 ? '' : '<path d="M320 326 L328 310 H362 L356 326 Z" fill="#cfa77a" stroke="#6b4526"/><path d="M331 315 H357 M329 320 H354" stroke="#6b4526" stroke-width="1.200" stroke-dasharray="3 2"/>'}
+    <g transform="translate(50 0)"><path d="M-17 356 H17 L8 342 H-8 Z" fill="#a8741f"/><rect x="-3" y="170" width="6" height="174" fill="url(#gGold)"/><circle cy="252" r="6.500" fill="url(#gGold)"/><path d="M-25 162 Q0 180 25 162 L21 169 Q0 184 -21 169 Z" fill="url(#gGold)"/></g>
+    ${lit ? `<rect width="400" height="400" fill="url(#gVig)"/><circle cx="50" cy="150" r="96" fill="url(#gGlow)" class="schein"/>${A.flame(35, 163, 1.2, .1)}${A.flame(50, 166, 1.35)}${A.flame(65, 163, 1.2, .25)}`
+      : '<rect width="400" height="400" fill="#03040c" opacity=".7"/><circle cx="200" cy="410" r="150" fill="url(#gGlow)" opacity=".75"/>'}`;
+  },
+  spots(f) {
+    const s = [
+      { id: 'leuchter', x: 20, y: 140, w: 60, h: 220, label: 'Großer Leuchter', my: 250 },
+      { id: 'wand', x: 168, y: 62, w: 150, h: 96, label: 'Die gekalkte Wand', my: 112 },
+      { id: 'thron', x: 88, y: 160, w: 78, h: 108, label: 'Thron mit Schriftrolle', my: 244 },
+      { id: 'tisch', x: 132, y: 286, w: 176, h: 52, label: 'Tafel mit goldenen Bechern', my: 318, mx: 206 },
+      { id: 'tuer5', x: 320, y: 104, w: 72, h: 162, label: f.r5 ? 'Offene Tür' : 'Bronzetür mit drei Scheiben', my: 200 }
+    ];
+    if (!f.key5) s.push({ id: 'tafel5', x: 312, y: 300, w: 58, h: 38, label: 'Tontafel auf dem Tisch', mx: 342, my: 318 });
+    return s;
+  },
+  act: {
+    leuchter(f) {
+      if (f.lit5) return say('Der Leuchter brennt ruhig. Sein Licht fällt genau auf die Schrift an der Wand.');
+      f.lit5 = 1; fresh5 = true; sfx('light'); refresh();
+      say('Du hältst deine Lampe an die Dochte. Der große Leuchter flammt auf, und an der gekalkten Wand gegenüber beginnt etwas zu schimmern. Schriftzeichen!');
+    },
+    wand(f) {
+      if (!f.lit5) return say('Eine weiß gekalkte Wand. Im schwachen Licht deiner Lampe wirkt sie leer.');
+      sfx('page');
+      sheet({ title: 'Die Schrift an der Wand', sub: 'Gegenüber dem Leuchter', html: `<div class="wand" lang="he"><span>מנא</span><span>מנא</span><span>תקל</span><span>ופרסין</span></div><p class="spruch">Die Weisen des Königs starrten auf diese Wand. Keiner von ihnen konnte lesen, was dort stand. (Daniel 5,8)</p>${f.key5 ? `<details class="daneben" open><summary>Lehrtafel danebenhalten</summary>${lehrTafel()}</details>` : ''}` });
+    },
+    thron(f) { f.rolle = 1; save(); sfx('page'); sheet({ title: 'Chronik jener Nacht', sub: 'Schriftrolle unter dem Thron', html: TXT.rolle }); },
+    tisch() { say('Goldene Becher. Sie stammen aus dem Tempel in Jerusalem. Belsazar wusste, was Gott mit Nebukadnezar getan hatte. Trotzdem trank er daraus und pries seine Götzen. (Daniel 5,2–4.22–23)'); },
+    tafel5(f) { f.key5 = 1; give('lehrtafel'); refresh(); say('Zwischen den Bechern liegt eine Lehrtafel aus der Schreiberschule: die Buchstaben der Hebräer und Aramäer. Du steckst sie ein. Tippe sie unten an, um sie zu lesen.'); },
+    tuer5(f) {
+      if (f.r5) return nextRoom();
+      if (!f.lit5) return say('Eine Bronzetür mit drei drehbaren Scheiben. Über jeder Scheibe steht ein Wort. Im Halbdunkel kannst du es nicht entziffern.');
+      P.symbole();
+    }
+  },
+  hints(f) {
+    if (f.r5) return hintDone;
+    if (!f.lit5) return { k: 'r5a', s: 'Zu dunkel', t: 'Deine Lampe reicht nicht für den ganzen Saal.', h: ['Die Hand schrieb damals „gegenüber dem Leuchter“ auf die Wand.', 'Tippe den großen Leuchter links an. Du zündest ihn mit deiner Öllampe an.'] };
+    return { k: 'r5b', s: 'Die Tür mit den drei Scheiben', t: 'Drei fremde Wörter, drei Zeichen.', h: ['Über den Scheiben stehen drei Wörter in fremden Buchstaben. Die Lehrtafel auf dem Tisch hilft beim Entziffern. Lies von rechts nach links!', 'Die drei Wörter heißen, von links nach rechts: TEKEL, PERES, MENE. Was sie bedeuten, steht in der Schriftrolle unter dem Thron.', 'Lösung von links nach rechts: Waage, zerbrochene Krone, Zählstriche.'] };
+  }
+});
+
+/* ---------- Kammer 6: Das Löwentor (Daniel 6) ---------- */
+ROOMS.push({
+  name: 'Das Löwentor', chap: 'Daniel 6', flag: 'r6', seal: null, next: 'Durch das Tor gehen',
+  intro: 'Ein Hof unter verblassenden Sternen. Im Osten wird es hell. Vor dir das Löwentor, dahinter liegt die Grube. In das Tor sind fünf leere Fassungen eingelassen, gerade so groß wie deine Rollsiegel.',
+  again: 'Das Löwentor steht offen.',
+  scene(f) {
+    const done = !!f.r6, placed = (f.gate || []).filter(Boolean).length;
+    let merl = ''; for (let x = 86; x < 310; x += 25) merl += `<path d="M${x} 62 V46 H${x + 5} V40 H${x + 12} V46 H${x + 17} V62 Z"/>`;
+    let m2 = ''; for (let x = -4; x < 92; x += 22) m2 += `<rect x="${x}" y="166" width="13" height="12"/>`; for (let x = 312; x < 400; x += 22) m2 += `<rect x="${x}" y="196" width="13" height="12"/>`;
+    let ros = ''; for (let x = 100; x < 310; x += 25) ros += A.rosette(x, 162, 6);
+    const sock = [-150, -120, -90, -60, -30].map((a, i) => { const t = a * Math.PI / 180, x = 200 + 70 * Math.cos(t), y = 222 + 70 * Math.sin(t); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="${done || i < placed ? '#f8de98' : '#070b1c'}" stroke="#e3b34d" stroke-width="1.500"/>`; }).join('');
+    let pave = ''; for (let i = 0; i < 9; i++) pave += `M${200 + (i - 4) * 58} 338 L${200 + (i - 4) * 120} 400 `;
+    return `
+    <rect width="400" height="400" fill="url(#gDawn)"/>
+    ${A.stars(26, 9, 0, 0, 400, 110, .7)}
+    <g><rect x="332" y="150" width="70" height="80" fill="#3a2f4a"/><rect x="342" y="124" width="52" height="28" fill="#473a5e"/><rect x="338" y="120" width="60" height="5" fill="#3a2f4a"/>
+      <rect x="350" y="131" width="13" height="15" fill="#ffd27a"/><rect x="372" y="131" width="13" height="15" fill="#ffd27a"/><circle cx="367" cy="138" r="26" fill="url(#gGlow)" opacity=".5"/></g>
+    <g fill="#3b2c24">${m2}</g><rect x="0" y="176" width="92" height="164" fill="url(#pBrick)"/><rect x="308" y="206" width="92" height="134" fill="url(#pBrick)"/>
+    <g fill="#1c4796">${merl}</g><rect x="86" y="60" width="228" height="280" fill="url(#pBlue)"/>
+    <rect x="86" y="74" width="228" height="5" fill="#e3b34d"/><rect x="86" y="148" width="228" height="5" fill="#e3b34d"/><rect x="86" y="171" width="228" height="3" fill="#e3b34d"/>
+    ${A.lion(100, 92, .72)}${A.lion(213.600, 92, .72, true)}${ros}
+    <path d="M142 340 V222 a58 58 0 0 1 116 0 V340 Z" fill="#e3b34d"/>
+    ${done ? `<path d="M150 340 V222 a50 50 0 0 1 100 0 V340 Z" fill="url(#gMorn)"/><ellipse cx="200" cy="326" rx="36" ry="9" fill="#3a3140"/><ellipse cx="200" cy="323" rx="30" ry="7" fill="#958d7e"/><path d="M150 340 V222 a50 50 0 0 1 7 -26 L162 340 Z M250 340 V222 a50 50 0 0 0 -7 -26 L238 340 Z" fill="url(#gBronze)"/>`
+      : `<path d="M150 340 V222 a50 50 0 0 1 100 0 V340 Z" fill="url(#gBronze)"/><path d="M200 172 V340" stroke="#3a1c0a" stroke-width="2.500"/>
+      <g fill="#3a1c0a"><circle cx="170" cy="250" r="2.500"/><circle cx="230" cy="250" r="2.500"/><circle cx="170" cy="290" r="2.500"/><circle cx="230" cy="290" r="2.500"/><circle cx="170" cy="322" r="2.500"/><circle cx="230" cy="322" r="2.500"/></g>
+      <circle cx="190" cy="278" r="6" fill="none" stroke="#f8de98" stroke-width="2.500"/><circle cx="210" cy="278" r="6" fill="none" stroke="#f8de98" stroke-width="2.500"/>`}
+    ${sock}
+    <rect x="86" y="60" width="228" height="280" fill="#ff9a5a" opacity=".07"/>
+    <g><path d="M22 266 V204 q24 -9 48 0 V266 Z" fill="#cfa77a" stroke="#6b4526"/><path d="M29 214 H63 M29 222 H60 M29 230 H63 M29 238 H56 M29 246 H50" stroke="#6b4526" stroke-width="1.400" stroke-dasharray="4 2 7 2"/><circle cx="59" cy="254" r="5.500" fill="#b52a22"/></g>
+    <rect y="338" width="400" height="62" fill="#3a3140"/><path d="${pave}M0 362 H400" stroke="#2a2233" fill="none"/>
+    ${A.torch(118, 262, .9)}${A.torch(282, 262, .9)}`;
+  },
+  spots(f) {
+    return [
+      { id: 'tor', x: 136, y: 150, w: 128, h: 190, label: f.r6 ? 'Offenes Löwentor' : 'Löwentor mit fünf Fassungen', my: 262 },
+      { id: 'loewen', x: 92, y: 82, w: 216, h: 62, label: 'Goldene Löwen am Tor' },
+      { id: 'erlass', x: 12, y: 192, w: 70, h: 84, label: 'Erlass des Königs', my: 236 },
+      { id: 'haus', x: 326, y: 112, w: 74, h: 84, label: 'Ein Haus mit hellen Fenstern', my: 150 }
+    ];
+  },
+  act: {
+    tor(f) { if (f.r6) return startFinale(); P.tor(); },
+    loewen() { say('Goldene Löwen auf blauen Ziegeln. Aus der Tiefe hinter dem Tor dringt kein Laut.'); },
+    erlass(f) { f.erlass = 1; save(); sfx('page'); sheet({ title: 'Erlass des Königs Darius', sub: 'Tontafel an der Mauer', html: TXT.erlass }); },
+    haus() { say('Drüben, hinter der Mauer, steht Daniels Haus. Die Fenster im Obergemach sind offen, nach Westen, Richtung Jerusalem. Dort kniete er dreimal am Tag, betete und dankte seinem Gott. So wie immer. Auch als es verboten war. (Daniel 6,11)'); }
+  },
+  hints(f) {
+    if (f.r6) return hintDone;
+    return { k: 'r6', s: 'Das Löwentor', t: 'Fünf Siegel, fünf Sätze über den Gott Daniels.', h: ['Jedes Siegel erinnert an eine Kammer. Welcher Satz passt zu dem, was du dort entdeckt hast? Tippe unten ein Siegel an, um es noch einmal zu lesen.', 'Krug: Daniels Treue beim Essen. Stein: der Traum vom Standbild. Flamme: der Feuerofen. Baum: der stolze König. Waage: die Schrift an der Wand.', 'Lösung: Stolze demütigen: Baum. Mitten im Feuer: Flamme. Weisheit für Treue: Krug. Zählt und wiegt: Waage. Offenbart Verborgenes: Stein.'] };
+  }
+});
+ROOMS.forEach(r => { r.solved = f => !!f[r.flag]; });
+
+/* ===== 4. Die Rätsel. Jedes öffnet eine Nahansicht und meldet am Ende roomSolved(). ===== */
+const P = {};
+const weiterKnopf = (b, id, text, label) => { b.insertAdjacentHTML('beforeend', `<p class="spruch">${text}</p><button class="btn gold" type="button" id="${id}">${label || 'Weiter'}</button>`); try { $('#' + id, b).scrollIntoView({ block: 'nearest' }); } catch (e) {} };
+
+/* Kammer 1: Walzenschloss mit babylonischen Zahlzeichen. Lösung 3, 10, 10. */
+P.walzen = () => {
+  const f = S.f; if (!f.d1) f.d1 = [6, 2, 7];
+  const caps = ['Jahre der Lehre', 'Tage der Probe', 'So viel mal klüger'];
+  sheet({
+    title: 'Das Walzenschloss', sub: 'An der Tür des Archivs',
+    html: `<p class="vor">Drei Walzen aus Bronze. Unter jeder steht, wonach sie fragt. Die Zeichen sind Zahlen, so wie die Schreiber von Babel sie in den Ton drücken.</p>
+      <div class="walzen">${caps.map((c, i) => `<div class="walze"><button class="pf" type="button" data-i="${i}" data-d="1" aria-label="${c}: eine Zahl höher">${ICON.auf}</button><div class="walze-f" id="wz${i}"></div><button class="pf" type="button" data-i="${i}" data-d="-1" aria-label="${c}: eine Zahl niedriger">${ICON.ab}</button><span>${c}</span></div>`).join('')}</div>
+      <button class="btn gold" type="button" id="wzGo">Riegel ziehen</button><p class="rueck" id="wzFb" role="status"></p>
+      ${f.zahl ? `<details class="daneben"><summary>Übungstafel danebenhalten</summary>${zahlTafel()}</details>` : ''}`,
+    onOpen(b) {
+      const draw = () => f.d1.forEach((n, i) => { $('#wz' + i, b).innerHTML = `<svg viewBox="-36 -30 72 60" role="img" aria-label="Zahlzeichen ${n}"><g fill="#f8de98">${keil(n, 1.25)}</g></svg>`; });
+      draw();
+      b.onclick = e => {
+        const p = e.target.closest('.pf');
+        if (p) { const i = +p.dataset.i; f.d1[i] = (f.d1[i] - 1 + +p.dataset.d + 12) % 12 + 1; sfx('turn'); draw(); save(); $('#wzFb', b).textContent = ''; return; }
+        if (e.target.closest('#wzGo')) {
+          if (f.d1.join() === '3,10,10') { closeSheet(); roomSolved('Der Riegel gleitet zurück. Im Schloss liegt ein kleines Rollsiegel aus Stein. Wer die Kammern des alten Palastes durchquert, nimmt aus jedem Schloss eines mit. Auf diesem ist ein Krug eingraviert.'); }
+          else { sfx('no'); wackel($('.walzen', b)); $('#wzFb', b).textContent = 'Der Riegel rührt sich nicht.'; }
+        }
+      };
+    }
+  });
+};
+
+/* Kammer 2: das Standbild aus dem Traum. Von oben nach unten Gold, Silber, Bronze, Eisen, Eisen und Ton. */
+P.standbild = () => {
+  const f = S.f; if (!f.st) f.st = [null, null, null, null, null];
+  const MET = { gold: ['Gold', 'url(#gGold)'], silber: ['Silber', 'url(#gSilver)'], bronze: ['Bronze', 'url(#gBronze)'], eisen: ['Eisen', 'url(#gIron)'], ton: ['Eisen und Ton', 'url(#pIronClay)'] };
+  const ORD = ['gold', 'silber', 'bronze', 'eisen', 'ton'], SHUF = ['bronze', 'ton', 'gold', 'eisen', 'silber'];
+  const TEIL = ['Haupt', 'Brust und Arme', 'Bauch und Hüften', 'Beine', 'Füße'], LY = [50, 122, 190, 262, 318], LX = [128, 170, 146, 142, 164];
+  const SH = [
+    '<circle cx="100" cy="46" r="25"/>',
+    '<path d="M62 78 H138 L160 96 L166 168 L150 170 L142 112 L136 150 H64 L58 112 L50 170 L34 168 L40 96 Z"/>',
+    '<path d="M64 154 H136 L142 218 H58 Z"/>',
+    '<rect x="60" y="222" width="80" height="78" fill="#fff" fill-opacity="0" stroke="none"/><path d="M60 222 H96 L94 300 H66 Z M104 222 H140 L134 300 H106 Z"/>',
+    '<rect x="40" y="304" width="120" height="20" fill="#fff" fill-opacity="0" stroke="none"/><path d="M52 304 H96 V324 H40 Z M104 304 H148 L160 324 H104 Z"/>'
+  ];
+  const DX = [-30, 46, -52, 38, -20], DR = [-80, 60, -40, 70, -30];
+  let sel = null, busy = false, won = false, timers = [];
+  const finish = () => { if (!won) return; won = false; timers.forEach(clearTimeout); roomSolved('Wo eben noch das Standbild stand, liegt nur der Stein. Dahinter hat sich die Wand geöffnet. Auf dem Sockel findest du ein Rollsiegel. Eingraviert ist ein Stein.'); };
+  sheet({
+    title: 'Das Standbild', sub: 'In der Nische des Königs',
+    html: `<p class="vor" id="sbV">Baue das Standbild so auf, wie der König es im Traum sah. Tippe ein Metall an, dann den Körperteil, an den es gehört.</p>
+      <svg class="sb" id="sbSvg" viewBox="0 0 300 340" role="group" aria-label="Standbild mit fünf Teilen"></svg>
+      <p class="rueck" id="sbFb" role="status"></p><div class="metalle" id="sbM"></div>`,
+    onClose: finish,
+    onOpen(b) {
+      const svg = $('#sbSvg', b), fb = $('#sbFb', b);
+      const draw = bad => {
+        if (!svg.isConnected) return;
+        svg.innerHTML = '<g class="berg"><path d="M-6 332 L46 262 L78 212 L104 168 L134 216 L168 260 L214 332 Z" fill="#7f8aa3"/><path d="M104 168 L90 196 L103 189 L115 200 L134 216 Z" fill="#eef2ff"/></g>' +
+          SH.map((s, i) => { const m = f.st[i]; return `<g class="teil${m ? '' : ' leer'}${bad && bad.includes(i) ? ' falsch' : ''}" data-p="${i}" tabindex="0" role="button" aria-label="${TEIL[i]}: ${m ? MET[m][0] : 'noch leer'}" style="--dx:${DX[i]}px;--dr:${DR[i]}deg"${m ? ` fill="${MET[m][1]}"` : ''}>${s}</g>`; }).join('') +
+          TEIL.map((t, i) => `<path class="linie" d="M${LX[i]} ${LY[i] - 4} H182" stroke="#56618f" stroke-dasharray="2 3"/><text x="186" y="${LY[i]}">${t}</text>`).join('') +
+          '<path class="fels" d="M84 300 l10 -13 l17 2 l9 13 l-5 15 l-19 4 l-12 -8 Z" fill="#9aa0a8" stroke="#565b62"/>';
+        $('#sbM', b).innerHTML = SHUF.map(m => `<button class="metall${sel === m ? ' wahl' : ''}${f.st.includes(m) ? ' weg' : ''}" type="button" data-m="${m}" aria-pressed="${sel === m}"><i class="m-${m}"></i>${MET[m][0]}</button>`).join('');
+      };
+      const ende = () => { fb.textContent = ''; weiterKnopf(b, 'sbOk', 'Der Stein aber wird zu einem großen Berg und füllt die ganze Erde. Daniel erklärte dem König: Alle Reiche der Menschen vergehen. Aber der Gott des Himmels wird ein Reich aufrichten, das nie zerstört wird. (Daniel 2,35.44)'); };
+      const win = () => {
+        busy = true; won = true; save(); draw(); sfx('take');
+        const T = (ms, fn) => timers.push(setTimeout(() => { if (svg.isConnected) fn(); }, ms));
+        $('#sbM', b).hidden = true; $('#sbV', b).textContent = 'Das Standbild steht. Gewaltig, glänzend, furchtbar anzusehen.';
+        if (ruhig()) { svg.classList.add('fertig'); return ende(); }
+        T(1300, () => { fb.textContent = 'Da löst sich ein Stein. Keine Hand hat ihn berührt.'; svg.classList.add('fall'); sfx('stone'); });
+        T(2300, () => { fb.textContent = 'Er trifft das Bild an den Füßen aus Eisen und Ton.'; svg.classList.add('bruch'); sfx('crash'); });
+        T(3400, () => { fb.textContent = 'Gold, Silber, Bronze und Eisen zerstieben wie Spreu im Wind.'; svg.classList.add('wachs'); });
+        T(5200, () => { svg.classList.add('fertig'); ende(); });
+      };
+      const check = () => {
+        const bad = f.st.map((m, i) => m === ORD[i] ? -1 : i).filter(i => i >= 0);
+        if (!bad.length) return win();
+        busy = true; sfx('no'); draw(bad);
+        fb.textContent = bad.length === 1 ? 'Das Standbild schwankt. Ein Teil passt nicht.' : `Das Standbild schwankt. ${bad.length} Teile passen nicht.`;
+        timers.push(setTimeout(() => { bad.forEach(i => { f.st[i] = null; }); busy = false; save(); draw(); }, 1200));
+      };
+      b.onclick = e => {
+        if (e.target.closest('#sbOk')) return closeSheet();
+        if (busy) return;
+        const mb = e.target.closest('.metall'), tp = e.target.closest('.teil');
+        if (mb) { const m = mb.dataset.m; sel = sel === m ? null : m; sfx('tap'); fb.textContent = ''; return draw(); }
+        if (tp) {
+          const i = +tp.dataset.p;
+          if (sel) { const old = f.st.indexOf(sel); if (old >= 0) f.st[old] = null; f.st[i] = sel; sel = null; sfx('turn'); }
+          else if (f.st[i]) { f.st[i] = null; sfx('tap'); }
+          else { fb.textContent = 'Tippe zuerst unten ein Metall an.'; return; }
+          save(); draw(); fb.textContent = '';
+          if (f.st.every(Boolean)) check();
+        }
+      };
+      draw();
+      if (f.st.every(Boolean)) check();
+    }
+  });
+};
+
+/* Kammer 3, erster Schritt: Wer blieb stehen? Drei Figuren ohne Instrument und ohne Speer. */
+P.relief = () => {
+  const f = S.f; if (!f.fd) f.fd = [];
+  const NAMES = ['Schadrach', 'Meschach', 'Abed-Nego'];
+  const BOW = '<path d="M43 50 C44 41 38 34 30 34 C21 34 16 39 14 46 L13 50 Z"/><circle cx="10" cy="45.500" r="4.600"/><path d="M13 49 L3 50" fill="none" stroke-width="3" stroke-linecap="round"/>';
+  const STAND = '<circle cx="26" cy="11" r="5.200"/><path d="M20 18.500 Q26 15.500 32 18.500 L35 50 H17 Z"/>';
+  const EXTRA = {
+    f: '',
+    g: '<path d="M20.500 9 Q26 -3 31.500 9 Z"/><path d="M41 1 V50" fill="none" stroke-width="1.800"/><path d="M41 -3 L37.500 6 H44.500 Z"/><ellipse cx="18" cy="32" rx="5.500" ry="9.500"/>',
+    m0: '<path d="M21 11 Q11 12 7 3" fill="none" stroke-width="3.200" stroke-linecap="round"/><path d="M9.500 .5 L3.500 3.500 L8 7.500 Z"/>',
+    m1: '<path d="M7 19 V45 L22 33 Z" fill="none" stroke-width="2"/><path d="M10.500 23 V41 M14 26 V39 M17.500 29 V36.500" fill="none" stroke-width="1"/>',
+    m2: '<path d="M21 12 L6 21 M21 14 L7 25.500" fill="none" stroke-width="2.200" stroke-linecap="round"/>'
+  };
+  let won = false;
+  const cell = (t, i) => {
+    const x = 78 + (i % 6) * 52, y = 62 + Math.floor(i / 6) * 56;
+    return `<g class="fg" data-i="${i}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="Figur in Reihe ${Math.floor(i / 6) + 1}, Platz ${i % 6 + 1}"><rect width="52" height="56" fill="#fff" fill-opacity="0"/>${f.fd.includes(i) ? '<circle class="ring" cx="26" cy="30" r="25"/>' : ''}${t === 'b' ? BOW : STAND + EXTRA[t]}</g>`;
+  };
+  const art = () => `<rect width="400" height="300" fill="#a8741f"/><rect x="6" y="6" width="388" height="288" fill="#17346f"/>
+    <rect x="16" y="272" width="46" height="12" fill="#a8741f"/><rect x="22" y="262" width="34" height="10" fill="#c08a2c"/><rect x="30" y="60" width="18" height="202" fill="url(#gGold)"/><circle cx="39" cy="46" r="13" fill="url(#gGold)"/><path d="M28 38 V25 L33.500 31 L39 23 L44.500 31 L50 25 V38 Z" fill="url(#gGold)"/><path d="M30 110 H48 M30 160 H48 M30 210 H48" stroke="#9a6a1c"/>
+    ${[0, 1, 2, 3].map(r => `<path d="M72 ${113.5 + r * 56} H392" stroke="#102c69" stroke-width="2"/>`).join('')}
+    <g fill="#e9bd58" stroke="#7a531a" stroke-linejoin="round">${RELIEF.map(cell).join('')}</g>`;
+  sheet({
+    title: 'Die Ebene Dura', sub: 'Wandrelief aus Glasurziegeln',
+    html: `<p class="vor">Die Musik spielt, und alle werfen sich vor dem goldenen Bild nieder. Alle? Tippe die drei an, die stehen blieben.</p>
+      <svg class="bild rl" id="rlSvg" viewBox="0 0 400 300" role="group" aria-label="Relief mit vielen Figuren"></svg><p class="rueck" id="rlFb" role="status"></p>`,
+    onClose() { if (S.f.relief) { refresh(); say('Unter dem Relief ist eine Klappe aufgesprungen.'); } },
+    onOpen(b) {
+      const svg = $('#rlSvg', b), fb = $('#rlFb', b); svg.innerHTML = art();
+      b.onclick = e => {
+        if (e.target.closest('#rlOk')) return closeSheet();
+        const g = e.target.closest('.fg'); if (!g || won) return;
+        const i = +g.dataset.i, t = RELIEF[i];
+        if (t !== 'f') { sfx('no'); fb.textContent = t === 'b' ? 'Der hier liegt mit dem Gesicht im Staub.' : t === 'g' ? 'Ein Wächter mit Speer. Er steht nur, um aufzupassen, wer sich nicht niederwirft.' : 'Ein Musikant. Er steht, weil er spielt.'; return; }
+        if (f.fd.includes(i)) return;
+        f.fd.push(i); save(); sfx('take'); svg.innerHTML = art();
+        if (f.fd.length < 3) { fb.textContent = `Das ist ${NAMES[f.fd.length - 1]}. Er steht. Noch ${3 - f.fd.length} ${f.fd.length === 2 ? 'fehlt' : 'fehlen'}.`; return; }
+        won = true; f.relief = 1; save(); sfx('good'); fb.textContent = '';
+        weiterKnopf(b, 'rlOk', 'Schadrach, Meschach und Abed-Nego. Drei unter Tausenden. Als du den Dritten berührst, klickt es unter dem Relief.');
+      };
+    }
+  });
+};
+
+/* Kammer 3, zweiter Schritt: den Ofen siebenmal anfachen, dann die Gestalten zählen. Es sind vier. */
+P.ofen = () => {
+  const f = S.f; if (f.heat == null) f.heat = 0;
+  let won = false;
+  const man = (x, c, hell) => `<g transform="translate(${x} 238)">${hell ? '<circle cy="-34" r="50" fill="url(#gHalo)"/>' : ''}<g ${hell ? 'stroke="#c2660a" stroke-width="1.200"' : ''}><path d="M-9 -45 L-18 -64 M9 -45 L18 -64" stroke="${hell ? '#c2660a' : c}" stroke-width="${hell ? 7 : 5}" stroke-linecap="round" fill="none"/>${hell ? `<path d="M-9 -45 L-18 -64 M9 -45 L18 -64" stroke="${c}" stroke-width="4.600" stroke-linecap="round" fill="none"/>` : ''}<circle cy="-57" r="8" fill="${c}"/><path d="M-9 -48 Q0 -53 9 -48 L13 0 H-13 Z" fill="${c}"/></g></g>`;
+  const FL = 'M0 0 C-9 -8 -8 -19 -1 -30 C0 -22 8 -18 7 -8 C7 -3 4 0 0 0 Z';
+  const row = (xs, ss, d) => xs.map((x, i) => `<g transform="translate(${x} 0) scale(${ss[i]})"><g class="flamme" style="animation-delay:-${(i * d).toFixed(2)}s"><path d="${FL}" fill="url(#gFlame)"/></g></g>`).join('');
+  const gauge = (x, h) => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<rect x="${x}" y="${238 - n * 23}" width="20" height="17" rx="2" fill="${n <= h ? (n > 7 ? '#ff5a3c' : '#ffb347') : '#2a1a12'}" stroke="#a8741f"/>`).join('');
+  const art = h => {
+    const sc = (.22 + h * .115).toFixed(2), sx = (.75 + h * .04).toFixed(2);
+    return `<rect width="320" height="250" fill="url(#pSoot)"/>
+      <path d="M48 250 V122 a112 112 0 0 1 224 0 V250 Z" fill="url(#gBronze)"/>
+      <path d="M62 250 V122 a98 98 0 0 1 196 0 V250 Z" fill="#0d0604"/>
+      <clipPath id="ofClip"><path d="M62 250 V122 a98 98 0 0 1 196 0 V250 Z"/></clipPath>
+      <g clip-path="url(#ofClip)">
+        <rect x="62" y="20" width="196" height="230" fill="url(#gEmber)" opacity="${Math.min(.8, h * .11).toFixed(2)}"/>
+        <ellipse cx="160" cy="250" rx="92" ry="12" fill="url(#gEmber)" opacity=".85"/>
+        ${h ? `<g transform="translate(160 250) scale(${sx} ${sc})">${row([-84, -56, -28, 0, 28, 56, 84], [2.6, 3.4, 3, 3.8, 3.1, 3.5, 2.7], .13)}</g>` : ''}
+        <g opacity="${h === 7 ? 1 : 0}">${man(100, '#2a1206') + man(140, '#2a1206') + man(180, '#2a1206') + man(224, '#fffdf0', true)}</g>
+        ${h ? `<g transform="translate(160 250) scale(${sx} ${sc})" opacity=".55">${row([-72, -32, 10, 50, 88], [1.5, 1.9, 1.6, 2, 1.4], .19)}</g>` : ''}
+        ${h > 7 ? `<rect x="62" y="20" width="196" height="230" fill="#fff8e0" opacity="${h === 8 ? .82 : .97}"/>` : ''}
+      </g>${gauge(14, h)}${gauge(286, h)}`;
+  };
+  const MSG = h => h === 0 ? 'Hinter dem Guckloch glimmt nur ein Rest Glut.' : h < 7 ? 'Die Flammen wachsen. An der Rückwand des Ofens ist noch nichts zu erkennen.' : h === 7 ? 'Jetzt leuchtet die Rückwand des Ofens auf. Ein Relief wird sichtbar: Gestalten, mitten im Feuer!' : 'Zu heiß! Die Flammen schlagen dir entgegen. Du siehst nur noch gleißendes Weiß.';
+  sheet({
+    title: 'Der Ofen', sub: 'Blick durch das offene Guckloch',
+    html: `<p class="vor">Du steckst den Tretgriff in den Blasebalg. Jeder Tritt facht die Glut an.</p>
+      <svg class="bild" id="ofSvg" viewBox="0 0 320 250" role="img" aria-label="Blick in den Ofen"></svg>
+      <div class="of-b"><button class="btn" type="button" id="ofM">Glut dämpfen</button><button class="btn gold" type="button" id="ofP">Blasebalg treten</button></div>
+      <p class="rueck" id="ofFb" role="status"></p>
+      <div class="of-q" id="ofQ" hidden><p>Wie viele Männer gehen im Feuer umher?</p><div class="wahl-zahlen">${[2, 3, 4, 5].map(n => `<button class="btn" type="button" data-n="${n}">${n}</button>`).join('')}</div></div>`,
+    onClose() { if (won) { won = false; drop('griff'); roomSolved('Das Schloss klackt. Sand rieselt aus der Decke und erstickt die Glut. Dann schwingt das Bronzetor auf: Der Ofen ist nur noch ein dunkler Gang. Im Torschloss steckt ein Rollsiegel mit einer Flamme.'); } },
+    onOpen(b) {
+      const fb = $('#ofFb', b);
+      const draw = () => { $('#ofSvg', b).innerHTML = art(f.heat); fb.textContent = MSG(f.heat); $('#ofQ', b).hidden = f.heat !== 7; };
+      draw();
+      b.onclick = e => {
+        if (e.target.closest('#ofOk')) return closeSheet();
+        if (won) return;
+        if (e.target.closest('#ofP')) { if (f.heat < 9) { f.heat++; sfx('fire', f.heat); save(); draw(); } return; }
+        if (e.target.closest('#ofM')) { if (f.heat > 0) { f.heat--; sfx('tap'); save(); draw(); } return; }
+        const nb = e.target.closest('[data-n]');
+        if (!nb || f.heat !== 7) return;
+        const n = +nb.dataset.n;
+        if (n !== 4) { sfx('no'); fb.textContent = n === 3 ? 'Drei ließ der König hineinwerfen. Aber zähl noch einmal genau.' : 'Zähl noch einmal nach.'; return; }
+        won = true; sfx('good'); $('#ofQ', b).hidden = true; $('.of-b', b).hidden = true; fb.textContent = '';
+        weiterKnopf(b, 'ofOk', '„Haben wir nicht drei Männer gefesselt ins Feuer geworfen? Ich sehe aber vier, frei und unverletzt. Und der vierte sieht aus wie ein Göttersohn!“ So rief König Nebukadnezar. Als die drei aus dem Ofen kamen, war kein Haar versengt. Nicht einmal Brandgeruch hing an ihnen. (Daniel 3,24–27)');
+      };
+    }
+  });
+};
+
+/* Kammer 4: die Himmelsscheibe. Der äußere Ring nimmt den mittleren mit, der mittlere den inneren. */
+P.scheibe = () => {
+  const f = S.f; if (!f.rot) f.rot = [3, 6, 1];
+  let won = false, raf = 0;
+  const turns = f.rot.slice(), disp = turns.map(n => n * 45);
+  const star = (y, s) => `<path transform="translate(0 ${y}) scale(${s})" d="M0 -9 L2.300 -2.300 L9 0 L2.300 2.300 L0 9 L-2.300 2.300 L-9 0 L-2.300 -2.300 Z" fill="#f8de98" stroke="#9a6a1c" stroke-width=".5"/>`;
+  const dots = (r, list) => list.map(([a, d]) => { const t = a * Math.PI / 180; return `<circle cx="${((r + d) * Math.sin(t)).toFixed(1)}" cy="${(-(r + d) * Math.cos(t)).toFixed(1)}" r="1.700" fill="#b9c6f0"/>`; }).join('');
+  const ring = (i, r, w, col, s, dl) => `<g id="rg${i}"><circle r="${r}" fill="none" stroke="${col}" stroke-width="${w}"/><circle r="${r + w / 2}" fill="none" stroke="#e3b34d" stroke-width="1.400"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(k => `<path d="M0 ${-(r - w / 2)} V${-(r + w / 2)}" transform="rotate(${k * 45 + 22.5})" stroke="#e3b34d" stroke-width=".6" opacity=".45"/>`).join('')}${star(-(r + w / 4), s)}${star(-(r - w / 4), s)}${dots(r, dl)}</g>`;
+  const art = `<circle r="152" fill="#6e3c14"/><circle r="152" fill="none" stroke="#eaa66a" stroke-width="2"/><circle r="141" fill="#0b1438"/>
+    <path d="M0 -170 L9 -154 H-9 Z" fill="#f8de98"/>
+    ${ring(0, 120, 40, '#1c4796', 1, [[60, 8], [100, -8], [150, 6], [205, -6], [250, 9], [300, -4], [330, 8]])}
+    ${ring(1, 80, 40, '#102c69', 1, [[40, -8], [95, 7], [160, -5], [215, 8], [290, -7]])}
+    ${ring(2, 41, 38, '#1c4796', .9, [[75, 4], [140, -6], [230, 5], [300, -5]])}
+    <circle r="22" fill="#102c69" stroke="#e3b34d" stroke-width="1.400"/>${star(0, 1.7)}
+    <circle class="hit" data-r="0" r="141"/><circle class="hit" data-r="1" r="100"/><circle class="hit" data-r="2" r="60"/><circle r="22" fill="#fff" fill-opacity="0"/>`;
+  sheet({
+    title: 'Die Himmelsscheibe', sub: 'Auf dem Sockel am Rand des Daches',
+    html: `<p class="vor">Drei drehbare Ringe, sieben große Sterne. Am Rand ist eingeritzt: „Sieben Zeiten, bis er die Augen zum Himmel hob.“ Tippe einen Ring an, um ihn zu drehen.</p>
+      <svg class="hs-scheibe" id="hsSvg" viewBox="-160 -174 320 334" role="group" aria-label="Himmelsscheibe mit drei Ringen"></svg><p class="rueck" id="hsFb" role="status"></p>`,
+    onClose() { if (won) { won = false; roomSolved('Am Baumstumpf springt das Fach im Bronzeband auf. Darin liegt ein Rollsiegel mit einem Baum. Neben dir hebt sich das Gitter über der Treppe.'); } },
+    onOpen(b) {
+      const svg = $('#hsSvg', b); svg.innerHTML = art;
+      const setRot = () => disp.forEach((a, i) => { const g = $('#rg' + i, svg); if (g) g.setAttribute('transform', `rotate(${a.toFixed(2)})`); });
+      setRot();
+      const settle = () => {
+        if (won || !f.rot.every(n => n % 8 === 0)) return;
+        won = true; sfx('good');
+        weiterKnopf(b, 'hsOk', 'Sieben Sterne in einer Linie, und sie zeigen nach oben. „Dann hob ich meine Augen auf zum Himmel, und mein Verstand kehrte zurück“, steht auf der Stele. Im Sockel knirscht es.');
+      };
+      const tick = () => {
+        let moving = false;
+        for (let i = 0; i < 3; i++) { const d = turns[i] * 45 - disp[i]; if (Math.abs(d) > .5 && !ruhig()) { disp[i] += d * .3; moving = true; } else disp[i] = turns[i] * 45; }
+        setRot();
+        if (moving && svg.isConnected) raf = requestAnimationFrame(tick); else { raf = 0; settle(); }
+      };
+      b.onclick = e => {
+        if (e.target.closest('#hsOk')) return closeSheet();
+        const h = e.target.closest('.hit'); if (!h || won) return;
+        const i = +h.dataset.r;
+        (i === 0 ? [0, 1] : i === 1 ? [1, 2] : [2]).forEach(k => { turns[k]++; f.rot[k] = turns[k] % 8; });
+        sfx('turn'); save(); $('#hsFb', b).textContent = i === 0 ? 'Der äußere Ring nimmt den mittleren mit.' : i === 1 ? 'Der mittlere Ring nimmt den inneren mit.' : 'Der innere Ring dreht sich allein.';
+        if (!raf) raf = requestAnimationFrame(tick);
+      };
+    }
+  });
+};
+
+/* Kammer 5: drei Wörter in hebräischer Schrift, drei Zeichen. TEKEL = Waage, PERES = zerbrochene Krone, MENE = Zählstriche. */
+P.symbole = () => {
+  const f = S.f; if (!f.d5) f.d5 = [3, 4, 5];
+  const W = ['תקל', 'פרס', 'מנא'], SOL = [1, 2, 0];
+  const SY = [
+    ['Zählstriche', '<path d="M-9 -9 V9 M-3 -9 V9 M3 -9 V9 M9 -9 V9 M-13 7 L13 -7"/>'],
+    ['Waage', '<path d="M0 -11 V9 M-6 10 H6 M-10 -8 H10 M-10 -8 L-13 1 M-10 -8 L-7 1 M10 -8 L7 1 M10 -8 L13 1"/><path d="M-13.500 1 H-6.500 Q-10 6 -13.500 1 Z M6.500 1 H13.500 Q10 6 6.500 1 Z" fill="#2a190f"/>'],
+    ['Zerbrochene Krone', '<path d="M-14 9 V-5 L-8 1 L-3 -8 L-1.500 -2 L-4 3 L-2 9 Z" fill="#2a190f" transform="rotate(-8 -8 9)"/><path d="M14 9 V-5 L8 1 L4 -6 L4.500 -1 L2 4 L3.500 9 Z" fill="#2a190f" transform="rotate(8 8 9)"/>'],
+    ['Becher', '<path d="M-7 -10 H7 Q7 1 0 2 Q-7 1 -7 -10 Z M0 2 V8 M-6 9 H6"/>'],
+    ['Stern', '<path d="M0 -11 L3 -3 L11 0 L3 3 L0 11 L-3 3 L-11 0 L-3 -3 Z" fill="#2a190f"/>'],
+    ['Mond', '<path d="M4 -10 A10 10 0 1 0 4 10 A13 13 0 0 1 4 -10 Z" fill="#2a190f"/>']
+  ];
+  sheet({
+    title: 'Die Tür mit den drei Scheiben', sub: 'Ausgang des Festsaals',
+    html: `<p class="vor">Über jeder Scheibe steht ein Wort in der Schrift, die auch an der Wand leuchtet. Tippe eine Scheibe an, um sie zu drehen, bis jedes Zeichen zu seinem Wort passt.</p>
+      <div class="scheiben">${W.map((w, i) => `<div><div class="wort" lang="he" dir="rtl">${w}</div><button class="scheibe" type="button" data-i="${i}" id="sy${i}"></button><span class="sname" id="sn${i}"></span></div>`).join('')}</div>
+      <button class="btn gold" type="button" id="syGo">Riegel ziehen</button><p class="rueck" id="syFb" role="status"></p>
+      ${f.key5 ? `<details class="daneben"><summary>Lehrtafel danebenhalten</summary>${lehrTafel()}</details>` : ''}`,
+    onOpen(b) {
+      const draw = () => f.d5.forEach((k, i) => {
+        const el = $('#sy' + i, b);
+        el.innerHTML = `<svg viewBox="-20 -20 40 40" aria-hidden="true"><g fill="none" stroke="#2a190f" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${SY[k][1]}</g></svg>`;
+        el.setAttribute('aria-label', `Scheibe ${i + 1} zeigt: ${SY[k][0]}. Antippen dreht weiter.`); $('#sn' + i, b).textContent = SY[k][0];
+      });
+      draw();
+      b.onclick = e => {
+        const d = e.target.closest('.scheibe');
+        if (d) { const i = +d.dataset.i; f.d5[i] = (f.d5[i] + 1) % SY.length; sfx('turn'); save(); draw(); $('#syFb', b).textContent = ''; return; }
+        if (e.target.closest('#syGo')) {
+          if (f.d5.join() === SOL.join()) { closeSheet(); roomSolved('Waage, zerbrochene Krone, Zählstriche. Die Riegel fahren zurück. Im Türschloss liegt ein Rollsiegel mit einer Waage. Durch den Spalt weht kühle Morgenluft.'); }
+          else { sfx('no'); wackel($('.scheiben', b)); $('#syFb', b).textContent = 'Die Riegel klemmen. Noch passt nicht jedes Zeichen zu seinem Wort.'; }
+        }
+      };
+    }
+  });
+};
+
+/* Kammer 6: fünf Siegel, fünf Sätze über den Gott Daniels. Danach öffnet sich das Tor zur Grube. */
+P.tor = () => {
+  const f = S.f; if (!f.gate) f.gate = [null, null, null, null, null];
+  const SATZ = [['kann die Stolzen demütigen.', 'baum'], ['ist bei den Seinen mitten im Feuer.', 'flamme'], ['gibt Weisheit denen, die ihm treu bleiben.', 'krug'], ['zählt und wiegt die Mächtigen.', 'waage'], ['offenbart, was tief und verborgen ist.', 'stein']];
+  const ALL = ['krug', 'stein', 'flamme', 'baum', 'waage'];
+  let sel = null, busy = false, won = false;
+  sheet({
+    title: 'Das Löwentor', sub: 'Fünf Fassungen für fünf Siegel',
+    html: `<p class="vor">Über den Fassungen steht in großen Zeichen: <strong>Der Gott Daniels …</strong> Tippe unten ein Siegel an, dann die Fassung, in die es gehört.</p>
+      <ul class="saetze" id="trS"></ul><div class="ablage" id="trA" aria-label="Deine Siegel"></div><p class="rueck" id="trFb" role="status"></p>`,
+    onClose() { if (won) { won = false; S.f.r6 = 1; save(); startFinale(); } else if (S.phase === 'game') refresh(); },
+    onOpen(b) {
+      const ul = $('#trS', b), tray = $('#trA', b), fb = $('#trFb', b);
+      const draw = bad => {
+        if (!ul.isConnected) return;
+        ul.innerHTML = SATZ.map((s, i) => `<li><button class="fassung${bad && bad.includes(i) ? ' falsch' : ''}" type="button" data-s="${i}" aria-label="Fassung ${i + 1}: ${f.gate[i] ? SEALS[f.gate[i]].name : 'leer'}">${f.gate[i] ? ICON.siegel(f.gate[i]) : ''}</button><span>… ${s[0]}</span></li>`).join('');
+        tray.innerHTML = ALL.filter(id => !f.gate.includes(id)).map(id => `<button type="button" class="${sel === id ? 'wahl' : ''}" data-seal="${id}" aria-label="${SEALS[id].name}" aria-pressed="${sel === id}">${ICON.siegel(id)}</button>`).join('');
+      };
+      const check = () => {
+        const bad = f.gate.map((id, i) => id === SATZ[i][1] ? -1 : i).filter(i => i >= 0);
+        if (!bad.length) {
+          won = true; busy = true; sfx('good'); tray.hidden = true; fb.textContent = '';
+          b.insertAdjacentHTML('beforeend', '<p class="frage">… kann er auch vor den Löwen retten?</p>');
+          return weiterKnopf(b, 'trOk', 'Als das letzte Siegel einrastet, leuchtet über dem Tor eine sechste Zeile auf. Es ist die Frage dieser Nacht. Die Torflügel beginnen sich zu bewegen.', 'Durch das Tor gehen');
+        }
+        busy = true; sfx('no'); draw(bad);
+        fb.textContent = `${5 - bad.length} von 5 Siegeln sitzen. Die anderen springen wieder heraus.`;
+        setTimeout(() => { bad.forEach(i => { f.gate[i] = null; }); busy = false; save(); draw(); }, 1300);
+      };
+      b.onclick = e => {
+        if (e.target.closest('#trOk')) return closeSheet();
+        if (busy) return;
+        const sb = e.target.closest('[data-seal]'), so = e.target.closest('.fassung');
+        if (sb) { const id = sb.dataset.seal; sel = sel === id ? null : id; sfx('tap'); fb.textContent = SEALS[id].memo; return draw(); }
+        if (so) {
+          const i = +so.dataset.s;
+          if (sel) { f.gate[i] = sel; sel = null; sfx('turn'); }
+          else if (f.gate[i]) { f.gate[i] = null; sfx('tap'); }
+          else { fb.textContent = 'Tippe zuerst unten ein Siegel an.'; return; }
+          save(); draw(); fb.textContent = '';
+          if (f.gate.every(Boolean)) check();
+        }
+      };
+      draw();
+      if (f.gate.every(Boolean)) check();
+    }
+  });
+};
+
+/* ===== 5. Ablauf: Titel, Vorgeschichte, Kammern, Finale, Abschluss ===== */
+const R = () => ROOMS[S.room];
+const has = id => S.inv.includes(id);
+function give(id, quiet) { if (!has(id)) { S.inv.push(id); if (!quiet) { toast('Eingesteckt: ' + ITEMS[id].name); sfx('take'); } } }
+function drop(id) { S.inv = S.inv.filter(x => x !== id); }
+function wake() { Snd.wake(); if (S.phase === 'game') Snd.ambient(true); }
+
+function show(id) { ['vTitle', 'vIntro', 'vGame', 'vEnd'].forEach(v => { $('#' + v).hidden = v !== id; }); $('#app').scrollTop = 0; }
+function drawScene() { const r = R(); $('#scene').innerHTML = `<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" role="group" aria-label="${r.name}">${r.scene(S.f)}${spotsHtml(r.spots(S.f))}</svg>`; }
+function drawInv() { $('#inv').innerHTML = S.inv.length ? S.inv.map(id => `<button class="ding" type="button" data-it="${id}" aria-label="${ITEMS[id].name}">${ITEMS[id].icon(S.f)}</button>`).join('') : '<span class="inv-leer">Noch nichts eingesteckt</span>'; }
+function drawSnd() { const b = $('#bSnd'); b.innerHTML = S.sound ? ICON.tonAn : ICON.tonAus; b.setAttribute('aria-label', S.sound ? 'Ton ausschalten' : 'Ton einschalten'); }
+function drawHud() { $('#hudK').textContent = `Kammer ${S.room + 1} von ${ROOMS.length}`; $('#hudN').textContent = R().name; clock(); }
+function refresh() { drawScene(); drawInv(); drawHud(); save(); }
+
+/* ----- Uhr und Nachtband ----- */
+const WARN = ['', 'Der Mond sinkt. Noch zehn Minuten bis zum Morgengrauen.', 'Im Osten wird es hell. Noch drei Minuten!', 'Der Morgen graut, der König bricht auf. Beeil dich, noch kannst du es schaffen!'];
+let lastTick = Date.now(), paused = false;
+function clock() {
+  const el = $('#clock');
+  if (S.timed) {
+    const r = NACHT - S.t;
+    el.textContent = (r < 0 ? '+' : '') + mmss(Math.abs(r)); el.classList.toggle('spaet', r <= 180);
+    el.setAttribute('aria-label', r < 0 ? 'Zeit seit Tagesanbruch' : 'Zeit bis zum Morgengrauen');
+    const w = r <= 0 ? 3 : r <= 180 ? 2 : r <= 600 ? 1 : 0;
+    if (S.phase === 'game' && w > (S.warn || 0)) { S.warn = w; toast(WARN[w]); sfx(w === 3 ? 'dawn' : 'heart'); }
+  } else { el.textContent = mmss(S.t); el.classList.remove('spaet'); el.setAttribute('aria-label', 'Spielzeit'); }
+  const p = S.timed ? Math.min(1, S.t / NACHT) : Math.min(1, (S.room + (R().solved(S.f) ? 1 : 0)) / ROOMS.length);
+  $('#mond').style.left = (4 + p * 92).toFixed(1) + '%';
+}
+function tickClock() {
+  const now = Date.now(), d = Math.min(2, (now - lastTick) / 1000); lastTick = now;
+  if (S.phase !== 'game' || paused || document.hidden) return;
+  S.t += d; clock(); if (Math.round(S.t) % 15 === 0) save();
+}
+
+/* ----- Kammern betreten und verlassen ----- */
+function showCard() {
+  const r = R(), c = $('#card');
+  c.innerHTML = `<small>Kammer ${S.room + 1} von ${ROOMS.length}</small><strong>${r.name}</strong><span>${r.chap}</span>`;
+  c.classList.remove('zeig'); void c.offsetWidth; c.classList.add('zeig');
+}
+function enterRoom() {
+  const r = R(); refresh(); showCard(); sfx('step');
+  if (r.solved(S.f)) say(r.again, { btn: r.next, fn: nextRoom });
+  else { say(r.intro); if (r.onEnter) r.onEnter(); }
+}
+function nextRoom() { if (S.room >= ROOMS.length - 1) return startFinale(); S.room++; enterRoom(); }
+function roomSolved(text) {
+  const r = R(); S.f[r.flag] = 1; give(r.seal, true); sfx('good'); refresh();
+  say(r.again, { btn: r.next, fn: nextRoom });
+  sheet({
+    title: SEALS[r.seal].name, sub: `Kammer ${S.room + 1} ist geschafft`,
+    html: `<div class="lohn">${ICON.siegel(r.seal)}<p>${text}</p></div><div class="tafel"><p>${SEALS[r.seal].memo}</p><p class="quelle">${r.chap}</p></div>
+      <div class="reihe" style="margin-top:14px"><button class="btn gold" type="button" id="lohnGo">${r.next}</button><button class="btn schlicht" type="button" id="lohnBleib">Noch umsehen</button></div>`,
+    onOpen(b) { b.onclick = e => { if (e.target.closest('#lohnGo')) { closeSheet(); nextRoom(); } else if (e.target.closest('#lohnBleib')) closeSheet(); }; }
+  });
+}
+
+/* ----- Hinweise und Menü ----- */
+function openHints() {
+  const h = R().hints(S.f);
+  const body = () => {
+    const n = S.lv[h.k] || 0, rest = h.h.length - n;
+    return `<p class="vor">${h.t}</p>${n ? `<ol class="tipps">${h.h.slice(0, n).map(x => `<li>${x}</li>`).join('')}</ol>` : ''}` +
+      (rest > 0 ? `<button class="btn gold" type="button" id="tpMore">${rest === 1 && h.h.length > 1 ? 'Lösung zeigen' : n ? 'Noch einen Hinweis zeigen' : 'Hinweis zeigen'}</button>` : h.h.length ? '<p class="klein-text">Mehr Hinweise gibt es zu dieser Stelle nicht.</p>' : '') +
+      `<p class="klein-text" style="margin-top:12px">Bisher genutzte Hinweise: ${S.hints}. Hinweise kosten keine Zeit, zählen aber für deinen Rang am Ende.</p>`;
+  };
+  sheet({ title: 'Hinweis', sub: h.s, html: body(), onOpen(b) { b.onclick = e => { if (!e.target.closest('#tpMore')) return; S.lv[h.k] = (S.lv[h.k] || 0) + 1; S.hints++; save(); sfx('page'); b.innerHTML = body(); }; } });
+}
+function openMenu() {
+  paused = true;
+  const main = () => `<div class="menue">
+    <label class="schalter" for="mTon"><input type="checkbox" id="mTon"${S.sound ? ' checked' : ''}><span>Ton</span></label>
+    <label class="schalter" for="mMark"><input type="checkbox" id="mMark"${S.marks ? ' checked' : ''}><span>Antippbare Stellen markieren</span></label>
+    <p class="klein-text">${S.timed ? 'Solange dieses Menü offen ist, steht die Uhr.' : 'Du spielst ohne Zeitdruck.'} Dein Spielstand wird auf diesem Gerät gespeichert.</p>
+    <button class="btn gold" type="button" id="mZu">Weiterspielen</button>
+    <button class="btn schlicht" type="button" id="mNeu">Von vorn beginnen</button>
+    <claude-share hidden><button class="btn schlicht" type="button">Spiel teilen</button></claude-share>
+  </div>`;
+  sheet({
+    title: 'Pause', sub: 'Einstellungen', html: main(),
+    onClose() { paused = false; lastTick = Date.now(); },
+    onOpen(b) {
+      b.onclick = e => {
+        if (e.target.closest('#mZu')) return closeSheet();
+        if (e.target.closest('#mNeu')) { b.innerHTML = '<div class="menue"><p>Wirklich von vorn beginnen? Dein Spielstand geht dabei verloren.</p><button class="btn gold" type="button" id="mJa">Ja, von vorn beginnen</button><button class="btn schlicht" type="button" id="mNein">Abbrechen</button></div>'; return; }
+        if (e.target.closest('#mNein')) { b.innerHTML = main(); return; }
+        if (e.target.closest('#mJa')) { closeSheet(); Snd.ambient(false); wipeSave(); S = Object.assign(state0(), { sound: S.sound, marks: S.marks }); showTitle(); }
+      };
+      b.onchange = e => {
+        if (e.target.id === 'mTon') { S.sound = e.target.checked; if (S.sound) wake(); else Snd.ambient(false); drawSnd(); save(); }
+        if (e.target.id === 'mMark') { S.marks = e.target.checked; document.body.classList.toggle('ohne-marken', !S.marks); save(); }
+      };
+    }
+  });
+}
+
+/* ----- Titel und Vorgeschichte ----- */
+const INTRO = [
+  ['Babylon, tief in der Nacht', 'Auf der Löwengrube liegt ein schwerer Stein. König Darius hat ihn mit seinem eigenen Ring versiegelt. Unter dem Stein, bei den Löwen, liegt Daniel.'],
+  ['Sein Verbrechen: Er hat gebetet', 'Dreimal am Tag kniete Daniel an seinem offenen Fenster und dankte seinem Gott. So wie immer. Dabei hatten die Fürsten des Reiches dem König ein neues Gesetz abgerungen: Dreißig Tage lang darf niemand etwas erbitten, außer vom König. Wer es doch tut, wird den Löwen vorgeworfen. Sie wollten nur eines: Daniel loswerden.'],
+  ['Und du?', 'Du bist Schreiberlehrling im Palast, und Daniel ist dein Lehrer. Die Fürsten wissen, dass du zu ihm hältst. Darum haben sie dich heute Abend im Archiv eingeschlossen. Bei Tagesanbruch wird der König zur Grube eilen. Du willst dort sein. Aber dein Weg führt durch sechs verschlossene Kammern.']
+];
+function showTitle() {
+  S.phase = 'title'; show('vTitle');
+  const sv = loadSave(), can = !!(sv && ['intro', 'game', 'finale'].includes(sv.phase));
+  $('#bWeiter').hidden = !can; $('#bStart').textContent = can ? 'Neues Spiel beginnen' : 'Spiel beginnen'; $('#optTon').checked = S.sound;
+}
+function showIntro() {
+  S.phase = 'intro'; show('vIntro');
+  const i = S.intro, p = INTRO[i], bild = $('#introBild');
+  if (i < 2) { bild.setAttribute('viewBox', '0 110 400 250'); bild.setAttribute('aria-label', 'Die versiegelte Löwengrube bei Nacht'); bild.innerHTML = denScene(-1); }
+  else { bild.setAttribute('viewBox', '0 24 400 250'); bild.setAttribute('aria-label', 'Das dunkle Archiv des Palastes'); bild.innerHTML = ROOMS[0].scene({}); }
+  $('#introPunkte').innerHTML = INTRO.map((_, k) => `<i class="${k === i ? 'an' : ''}"></i>`).join('');
+  $('#introText').innerHTML = `<h2>${p[0]}</h2><p>${p[1]}</p>`;
+  $('#introNext').textContent = i === INTRO.length - 1 ? 'Ins Archiv' : 'Weiter';
+  $('#introSkip').hidden = i === INTRO.length - 1;
+  save();
+}
+function showGame() {
+  S.phase = 'game'; show('vGame'); $('#bHint').hidden = false;
+  document.body.classList.toggle('ohne-marken', !S.marks); drawSnd(); Snd.ambient(true); lastTick = Date.now(); enterRoom();
+}
+
+/* ----- Finale an der Löwengrube ----- */
+const FIN = [
+  { st: 0, t: 'Die Löwengrube. Der Stein liegt auf der Öffnung, die Siegel des Königs sind unversehrt. Aus der Tiefe dringt kein Laut.' },
+  { st: 1, fx: 'run', t: 'Schritte. Jemand rennt über den Hof. Es ist der König! Er hat die ganze Nacht gefastet und kein Auge zugetan. Beim ersten Morgenlicht ist er losgeeilt. (Daniel 6,19–20)' },
+  { st: 2, t: 'Am Rand der Grube bleibt er stehen. Seine Stimme zittert: „Daniel, du Diener des lebendigen Gottes! Hat dein Gott, dem du ohne Unterlass dienst, dich vor den Löwen retten können?“ (Daniel 6,21)' },
+  { st: 2, fx: 'heart', t: 'Stille. Du hältst den Atem an.' },
+  { st: 3, fx: 'dawn', t: 'Da kommt eine Stimme aus der Tiefe, ruhig und klar: „Mein Gott hat seinen Engel gesandt. Der hat den Löwen den Rachen zugehalten. Sie haben mir nichts getan.“ (Daniel 6,23)' },
+  { st: 3, t: 'Der König ist außer sich vor Freude. Man zieht Daniel aus der Grube und findet keine einzige Schramme an ihm. Denn er hatte seinem Gott vertraut. (Daniel 6,24)' },
+  { st: 3, fx: 'good', t: 'Darius lässt in seinem ganzen Reich verkünden: „Der Gott Daniels ist der lebendige Gott. Er bleibt in Ewigkeit, und sein Reich geht nie unter. Er rettet und befreit. Er hat Daniel aus der Gewalt der Löwen gerettet.“ (Daniel 6,27–28)' }
+];
+function startFinale() { S.phase = 'finale'; S.fin = 0; Snd.ambient(false); showFinale(); }
+function showFinale() {
+  S.phase = 'finale'; show('vGame'); $('#hudK').textContent = 'Daniel 6'; $('#hudN').textContent = 'Die Löwengrube'; $('#bHint').hidden = true;
+  document.body.classList.toggle('ohne-marken', !S.marks); drawInv(); drawSnd(); clock(); finStep();
+}
+function finStep() {
+  const p = FIN[S.fin], last = S.fin === FIN.length - 1;
+  $('#scene').innerHTML = `<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Die Löwengrube">${denScene(p.st)}</svg>`;
+  if (p.fx) sfx(p.fx); save();
+  say(p.t, { btn: last ? 'Zum Abschluss' : 'Weiter', fn: () => { if (last) return showEnd(); S.fin++; finStep(); } });
+}
+
+/* ----- Abschluss ----- */
+function showEnd() {
+  S.phase = 'end'; save(); show('vEnd'); Snd.ambient(false);
+  const late = S.timed && S.t > NACHT;
+  const rank = S.hints <= 2 && !late ? ['Oberster der Weisen', 'So nannte man Daniel am Hof von Babel (Daniel 2,48). Du hast fast alles aus eigener Kraft gelöst.']
+    : S.hints <= 7 ? ['Schreiber des Königs', 'Du hast die meisten Schlösser aus eigener Kraft geöffnet.']
+    : ['Schreiberlehrling mit Ausdauer', 'Du hast dir helfen lassen und bist angekommen. Darauf kommt es an.'];
+  const list = [['krug', 'Daniel 1', 'Treu im Kleinen: zehn Tage Gemüse und Wasser'], ['stein', 'Daniel 2', 'Gott offenbart den Traum vom Standbild'], ['flamme', 'Daniel 3', 'Drei Freunde im Feuerofen, und ein Vierter'], ['baum', 'Daniel 4', 'Der stolze König lernt, wer regiert'], ['waage', 'Daniel 5', 'Die Schrift an der Wand'], ['loewe', 'Daniel 6', 'Daniel in der Löwengrube']];
+  $('#vEnd').innerHTML = `
+    <svg class="titel-bild" viewBox="0 100 400 250" role="img" aria-label="Die geöffnete Löwengrube im Morgenlicht, daneben Daniel und der König">${denScene(4)}</svg>
+    <div class="titel-text">
+      <h1>Daniel lebt</h1>
+      <p class="titel-unter">Du hast Babylon in einer Nacht durchquert und gesehen, wie die Geschichte ausgeht.</p>
+      <dl class="werte"><div><dt>Zeit</dt><dd>${mmss(S.t)}</dd></div><div><dt>Hinweise</dt><dd>${S.hints}</dd></div><div><dt>Ankunft</dt><dd>${S.timed ? (late ? 'mit der Sonne' : 'vor Tagesanbruch') : 'ohne Zeitdruck'}</dd></div></dl>
+      <div class="tafel"><p><strong>Dein Rang: ${rank[0]}</strong></p><p>${rank[1]}</p></div>
+      <h2>Deine sechs Siegel</h2>
+      <ul class="siegel-liste">${list.map(([id, chap, text]) => `<li>${ICON.siegel(id)}<div><b>${chap}</b><span>${text}</span></div></li>`).join('')}</ul>
+      <h2>Zum Weiterreden</h2>
+      <ul class="fragen">
+        <li>Daniel betete weiter, obwohl er wusste, was es ihn kosten konnte. Was ist dir so wichtig, dass du dabei bleibst, auch wenn es schwierig wird?</li>
+        <li>Die drei Freunde sagten: „Unser Gott kann uns retten. Und selbst wenn er es nicht tut …“ (Daniel 3,17–18). Was meinten sie damit?</li>
+        <li>Welche der sechs Kammern hat dich am meisten beeindruckt, und warum?</li>
+      </ul>
+      <p class="klein-text">Erfunden sind der Schreiberlehrling, die Rätselschlösser und die Rollsiegel. Alles andere steht im Buch Daniel, Kapitel 1 bis 6. Die Versangaben folgen der Zählung der Lutherbibel.</p>
+      <div class="reihe"><button class="btn gold" type="button" id="bNochmal">Noch einmal spielen</button><claude-share hidden><button class="btn schlicht" type="button">Spiel teilen</button></claude-share></div>
+    </div>`;
+  $('#bNochmal').onclick = () => { wipeSave(); S = Object.assign(state0(), { sound: S.sound, marks: S.marks }); showTitle(); };
+}
+
+/* ----- Start ----- */
+function resume() {
+  if (S.phase === 'intro') showIntro(); else if (S.phase === 'game') showGame(); else if (S.phase === 'finale') showFinale(); else if (S.phase === 'end') showEnd(); else showTitle();
+}
+let wired = false;
+function wire() {
+  if (wired) return; wired = true;
+  $('#bStart').onclick = () => { S = Object.assign(state0(), { sound: $('#optTon').checked, marks: S.marks, timed: $('#optZeit').checked }); Snd.wake(); showIntro(); };
+  $('#bWeiter').onclick = () => { const sv = loadSave(); if (!sv) return showTitle(); S = Object.assign(state0(), sv); Snd.wake(); resume(); };
+  $('#introNext').onclick = () => { Snd.wake(); sfx('page'); if (S.intro < INTRO.length - 1) { S.intro++; showIntro(); } else showGame(); };
+  $('#introSkip').onclick = () => { Snd.wake(); showGame(); };
+  $('#scene').addEventListener('click', e => {
+    const g = e.target.closest('[data-hs]'); if (!g || S.phase !== 'game') return;
+    wake(); const fn = R().act[g.getAttribute('data-hs')]; if (fn) { sfx('tap'); fn(S.f); }
+  });
+  $('#inv').addEventListener('click', e => {
+    const b = e.target.closest('[data-it]'); if (!b) return;
+    wake(); sfx('tap'); const it = ITEMS[b.dataset.it]; if (it.open) it.open(); else say(it.text(S.f));
+  });
+  $('#bHint').onclick = () => { wake(); openHints(); };
+  $('#bMenu').onclick = () => { wake(); openMenu(); };
+  $('#bSnd').onclick = () => { S.sound = !S.sound; if (S.sound) { wake(); sfx('tap'); } else Snd.ambient(false); drawSnd(); save(); };
+  $('#sheetX').onclick = closeSheet;
+  $('#sheet').addEventListener('click', e => { if (e.target === e.currentTarget) closeSheet(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') return closeSheet();
+    if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof Element && e.target.matches('[role="button"]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && S.phase !== 'title') save(); });
+  setInterval(tickClock, 1000);
+}
+function start(d) {            // d: Spielstand, den der Rahmen nach einer neuen Version der Seite zurückgibt
+  if (d && d.v === 1 && ['intro', 'game', 'finale', 'end'].includes(d.phase) && S.phase === 'title') { S = Object.assign(state0(), d); resume(); }
+}
+// Erst alles verdrahten und den Titel zeigen, damit die Seite auch ohne Antwort des Rahmens spielbar ist.
+wire(); showTitle();
+const hot = window.claude && window.claude.hot;
+try { if (hot && hot.snapshot) hot.snapshot(() => S); } catch (e) {}
+try { if (hot && hot.ready) hot.ready(d => start(d || {})); else if (hot && hot.data) start(hot.data); } catch (e) {}
+
+</script>
+</body>
+</html>

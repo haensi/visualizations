@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<!-- Wilhelm Maybachs Lebensweg in 3D. Eine einzige Datei: HTML, CSS und JavaScript stehen hier, Three.js (r147) und die Schriften
+     kommen aus dem Netz (jsDelivr, Google Fonts). Aufbau der Skripte am Dateiende: Inhalte, Geografie, Modellbau, 3D-Bühne, Oberfläche. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wilhelm Maybachs Lebensweg in 3D</title>
+<meta name="claude:search" content="Interaktives 3D-Museum zu Wilhelm Maybach (1846–1929). Eine dreh- und zoombare Reliefkarte Südwestdeutschlands zeigt sieben Stationen von Heilbronn bis Friedrichshafen als Miniaturmodelle; eine zweite Ansicht reiht zehn technische Meilensteine vom Viertaktmotor bis zum Maybach W 3 auf. Mit Info-Tafel, Zeitstrahl und geführter Tour, dunkel gehalten in Messing und Stahlblau. Auch: Technikmuseum, Automobilgeschichte, Zeitleiste, Diorama mit Three.js.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Vitrine bei Nacht: Anthrazit-Raum, Messing-Linien, stahlblaue Blaupause, Pergament-Schrift.
+     Die 3D-Bühne füllt das Fenster; Titel links oben, Info-Tafel rechts, Zeitstrahl unten. Ein Thema, bewusst dunkel. */
+  --anthrazit:#161b20; --kohle:#0e1215; --stahlblau:#3d5f80; --blaupause:#86aacb; --messing:#c9a25a; --messing-hell:#ecd49a;
+  --pergament:#eadfc7; --matt:#a99f89; --glut:#ff9a45; --glas:rgba(20,27,34,.74); --linie:rgba(201,162,90,.42); --fein:rgba(134,170,203,.2);
+  --anzeige:"Old Standard TT","Bodoni MT",Didot,"Times New Roman",serif;
+  --text:"Barlow","DIN Alternate",Bahnschrift,"Helvetica Neue",Arial,sans-serif;
+  --technik:"Barlow Condensed","DIN Condensed","Bahnschrift Condensed","Arial Narrow",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{position:relative;overflow:hidden;background:var(--kohle);color:var(--pergament);font:400 15px/1.55 var(--text);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--messing-hell);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-ansicht="karte">
+
+<style>
+#buehne{position:absolute;inset:0}
+#leinwand{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#leinwand:active{cursor:grabbing}
+#marken{position:absolute;inset:0;overflow:hidden;pointer-events:none;clip-path:inset(0 var(--frei-r,0px) var(--frei-b,0px) 0)}
+.marke{position:absolute;left:0;top:0;display:flex;gap:7px;align-items:baseline;padding:3px 9px 4px;border:1px solid var(--linie);border-radius:2px;background:rgba(14,18,21,.78);font:500 13px/1.2 var(--technik);letter-spacing:.03em;white-space:nowrap;pointer-events:auto;will-change:transform;transition:background .2s,border-color .2s,color .2s,opacity .3s}
+.marke b{font-weight:600;font-size:14px}
+.marke i{font-style:normal;color:var(--messing-hell);font-variant-numeric:tabular-nums}
+.marke:hover,.marke.aktiv{background:var(--messing);border-color:var(--messing-hell);color:#17120a}
+.marke:hover i,.marke.aktiv i{color:#4a3a14}
+.marke.fern{opacity:.42}
+.marke[hidden]{display:none}
+#blende{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 92% at 50% 46%,transparent 56%,rgba(8,10,12,.6) 100%)}
+#blende::after{content:"";position:absolute;inset:0;background:var(--kohle);opacity:0;transition:opacity .32s}
+#blende.dunkel::after{opacity:1}
+#laden{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(520px,86%);margin:0;text-align:center;font:500 15px/1.5 var(--technik);letter-spacing:.04em;color:var(--matt);transition:opacity .6s}
+#laden.weg{opacity:0;pointer-events:none}
+</style>
+<div id="buehne">
+  <canvas id="leinwand" aria-label="3D-Ansicht: Reliefkarte mit den Lebensstationen Wilhelm Maybachs. Die Stationen sind auch über die Schaltflächen und den Zeitstrahl erreichbar."></canvas>
+  <div id="marken"></div>
+  <div id="blende"></div>
+  <p id="laden">Karte und Modelle werden aufgebaut …</p>
+</div>
+
+<style>
+#kopf{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:16px 22px 30px;background:linear-gradient(rgba(14,18,21,.94),rgba(14,18,21,.6) 62%,rgba(14,18,21,0));pointer-events:none}
+#kopf>*{pointer-events:auto}
+h1{margin:0;font:400 clamp(27px,3.1vw,38px)/1 var(--anzeige);letter-spacing:.005em}
+.lebensdaten{margin:7px 0 0;font:500 14px/1.2 var(--technik);letter-spacing:.09em;color:var(--messing-hell);font-variant-numeric:tabular-nums}
+.lebensdaten span{margin-left:12px;letter-spacing:.04em;color:var(--matt)}
+.umschalter{display:flex;border:1px solid var(--linie);border-radius:3px;background:var(--glas);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.umschalter button{border:0;background:none;padding:8px 16px 9px;text-align:left;font:500 16px/1.15 var(--technik);letter-spacing:.02em}
+.umschalter small{display:block;margin-top:1px;font:400 12px/1.3 var(--text);letter-spacing:0;color:var(--matt)}
+.umschalter button+button{border-left:1px solid var(--linie)}
+.umschalter button[aria-pressed="true"]{background:linear-gradient(#d9b56c,#b88d43);color:#17120a}
+.umschalter button[aria-pressed="true"] small{color:#4a3a14}
+.umschalter button[aria-pressed="false"]:hover{background:rgba(201,162,90,.16)}
+@media (max-width:859px){
+  #kopf{flex-direction:column;gap:10px;padding:12px 16px 20px}
+  .umschalter{align-self:stretch}
+  .umschalter button{flex:1;padding:7px 10px 8px;font-size:15px}
+  .umschalter small{display:none}
+  .tafel-auf .umschalter,.tafel-auf .lebensdaten{display:none}
+}
+</style>
+<header id="kopf">
+  <div>
+    <h1>Wilhelm Maybach</h1>
+    <p class="lebensdaten">1846–1929<span>König der Konstrukteure</span></p>
+  </div>
+  <div class="umschalter" role="group" aria-label="Ansicht wählen">
+    <button type="button" id="ansicht-karte" aria-pressed="true">Lebensweg &amp; Werkstätten<small>Karte mit sieben Stationen</small></button>
+    <button type="button" id="ansicht-meilensteine" aria-pressed="false">Meilensteine der Technik<small>Chronologie in zehn Exponaten</small></button>
+  </div>
+</header>
+
+<style>
+#auftakt{position:absolute;left:22px;top:98px;z-index:5;width:min(370px,calc(100% - 44px));transition:opacity .4s,transform .4s}
+#auftakt.weg{opacity:0;transform:translateY(-6px);pointer-events:none}
+#auftakt p{margin:0 0 12px;text-shadow:0 1px 10px rgba(8,10,12,.95),0 0 2px rgba(8,10,12,.9)}
+#auftakt .lede{font-size:16px;line-height:1.5}
+#auftakt .hinweis{font-size:13px;line-height:1.45;color:var(--matt)}
+#auftakt .hinweis.fehler{display:block;padding:12px 14px;border:1px solid var(--linie);background:var(--glas);font-size:14px;color:var(--pergament);text-shadow:none}
+.aktionen{display:flex;gap:10px;margin-bottom:12px}
+.knopf{padding:8px 16px 9px;border:1px solid var(--messing);border-radius:2px;background:linear-gradient(#d9b56c,#b88d43);color:#17120a;font:600 15px/1 var(--technik);letter-spacing:.04em}
+.knopf:hover{background:linear-gradient(#e6c680,#c59a4e)}
+.knopf.still{border-color:var(--linie);background:var(--glas);color:var(--pergament);font-weight:500}
+.knopf.still:hover{background:rgba(201,162,90,.2)}
+@media (max-width:859px){#auftakt{left:16px;top:112px;width:min(430px,calc(100% - 32px))} #auftakt .hinweis{display:none} #auftakt p{margin-bottom:10px} #auftakt .lede{font-size:14px;line-height:1.45} .aktionen{margin-bottom:0}}
+</style>
+<section id="auftakt" aria-label="Einführung">
+  <p class="lede">Vom Waisenjungen aus Heilbronn zum „König der Konstrukteure“: Sieben Orte zeichnen den Weg nach, auf dem Wilhelm Maybach den schnelllaufenden Motor, den Spritzdüsenvergaser und das erste moderne Automobil schuf.</p>
+  <div class="aktionen">
+    <button type="button" class="knopf" id="tour-start">Tour starten</button>
+    <button type="button" class="knopf still" id="quellen-auf">Quellen</button>
+  </div>
+  <p class="hinweis">Ziehen dreht die Ansicht, das Mausrad zoomt, Rechtsklick oder zwei Finger verschieben. Ein Klick auf ein Modell öffnet die Station.</p>
+</section>
+
+<style>
+.tafel{position:absolute;right:20px;top:86px;bottom:calc(var(--zeit-h,132px) + 30px);z-index:6;width:420px;display:flex;flex-direction:column;border:1px solid var(--linie);
+  background:repeating-linear-gradient(0deg,transparent 0 23px,rgba(134,170,203,.07) 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,rgba(134,170,203,.07) 23px 24px),var(--glas);
+  -webkit-backdrop-filter:blur(16px) saturate(120%);backdrop-filter:blur(16px) saturate(120%);box-shadow:0 24px 60px rgba(0,0,0,.45);opacity:0;transform:translateX(24px);transition:opacity .3s,transform .3s}
+.tafel.auf{opacity:1;transform:none}
+.tafel[hidden]{display:none}
+.tafel::before,.tafel::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--messing);pointer-events:none}
+.tafel::before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+.tafel::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+.schriftfeld{display:grid;grid-template-columns:auto auto minmax(0,1fr);border-bottom:1px solid var(--linie);font:500 13px/1.25 var(--technik)}
+.schriftfeld div{padding:8px 12px 9px;border-right:1px solid var(--linie);min-width:0}
+.schriftfeld div:last-child{border-right:0;padding-right:46px}
+.schriftfeld span{display:block;font-size:12px;letter-spacing:.05em;color:var(--matt)}
+.schriftfeld b{display:block;font-weight:600;font-size:15px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#tafel-zu{position:absolute;right:6px;top:7px;width:34px;height:34px;border:0;background:none;font:400 26px/1 var(--text);color:var(--messing-hell)}
+#tafel-zu:hover{color:#fff}
+.tafel-kopf{padding:16px 20px 13px}
+.tafel h2{margin:0;font:400 32px/1.05 var(--anzeige);text-wrap:balance}
+.tafel .unter{margin:7px 0 0;font:500 15px/1.3 var(--technik);letter-spacing:.03em;color:var(--messing-hell)}
+.inhalt{flex:1;min-height:0;overflow-y:auto;padding:0 20px 14px;scrollbar-width:thin;scrollbar-color:var(--stahlblau) transparent}
+.inhalt section{padding:11px 0 12px;border-top:1px solid var(--fein)}
+.inhalt h3{margin:0 0 4px;font:600 14px/1.2 var(--technik);letter-spacing:.06em;color:var(--messing)}
+.inhalt p{margin:0;max-width:62ch}
+.zitat{margin:2px 0 14px;padding:4px 0 4px 16px;border-left:2px solid var(--messing)}
+.zitat blockquote{margin:0;font:italic 400 22px/1.28 var(--anzeige);text-wrap:balance}
+.zitat figcaption{margin-top:6px;font-size:13px;line-height:1.4;color:var(--matt)}
+.inhalt dl{margin:0}
+.inhalt dl div{display:flex;justify-content:space-between;gap:16px;padding:4px 0;border-bottom:1px dotted var(--fein)}
+.inhalt dt{color:var(--matt)}
+.inhalt dd{margin:0;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding-top:3px}
+.chips button{padding:5px 10px 6px;border:1px solid var(--linie);border-radius:2px;background:rgba(61,95,128,.24);font:500 15px/1.2 var(--technik);letter-spacing:.02em}
+.chips i{margin-right:7px;font-style:normal;color:var(--messing-hell);font-variant-numeric:tabular-nums}
+.blaettern{display:flex;border-top:1px solid var(--linie)}
+.blaettern button{flex:1;padding:11px 12px 12px;border:0;background:none;font:500 15px/1.2 var(--technik);letter-spacing:.03em}
+.blaettern button+button{border-left:1px solid var(--linie)}
+.blaettern button:disabled{opacity:.35;cursor:default}
+.blaettern button:not(:disabled):hover,.chips button:hover{background:rgba(201,162,90,.22)}
+@media (max-width:859px){
+  .tafel{left:0;right:0;top:auto;bottom:var(--zeit-h,132px);width:auto;max-height:50%;border-left:0;border-right:0;transform:translateY(24px)}
+  .tafel h2{font-size:26px}
+  .tafel-kopf{padding:12px 16px 10px}
+  .inhalt{padding:0 16px 12px}
+}
+</style>
+<aside id="tafel" class="tafel" aria-label="Informationen zum gewählten Exponat" hidden>
+  <div class="schriftfeld">
+    <div><span id="t-art">Station</span><b id="t-blatt">1 von 7</b></div>
+    <div><span>Zeitraum</span><b id="t-zeit">1846–1856</b></div>
+    <div><span id="t-drittes">Exponat</span><b id="t-exponat"></b></div>
+  </div>
+  <button type="button" id="tafel-zu" aria-label="Tafel schließen">×</button>
+  <div class="tafel-kopf">
+    <h2 id="t-ort"></h2>
+    <p class="unter" id="t-titel"></p>
+  </div>
+  <div class="inhalt" id="t-inhalt" tabindex="0"></div>
+  <nav class="blaettern" aria-label="Blättern">
+    <button type="button" id="t-zurueck">Vorherige Station</button>
+    <button type="button" id="t-weiter">Nächste Station</button>
+  </nav>
+</aside>
+
+<style>
+#zeit{position:absolute;left:20px;right:20px;bottom:16px;z-index:6;padding:10px 16px 6px;border:1px solid var(--linie);background:var(--glas);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.zeile{display:flex;align-items:center;gap:14px;min-height:38px}
+.spiel{display:flex;align-items:center;gap:8px;padding:7px 14px 8px 11px;border:1px solid var(--messing);border-radius:2px;background:linear-gradient(#d9b56c,#b88d43);color:#17120a;font:600 15px/1 var(--technik);letter-spacing:.04em}
+.spiel:hover{background:linear-gradient(#e6c680,#c59a4e)}
+.spiel svg{width:13px;height:13px;fill:currentColor}
+.spiel .pause,.spiel.laeuft .los{display:none}
+.spiel.laeuft .pause{display:block}
+.jahr{min-width:4.3ch;font:600 30px/1 var(--technik);letter-spacing:.02em;color:var(--messing-hell);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ticker{flex:1;min-width:0;margin:0;font-size:15px;line-height:1.3}
+.ticker span{margin-left:10px;font:500 13px/1 var(--technik);letter-spacing:.05em;color:var(--matt);white-space:nowrap}
+.ticker em{margin-right:8px;padding:1px 6px 2px;border-radius:2px;background:var(--messing);color:#17120a;font:600 12px/1 var(--technik);letter-spacing:.06em;white-space:nowrap}
+.strahl{position:relative;height:60px;margin-top:4px}
+.phasen{position:absolute;left:0;right:0;top:22px;height:16px}
+.phase{position:absolute;top:0;bottom:0;overflow:hidden;border-left:1px solid var(--kohle);background:rgba(61,95,128,.4);transition:background .3s}
+.phase:nth-child(even){background:rgba(61,95,128,.22)}
+.phase span{display:inline-block;vertical-align:top;padding:0 6px;font:500 12px/16px var(--technik);letter-spacing:.05em;color:var(--matt);white-space:nowrap}
+.phase.jetzt{background:rgba(201,162,90,.55)}
+.phase.jetzt span{color:#fff}
+.punkte{position:absolute;left:0;right:0;top:0;height:22px;z-index:2;pointer-events:none}
+.punkt{position:absolute;top:14px;width:20px;height:20px;margin:-10px 0 0 -10px;padding:0;border:0;background:none;pointer-events:auto}
+.punkt.r1{top:7px}
+.punkt.r2{top:0}
+.punkt::before{content:"";position:absolute;left:6px;top:6px;width:8px;height:8px;border:1.5px solid var(--blaupause);border-radius:50%;background:var(--kohle);transition:transform .2s,background .2s}
+.punkt.ms::before{border-radius:1px;border-color:var(--messing);transform:rotate(45deg)}
+.punkt.war::before{background:var(--blaupause)}
+.punkt.ms.war::before{background:var(--messing)}
+.punkt.jetzt::before{border-color:#fff;background:var(--glut);transform:scale(1.5)}
+.punkt.ms.jetzt::before{transform:rotate(45deg) scale(1.5)}
+.punkt:disabled{opacity:.22;cursor:default}
+.skala{position:absolute;left:0;right:0;top:42px;height:18px;font:500 12px/18px var(--technik);letter-spacing:.03em;color:var(--matt);font-variant-numeric:tabular-nums}
+.skala span{position:absolute;transform:translateX(-50%)}
+.skala span::before{content:"";position:absolute;left:50%;top:-4px;height:4px;border-left:1px solid var(--matt)}
+.skala .anfang{transform:none}
+.skala .anfang::before{left:0}
+.skala .ende{transform:translateX(-100%)}
+.skala .ende::before{left:100%}
+#regler{position:absolute;left:0;top:14px;z-index:1;width:100%;height:30px;margin:0;opacity:0;cursor:ew-resize}
+.nadel{position:absolute;top:4px;bottom:20px;z-index:3;width:0;border-left:2px solid var(--messing-hell);box-shadow:0 0 8px rgba(255,154,69,.85);pointer-events:none}
+.nadel::before{content:"";position:absolute;left:-6px;top:-5px;width:10px;height:10px;background:var(--messing-hell);transform:rotate(45deg)}
+.nadel.ruht{opacity:.35}
+.strahl:focus-within .nadel{outline:2px solid var(--messing-hell);outline-offset:3px}
+#gesamt{white-space:nowrap}
+@media (max-width:859px){
+  #zeit{left:0;right:0;bottom:0;padding:8px 14px 4px;border-left:0;border-right:0;border-bottom:0}
+  .zeile{flex-wrap:wrap;gap:6px 12px}
+  .ticker{order:5;flex:1 0 100%;font-size:14px}
+  .jahr{font-size:26px;margin-right:auto}
+  .phase span,.skala span:nth-child(2){display:none}
+  .tafel-auf .ticker{display:none}
+}
+</style>
+<footer id="zeit" aria-label="Zeitstrahl 1846 bis 1929">
+  <div class="zeile">
+    <button type="button" id="spiel" class="spiel" aria-label="Tour abspielen">
+      <svg class="los" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>
+      <svg class="pause" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>
+      <span id="spiel-text">Tour</span>
+    </button>
+    <output id="jahr" class="jahr" for="regler">1846–1929</output>
+    <p id="ticker" class="ticker" aria-live="polite"></p>
+    <button type="button" id="gesamt" class="knopf still">Gesamtansicht</button>
+  </div>
+  <div class="strahl">
+    <div class="punkte" id="punkte"></div>
+    <div class="phasen" id="phasen"></div>
+    <div class="skala" id="skala"></div>
+    <input type="range" id="regler" min="1846" max="1930" step="0.05" value="1846" aria-label="Jahr auf dem Zeitstrahl">
+    <div class="nadel ruht" id="nadel"></div>
+  </div>
+</footer>
+
+<style>
+#tipp{position:fixed;left:0;top:0;z-index:20;max-width:290px;padding:7px 11px 8px;border:1px solid var(--messing);background:rgba(14,18,21,.95);font-size:13px;line-height:1.35;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#tipp[hidden]{display:none}
+#tipp b{margin-right:8px;font:600 15px/1.2 var(--technik);letter-spacing:.03em;color:var(--messing-hell)}
+#tipp span{display:block;color:var(--matt)}
+#quellen{width:min(580px,92%);max-height:84%;padding:0;border:1px solid var(--linie);background:#151b21;color:var(--pergament);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+#quellen::backdrop{background:rgba(8,10,12,.72)}
+#quellen h2{margin:0;padding:18px 22px 4px;font:400 26px/1.1 var(--anzeige)}
+#quellen p{margin:8px 22px;max-width:60ch;color:var(--matt);font-size:14px}
+#quellen ol{margin:10px 22px 16px;padding-left:20px;font-size:14px;line-height:1.45}
+#quellen li{margin:5px 0}
+#quellen a{color:var(--messing-hell);text-underline-offset:2px}
+#quellen .fuss{display:flex;justify-content:flex-end;padding:12px 22px 16px;border-top:1px solid var(--linie)}
+</style>
+<div id="tipp" role="tooltip" hidden></div>
+<dialog id="quellen" aria-labelledby="quellen-titel">
+  <h2 id="quellen-titel">Quellen und Hinweise</h2>
+  <p>Daten und Zitate folgen den unten genannten Seiten (Stand Dezember 2026). Wo sie voneinander abweichen, etwa beim Jahr der ersten Begegnung mit Daimler, nennt der Text die Spanne.</p>
+  <p>Das Relief der Karte ist von Hand stilisiert und 12-fach überhöht. Die Miniaturen sind vereinfachte Nachbildungen, keine maßstäblichen Modelle. Die Stationen Bad Cannstatt und Untertürkheim liegen nur gut drei Kilometer auseinander, ihre Nadeln sind deshalb zur Seite geneigt.</p>
+  <ol id="ql"></ol>
+  <div class="fuss"><button type="button" class="knopf" id="quellen-zu">Schließen</button></div>
+</dialog>
+
+<style>
+/* Flaches Querformat (Handy quer, niedriges Fenster): Kopfzeile einzeilig, Tafel als Spalte rechts, Zeitstrahl daneben.
+   Steht am Ende, damit es die Regeln für schmale Fenster oben überstimmt. */
+@media (max-height:540px) and (min-width:600px){
+  #kopf{flex-direction:row;align-items:center;gap:14px;padding:8px 14px 14px}
+  #kopf>div:first-child{display:flex;align-items:baseline;gap:12px;min-width:0}
+  h1{font-size:25px;white-space:nowrap}
+  .lebensdaten{margin:0;white-space:nowrap}
+  .lebensdaten span{display:none}
+  .tafel-auf .lebensdaten{display:block}
+  .umschalter{align-self:auto}
+  .umschalter button{flex:none;padding:6px 12px 7px;font-size:15px;white-space:nowrap}
+  .umschalter small{display:none}
+  .tafel-auf .umschalter{display:none}
+  #auftakt{left:14px;top:54px;width:min(330px,42%)}
+  #auftakt .hinweis{display:none}
+  #auftakt p{margin-bottom:8px}
+  #auftakt .lede{font-size:14px;line-height:1.4}
+  .aktionen{margin-bottom:0}
+  .tafel{left:auto;right:0;top:0;bottom:0;width:min(46%,400px);max-height:none;border:0;border-left:1px solid var(--linie);transform:translateX(24px)}
+  .tafel h2{font-size:24px}
+  .tafel-kopf{padding:10px 16px 8px}
+  .inhalt{padding:0 16px 10px}
+  #zeit{left:0;right:0;bottom:0;padding:6px 14px 2px;border-width:1px 0 0}
+  .tafel-auf #zeit{right:min(46%,400px)}
+  .zeile{flex-wrap:nowrap;gap:12px;min-height:34px}
+  .ticker{order:0;flex:1;font-size:14px}
+  .jahr{font-size:24px;margin-right:0}
+  .tafel-auf .ticker{display:none}
+  .tafel-auf .jahr{margin-right:auto}
+  .tafel-auf .phase span,.tafel-auf .skala span:nth-child(2){display:none}
+}
+@media (max-height:540px) and (min-width:600px) and (max-width:719px){
+  body:not(.tafel-auf) .lebensdaten{display:none}
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* ===== Inhalte: Stationen, Meilensteine, Zeitleiste, Quellen =====
+   Alle Texte sind eigene Zusammenfassungen; Daten und Zitate nach den im Quellen-Dialog genannten Seiten. */
+
+const STATIONEN = [
+  {
+    id: 'heilbronn', ort: 'Heilbronn', lon: 9.2109, lat: 49.1427, von: 1846, bis: 1856, zeitraum: '1846–1856',
+    titel: 'Geburtsort am Neckar', modell: 'haus', modellName: 'Geburtshaus eines Schreinersohns (stilisiert)',
+    pin: { dx: 0.9, dz: -1.5, h: 1.5, seite: 1 }, cam: { th: 0.45, ph: 1.02, r: 13 },
+    phase: 'Kindheit. Wilhelm Maybach kommt am 9. Februar 1846 als zweiter von fünf Söhnen eines Schreinermeisters zur Welt. Der Vater muss seine Werkstatt aufgeben, Anfang der 1850er-Jahre zieht die Familie nach Stuttgart. Innerhalb von drei Jahren sterben beide Eltern. Mit zehn Jahren ist Wilhelm Vollwaise.',
+    innovation: 'Noch entsteht nichts aus Stahl. Diese Station markiert den Ausgangspunkt: ein Handwerkerhaushalt ohne Vermögen. Was Maybach später kann, muss er sich erarbeiten.',
+    kontext: '1846 ist Heilbronn eine württembergische Handelsstadt am Neckar. Dampfmaschinen treiben die frühe Industrialisierung an, 1848 erreicht die Eisenbahn die Stadt. Einen brauchbaren Verbrennungsmotor gibt es noch nicht: Lenoirs Gasmotor folgt erst 1860.',
+    ethos: 'Herkunft ist bei Maybach kein Vorsprung. Genauigkeit, Sparsamkeit im Material und Geduld beim Probieren kennzeichnen später seine Konstruktionen. Gelernt hat er sie, nicht geerbt.',
+    einfluss: 'Heilbronn hält die Erinnerung wach: Die Wilhelm-Maybach-Schule, ein technisches Berufsschulzentrum, zeichnet jedes Jahr ihre besten Absolventinnen und Absolventen mit dem Maybach-Preis aus. Gestiftet hat ihn 1980 Maybachs Enkelin Irmgard Schmid-Maybach.',
+    daten: [['Geboren', '9. Februar 1846'], ['Vater', 'Schreinermeister'], ['Geschwister', 'vier Brüder'], ['Vollwaise', '1856, mit zehn Jahren']],
+    meilensteine: []
+  },
+  {
+    id: 'reutlingen', ort: 'Reutlingen', lon: 9.2043, lat: 48.4914, von: 1856, bis: 1869, zeitraum: '1856–1869',
+    titel: 'Bruderhaus: Lehre und Begegnung mit Daimler', modell: 'zeichenbrett', modellName: 'Konstruktionszeichenbrett',
+    pin: { dx: 0.5, dz: 1.3, h: 1.5, seite: 0 }, cam: { th: 0.25, ph: 1.0, r: 13 },
+    phase: 'Waise, Lehrling, Konstrukteur. Freunde der Familie bitten 1856 im „Stuttgarter Anzeiger“ um Hilfe. Das Bruderhaus des Theologen Gustav Werner nimmt den Zehnjährigen auf. Zunächst soll er Bäcker und Konditor werden, doch Werner erkennt seine Begabung: Ab 1861 lernt Maybach im Konstruktionsbüro der Maschinenfabrik, abends belegt er Kurse in Physik und Mathematik.',
+    innovation: 'Das Zeichenbrett wird sein Werkzeug. Maybach lernt, eine Maschine vollständig auf dem Blatt zu durchdenken, bevor ein Teil gefertigt wird. Nach der Lehre arbeitet er ab 1865 als Detailkonstrukteur.',
+    kontext: 'Zum Bruderhaus gehören Rettungsanstalten für Waisenkinder, Schulen und Fabriken: eine christliche Antwort auf die Not der Industrialisierung. Mitte der 1860er-Jahre übernimmt Gottlieb Daimler die Leitung der Maschinenfabrik und lernt den zwölf Jahre jüngeren Konstrukteur kennen. Die Quellen nennen dafür Jahre zwischen 1863 und 1867. Die Zusammenarbeit hält bis zu Daimlers Tod im Jahr 1900.',
+    zitat: { text: 'Was nicht zur Tat wird, hat keinen Wert.', von: 'Gustav Werner, Gründer des Bruderhauses (Leitspruch)' },
+    einfluss: 'In Reutlingen beginnt die Arbeitsteilung, aus der das Automobil hervorgeht: Daimler organisiert und treibt an, Maybach konstruiert. Das Bruderhaus besteht als BruderhausDiakonie bis heute.',
+    daten: [['Aufnahme ins Bruderhaus', '1856'], ['Lehre im Konstruktionsbüro', '1861–1865'], ['Detailkonstrukteur', '1865–1869'], ['Begegnung mit Daimler', 'um 1865']],
+    meilensteine: []
+  },
+  {
+    id: 'karlsruhe', ort: 'Karlsruhe', lon: 8.4037, lat: 49.0069, von: 1869, bis: 1872, zeitraum: '1869–1872',
+    titel: 'Maschinenbau-Gesellschaft Karlsruhe', modell: 'lok', modellName: 'Dampflokomotive aus dem Karlsruher Werk (stilisiert)',
+    pin: { dx: -0.9, dz: -0.2, h: 1.6, seite: -1 }, cam: { th: -0.3, ph: 1.0, r: 13 },
+    phase: 'Zeichner im Großbetrieb. Im September 1869 folgt der 23-Jährige Daimler nach Karlsruhe. Daimler leitet dort die Werkstätten der Maschinenbau-Gesellschaft, Maybach arbeitet als technischer Zeichner im Konstruktionsbüro.',
+    innovation: 'Hier zählt nicht die einzelne Erfindung, sondern der Maßstab. Die Fabrik baut Lokomotiven in Serie. Maybach erlebt, wie aus Zeichnungen wiederholbare Fertigung wird.',
+    kontext: 'Die Maschinenbau-Gesellschaft Karlsruhe gehört zu den frühen deutschen Lokomotivfabriken. Zwischen 1842 und 1928 entstehen dort 2.370 Lokomotiven. Wenige Jahre vor Daimler und Maybach hat auch Carl Benz hier gearbeitet (1864–1866).',
+    ethos: 'Erst verstehen, wie eine Fabrik arbeitet, dann die Maschine verbessern. Die drei Karlsruher Jahre sind Lehrjahre in Organisation und Fertigung.',
+    einfluss: 'Die Eisenbahn hat das 19. Jahrhundert beweglich gemacht, aber nur entlang der Gleise. Daimler und Maybach suchen bald nach einem Antrieb, der klein genug ist, um jedes Fahrzeug unabhängig von Schienen zu bewegen.',
+    daten: [['Eintritt', 'September 1869'], ['Funktion', 'Technischer Zeichner'], ['Produkte des Werks', 'Lokomotiven, Eisenbahnwagen'], ['Wechsel nach Deutz', '1872']],
+    meilensteine: []
+  },
+  {
+    id: 'koeln-deutz', ort: 'Köln-Deutz', lon: 6.975, lat: 50.937, von: 1872, bis: 1882, zeitraum: '1872–1882',
+    titel: 'Gasmotoren-Fabrik Deutz', modell: 'ottomotor', modellName: 'Ottos Viertaktmotor von 1876',
+    pin: { dx: 0.7, dz: 0.5, h: 1.6, seite: 1 }, cam: { th: -2.5, ph: 1.05, r: 12 },
+    phase: 'Chefkonstrukteur mit 26 Jahren. 1872 holt die neu gegründete Gasmotoren-Fabrik Deutz AG Daimler als technischen Direktor. Daimler besteht darauf, Maybach mitzubringen. Der beginnt im Juli 1872 als Zeichner und leitet ab Januar 1873 das Konstruktionsbüro. 1878 heiratet er Bertha Habermaas, 1879 wird in Deutz Sohn Karl geboren.',
+    innovation: 'Vom Prinzip zum Produkt. Maybach macht zunächst die atmosphärische Gasmaschine fertigungsreif. Als Nicolaus August Otto 1876 der Viertaktmotor mit verdichteter Ladung gelingt, überarbeiten Daimler und Maybach ihn für die Serie. Ab 1875 experimentiert Maybach außerdem mit flüssigem Kraftstoff und einem Oberflächenvergaser mit Schwimmer.',
+    kontext: 'Deutz ist damals der führende Hersteller stationärer Gasmotoren. 1876 reist Maybach zur Weltausstellung nach Philadelphia und besucht amerikanische Maschinenfabriken. Die Motoren laufen mit Leuchtgas aus der Leitung, sind schwer und drehen nur rund 120 bis 180-mal pro Minute. Mitte 1882 verlässt Daimler das Unternehmen im Streit mit der Geschäftsleitung.',
+    ethos: 'Eine Idee zählt erst, wenn sie tausendfach zuverlässig läuft. Maybachs Beitrag in Deutz ist unauffällig und entscheidend: Er macht aus Ottos Prinzip eine Maschine, die sich in Serie bauen lässt.',
+    einfluss: 'Ansaugen, Verdichten, Arbeiten, Ausstoßen: Nach diesem Viertaktprinzip arbeiten bis heute fast alle Verbrennungsmotoren in Autos, auch in Hybridantrieben. In Deutz wurde es industriell beherrschbar.',
+    daten: [['Eintritt', 'Juli 1872'], ['Leiter des Konstruktionsbüros', 'ab Januar 1873'], ['Ottos Viertaktmotor', '1876'], ['Drehzahl', 'ca. 120–180/min'], ['Kraftstoff', 'Leuchtgas']],
+    meilensteine: ['otto']
+  },
+  {
+    id: 'cannstatt', ort: 'Bad Cannstatt', lon: 9.214, lat: 48.805, von: 1882, bis: 1900, zeitraum: '1882–1900',
+    titel: 'Versuchswerkstatt, Hotel Hermann, DMG', modell: 'reitwagen', modellName: 'Reitwagen mit Standuhr-Motor',
+    pin: { dx: -2.8, dz: -0.2, h: 1.7, seite: -1 }, cam: { th: -0.4, ph: 1.0, r: 13 },
+    phase: 'Die Erfinderjahre. Im Oktober 1882 folgt Maybach Daimler nach Cannstatt. Im Gewächshaus von Daimlers Villa in der Taubenheimstraße entsteht die Versuchswerkstatt. Nach der Gründung der Daimler-Motoren-Gesellschaft im November 1890 scheidet Maybach schon im Februar 1891 wegen unannehmbarer Vertragsbedingungen aus. Ab Herbst 1892 konstruiert er, von Daimler finanziert, im Gartensaal des früheren Hotels Hermann weiter. Im November 1895 kehrt er als Technischer Direktor zur DMG zurück.',
+    innovation: 'Der schnelllaufende Benzinmotor. 1883 läuft ein liegender Versuchsmotor mit Glührohrzündung und 600 Umdrehungen pro Minute. 1885 folgt die „Standuhr“ mit stehendem Zylinder, klein und leicht genug für Fahrzeuge. Sie treibt 1885 den Reitwagen an, 1886 eine Kutsche und ein Boot. 1889 zeigt Maybach in Paris den Stahlradwagen mit V-Zweizylinder und Zahnradwechselgetriebe. Im Hotel Hermann entstehen Phönix-Motor und Spritzdüsenvergaser, zurück bei der DMG der Röhrchenkühler (1897) und der Bienenwabenkühler (1900).',
+    kontext: 'Zur selben Zeit baut Carl Benz in Mannheim seinen Patent-Motorwagen (1886). Die ersten Lizenznehmer sitzen in Frankreich: Panhard & Levassor bauen ab 1889 Maybachs V-Motor, Peugeot erhält ihn ab 1890. In Frankreich, damals das Zentrum des Automobilbaus, nennt man Maybach bald „roi des constructeurs“, König der Konstrukteure.',
+    zitat: { text: 'Zu Lande, zu Wasser und in der Luft', von: 'Gottlieb Daimlers Ziel für den Motor, den Maybach konstruierte' },
+    einfluss: 'Leicht, schnelllaufend, mit flüssigem Kraftstoff: Mit dieser Formel wird der Verbrennungsmotor mobil. Motorrad, Automobil und Motorboot gehen auf die Cannstatter Versuche zurück. Der Spritzdüsenvergaser bleibt über Jahrzehnte das Grundprinzip der Gemischbildung, bis ihn die Einspritzung ablöst.',
+    datenTitel: 'Kenndaten des Reitwagens',
+    daten: [['Baujahr', '1885'], ['Hubraum', '264 cm³'], ['Leistung', '0,5 PS bei 600/min'], ['Höchstgeschwindigkeit', '12 km/h'], ['Patent', 'DRP 36423 vom 29. August 1885']],
+    meilensteine: ['standuhr', 'reitwagen', 'motorkutsche', 'stahlradwagen', 'vergaser', 'kuehler']
+  },
+  {
+    id: 'untertuerkheim', ort: 'Untertürkheim', lon: 9.253, lat: 48.78, von: 1900, bis: 1907, zeitraum: '1900–1907',
+    titel: 'Daimler-Motoren-Gesellschaft: der erste Mercedes', modell: 'mercedes', modellName: 'Mercedes 35 PS',
+    pin: { dx: 2.9, dz: 0.6, h: 1.7, seite: 1 }, cam: { th: 0.6, ph: 1.0, r: 13 },
+    phase: 'Technischer Direktor, später an den Rand gedrängt. Am 6. März 1900 stirbt Gottlieb Daimler. Maybach verantwortet die Technik der DMG und schafft in wenigen Monaten sein Hauptwerk. Nach dem Tod des Aufsichtsratsvorsitzenden Max von Duttenhofer 1903 wird er in ein „Erfinderbüro“ abgeschoben. Im April 1907 verlässt er das Unternehmen.',
+    innovation: 'Das erste moderne Automobil. Für den Geschäftsmann Emil Jellinek konstruiert Maybach 1900 den Mercedes 35 PS: Vierzylinder mit Kurbelgehäuse aus Aluminium, Bienenwabenkühler, Rahmen aus gepresstem Stahlblech, langer Radstand, tiefer Schwerpunkt, geneigte Lenksäule und Kulissenschaltung. Der Motor sitzt vorn, der Kühler an der Spitze.',
+    kontext: 'Der Wagen entsteht noch im Cannstatter Werk der DMG. Am 22. November 1900 laufen die ersten Proben, am 22. Dezember wird er an Jellinek geliefert. Bei der Woche von Nizza im März 1901 gewinnt Werksfahrer Wilhelm Werner die Fernfahrt Nizza–Salon–Nizza und das Bergrennen nach La Turbie. Den Namen gibt Jellineks Tochter Mercédès. Nach einem Großbrand im Cannstatter Werk verlegt die DMG die Produktion Ende 1903 ins neue Werk Untertürkheim.',
+    zitat: { text: 'Wir sind in die Ära Mercédès eingetreten.', von: 'Paul Meyan, Generalsekretär des Automobile Club de France, 1901' },
+    ethos: 'Maybach verteidigt den Rennsport als Entwicklungslabor. Rennen hätten die Tourenwagen rasch vervollkommnet, hält er 1906 der DMG-Führung entgegen und schließt: „Also! Bleiben wir bei den Rennen.“',
+    einfluss: 'Niedrig, lang, leicht, der Kühler vor dem Motor: Der Mercedes 35 PS legt die Grundform des Automobils für Jahrzehnte fest und beendet die Zeit der motorisierten Kutsche. Aus Jellineks Rennwagen wird die Marke Mercedes. In Untertürkheim sitzt bis heute die Zentrale von Mercedes-Benz.',
+    datenTitel: 'Kenndaten des Mercedes 35 PS',
+    daten: [['Hubraum', '5.918 cm³'], ['Leistung', '35 PS'], ['Motorgewicht', 'rund 230 kg'], ['Kühler', '8.070 Röhrchen, je 6 × 6 mm'], ['Kühlwasser', '9 statt 18 Liter'], ['Radstand', '2.245 mm']],
+    meilensteine: ['kuehler', 'mercedes']
+  },
+  {
+    id: 'friedrichshafen', ort: 'Friedrichshafen', lon: 9.48, lat: 47.662, von: 1907, bis: 1929.99, zeitraum: '1909–1929',
+    titel: 'Luftschiffmotoren und Maybach-Motorenbau', modell: 'zeppelin', modellName: 'Zeppelin-Luftschiff über dem Bodensee',
+    pin: { dx: -0.9, dz: 0.5, h: 3.3, seite: 0, schwebt: true }, cam: { th: -2.3, ph: 1.2, r: 15 },
+    phase: 'Der Vater im Hintergrund. Am 5. August 1908 wird das Luftschiff LZ 4 bei Echterdingen zerstört. Maybach schlägt Graf Zeppelin einen neuen Motor vor, den sein Sohn Karl entworfen hat. Am 23. März 1909 wird die Luftfahrzeug-Motorenbau GmbH in Bissingen an der Enz gegründet, Karl übernimmt die technische Leitung. 1912 zieht die Firma an den Bodensee, seit 1918 heißt sie Maybach-Motorenbau. Wilhelm Maybach berät, überlässt die Führung aber dem Sohn. Er stirbt am 29. Dezember 1929 in Cannstatt und wird auf dem Uff-Kirchhof beigesetzt, auf dem auch Daimler liegt.',
+    innovation: 'Motoren für die Luft, Luxus für die Straße. Karl Maybachs erster Luftschiffmotor steht im Herbst 1909 auf dem Prüfstand. 1911 fährt LZ 10 „Schwaben“ als erstes Luftschiff ausschließlich mit drei Maybach-Motoren. Als der Versailler Vertrag den Flugmotorenbau beendet, baut das Werk Automobile: 1921 debütiert in Berlin der Maybach W 3, 1929 folgt der Maybach 12 mit V12-Motor.',
+    kontext: 'Friedrichshafen ist die Stadt des Grafen Zeppelin, die Luftschiffwerft Hauptkunde und Gesellschafterin. 1915 wird Maybach Oberbaurat, 1916 Ehrendoktor der Technischen Hochschule Stuttgart, 1922 verleiht ihm der VDI die Grashof-Denkmünze. In seinem letzten Lebensjahr umrundet LZ 127 „Graf Zeppelin“ die Erde, angetrieben von fünf Maybach-Zwölfzylindern.',
+    ethos: 'Zum Debüt des W 3 formulieren Vater und Sohn ihren Anspruch an die eigene Marke: „das Beste vom Besten“. Für Karl Maybachs Wagen heißt das vor allem sorgfältige Ausführung und einfache Bedienung.',
+    einfluss: 'Aus Maybach-Motorenbau wird ein Spezialist für schnelllaufende Großmotoren. Das Werk in Friedrichshafen gehört heute als MTU zu Rolls-Royce Power Systems und liefert Antriebe für Schiffe, Züge und Energieanlagen. Der Name lebt seit 2014 in der Marke Mercedes-Maybach weiter.',
+    datenTitel: 'Kenndaten des LZ 127 „Graf Zeppelin“',
+    daten: [['Motoren', '5 × Maybach VL 2, V12'], ['Leistung', 'je rund 550 PS'], ['Höchstgeschwindigkeit', '128 km/h'], ['Weltfahrt', '7.–29. August 1929'], ['Strecke', '32.790 km']],
+    meilensteine: ['zeppelin', 'w3']
+  }
+];
+
+const MEILENSTEINE = [
+  {
+    id: 'otto', j: 1876, jahr: '1876', name: 'Ottos Viertaktmotor', kurz: 'Liegender Gasmotor mit verdichteter Ladung', ort: 'Köln-Deutz', station: 'koeln-deutz', modell: 'ottomotor',
+    phase: 'Deutzer Jahre. Maybach leitet seit 1873 das Konstruktionsbüro der Gasmotoren-Fabrik Deutz.',
+    innovation: 'Vier Takte teilen die Arbeit des Motors auf: Ansaugen, Verdichten, Arbeiten, Ausstoßen. Weil das Gemisch vor der Zündung verdichtet wird, leistet der Motor mehr und läuft ruhiger als die atmosphärische Gasmaschine. Otto findet das Verfahren, Daimler und Maybach machen daraus eine Serienmaschine.',
+    kontext: 'Der Motor ist ortsfest. Er hängt an der Gasleitung der Stadt und treibt über Riemen Maschinen in Werkstätten an. 1878 läuft er auf der Pariser Weltausstellung.',
+    einfluss: 'Das Viertaktverfahren ist bis heute die Grundlage des Ottomotors.',
+    daten: [['Bauart', 'liegender Einzylinder'], ['Kraftstoff', 'Leuchtgas'], ['Drehzahl', 'ca. 120–180/min']]
+  },
+  {
+    id: 'standuhr', j: 1885.25, jahr: '1885', name: 'Die Standuhr', kurz: 'Erster schnelllaufender Benzinmotor für Fahrzeuge', ort: 'Bad Cannstatt', station: 'cannstatt', modell: 'standuhr',
+    phase: 'Versuchswerkstatt im Gewächshaus von Daimlers Villa in Cannstatt.',
+    innovation: 'Stehender Zylinder, Glührohrzündung, Oberflächenvergaser, gesteuertes Auslassventil: Der Motor ist so klein und leicht, dass er in ein Fahrzeug passt. Sein Spitzname kommt von der aufrechten Form. Daimler meldet ihn am 3. April 1885 zum Patent an.',
+    kontext: 'Schon der liegende Versuchsmotor von 1883 erreicht 600 Umdrehungen pro Minute, ein Mehrfaches der damals üblichen Gasmotoren. Den Weg dorthin öffnet die ungesteuerte Glührohrzündung, auf die Maybach in einer englischen Patentschrift stößt.',
+    einfluss: 'Hohe Drehzahl statt großer Masse: Dieses Prinzip macht den Verbrennungsmotor zum Fahrzeugantrieb.',
+    daten: [['Versuchsmotor 1883', '100 cm³, 0,25 PS'], ['Standuhr im Reitwagen', '264 cm³, 0,5 PS'], ['Standuhr in der Kutsche', '462 cm³, 1,1 PS'], ['Drehzahl', '600/min'], ['Zündung', 'Glührohr']]
+  },
+  {
+    id: 'reitwagen', j: 1885.7, jahr: '1885', name: 'Reitwagen', kurz: 'Das erste Motorrad der Welt', ort: 'Bad Cannstatt', station: 'cannstatt', modell: 'reitwagen',
+    phase: 'Cannstatt, Sommer und Herbst 1885.',
+    innovation: 'Ein hölzernes Zweirad mit eisenbereiften Rädern, seitlichen Stützrädern und der Standuhr unter dem Sattel. Der Reitwagen soll kein Verkehrsmittel sein. Er beweist, dass der neue Motor ein Straßenfahrzeug antreiben kann.',
+    kontext: 'Daimler lässt das „Fahrzeug mit Gas- bzw. Petroleum-Kraftmaschine“ am 29. August 1885 patentieren. Im November fährt einer seiner Söhne damit die drei Kilometer von Cannstatt nach Untertürkheim.',
+    einfluss: 'Mit dem Reitwagen beginnt die Geschichte des Motorrads. Wichtiger ist der Nachweis dahinter: Ein Benzinmotor kann leicht genug sein, um sich selbst und einen Menschen zu bewegen.',
+    daten: [['Hubraum', '264 cm³'], ['Leistung', '0,5 PS bei 600/min'], ['Höchstgeschwindigkeit', '12 km/h'], ['Patent', 'DRP 36423']]
+  },
+  {
+    id: 'motorkutsche', j: 1886.6, jahr: '1886', name: 'Motorkutsche', kurz: 'Das erste vierrädrige Automobil', ort: 'Bad Cannstatt', station: 'cannstatt', modell: 'motorkutsche',
+    phase: 'Cannstatt, 1886.',
+    innovation: 'Daimler bestellt am 8. März 1886 bei Wilhelm Wimpff & Sohn in Stuttgart eine Kutsche. Unter Maybachs Anleitung erhält sie eine stärkere Standuhr und eine Drehschemellenkung. Der Antrieb läuft über Riemen auf die Hinterräder.',
+    kontext: 'Wenige Monate zuvor hat Carl Benz in Mannheim seinen dreirädrigen Patent-Motorwagen vorgestellt. Benz entwirft ein ganzes Fahrzeug, Daimler und Maybach motorisieren zunächst ein vorhandenes. Im selben Jahr treibt ihr Motor auch ein Boot auf dem Neckar an.',
+    einfluss: 'Vier Räder, Motor, Lenkung: Die Kutsche zeigt, dass sich das Pferd ersetzen lässt. Sie zeigt auch die Grenze der Idee. Drei Jahre später baut Maybach das Fahrzeug um den Motor herum.',
+    daten: [['Hubraum', '462 cm³'], ['Leistung', '1,1 PS'], ['Höchstgeschwindigkeit', '16–18 km/h'], ['Kutsche', 'Wilhelm Wimpff & Sohn, Stuttgart']]
+  },
+  {
+    id: 'stahlradwagen', j: 1889, jahr: '1889', name: 'Stahlradwagen', kurz: 'Das erste Fahrzeug, das um den Motor herum entworfen ist', ort: 'Bad Cannstatt', station: 'cannstatt', modell: 'stahlradwagen',
+    phase: 'Cannstatt, 1889. Maybach führt seit 1887 ein eigenes Konstruktionsbüro für den Motorfahrzeugbau.',
+    innovation: 'Ein Stahlrohrrahmen wie beim Fahrrad, Drahtspeichenräder, ein V-Zweizylinder und ein Zahnradwechselgetriebe mit vier Gängen. Zum ersten Mal steckt der Motor nicht in einer Kutsche. Fahrwerk und Antrieb sind als Einheit gedacht.',
+    kontext: 'Maybach zeigt den Wagen 1889 auf der Weltausstellung in Paris. Panhard & Levassor und Peugeot bauen den V-Motor bald in Lizenz. Mit Maybachs Motor beginnen beide Firmen ihren Automobilbau.',
+    einfluss: 'Wechselgetriebe mit Zahnrädern und der Gedanke, ein Auto als Ganzes zu konstruieren, gehören seither zum Automobilbau.',
+    daten: [['Motor', 'V-Zweizylinder'], ['Getriebe', '4 Gänge, verschiebbare Zahnräder'], ['Rahmen', 'Stahlrohr'], ['Premiere', 'Weltausstellung Paris 1889']]
+  },
+  {
+    id: 'vergaser', j: 1893, jahr: '1893', name: 'Spritzdüsenvergaser', kurz: 'Zerstäubung statt Verdunstung', ort: 'Bad Cannstatt', station: 'cannstatt', modell: 'vergaser',
+    phase: 'Gartensaal des Hotels Hermann in Cannstatt. Maybach arbeitet mit einem kleinen Team, bezahlt von Daimler.',
+    innovation: 'Der Kraftstoff verdunstet nicht mehr von einer Oberfläche. Die angesaugte Luft reißt ihn aus einer feinen Düse mit und zerstäubt ihn. Eine Schwimmerkammer hält den Stand vor der Düse konstant. So bleibt das Gemisch bei jeder Drehzahl brauchbar.',
+    kontext: 'Im Hotel Hermann entstehen auch der Riemenantrieb und der Phönix-Motor, ein Reihenzweizylinder. Dessen Erfolg bei den Lizenznehmern führt 1895 zur Rückkehr von Daimler und Maybach in die DMG.',
+    einfluss: 'Bis in die 1980er-Jahre bereiten Vergaser nach diesem Prinzip das Gemisch in den meisten Autos auf. Erst die elektronische Einspritzung löst sie ab.',
+    daten: [['Prinzip', 'Zerstäubung an der Düse'], ['Niveauregelung', 'Schwimmer mit Nadelventil'], ['Vorgänger', 'Oberflächenvergaser']]
+  },
+  {
+    id: 'kuehler', j: 1900.55, jahr: '1897/1900', name: 'Röhrchen- und Bienenwabenkühler', kurz: 'Kühlung für starke Motoren', ort: 'Bad Cannstatt', station: 'untertuerkheim', modell: 'kuehler',
+    phase: 'Daimler-Motoren-Gesellschaft, Cannstatt. Maybach ist seit 1895 Technischer Direktor.',
+    innovation: 'Stärkere Motoren brauchen mehr Kühlung, als ein Wasservorrat hergibt. 1897 lässt Maybach einen Kühler aus vielen dünnen Röhrchen schützen, durch den ein Ventilator Luft zieht. Der Bienenwabenkühler von 1900 vergrößert die Oberfläche nochmals: 8.070 Röhrchen mit quadratischem Querschnitt, je 6 mal 6 Millimeter.',
+    kontext: 'Im Mercedes 35 PS halbiert der neue Kühler den Wasserbedarf von 18 auf 9 Liter. Die DMG meldet ihn 1900 zum Patent an.',
+    einfluss: 'Ein Wärmetauscher mit großer Oberfläche im Fahrtwind: So arbeiten Fahrzeugkühler bis heute, auch für Batterien und Leistungselektronik. Der Platz des Kühlers an der Wagenfront prägt seitdem das Gesicht des Autos.',
+    daten: [['Röhrchenkühler', '1897, Gebrauchsmuster'], ['Bienenwabenkühler', '1900, Patent'], ['Röhrchen', '8.070, je 6 × 6 mm'], ['Kühlwasser', '9 statt 18 Liter']]
+  },
+  {
+    id: 'mercedes', j: 1900.9, jahr: '1900/01', name: 'Mercedes 35 PS', kurz: 'Das erste moderne Automobil', ort: 'Bad Cannstatt', station: 'untertuerkheim', modell: 'mercedes',
+    phase: 'Daimler-Motoren-Gesellschaft, Cannstatt, wenige Monate nach Daimlers Tod.',
+    innovation: 'Emil Jellinek verlangt am 2. April 1900 einen neuen, stärkeren Wagen und bestellt 36 Stück. Maybach antwortet mit einem Bruch: Der Motor wiegt mit Aluminium-Kurbelgehäuse rund 230 Kilogramm, 90 weniger als sein Vorgänger. Rahmen aus gepresstem Stahl, langer Radstand, tiefer Schwerpunkt und Bienenwabenkühler ergeben ein Auto, das schnell und zugleich beherrschbar ist.',
+    kontext: 'In Nizza gewinnt der Wagen im März 1901 Fernfahrt und Bergrennen und stellt einen Rekord über die Meile auf. Der Generalsekretär des französischen Automobilclubs erklärt eine neue Ära für angebrochen. Die DMG kommt mit der Fertigung kaum nach.',
+    einfluss: 'Frontmotor, Kühler vorn, niedriger Rahmen, vier Gänge in einer Schaltkulisse: Diese Anordnung bleibt jahrzehntelang der Standard. Der Markenname Mercedes entsteht mit diesem Wagen.',
+    daten: [['Hubraum', '5.918 cm³'], ['Leistung', '35 PS'], ['Motorgewicht', 'rund 230 kg'], ['Radstand', '2.245 mm'], ['Erste Probeläufe', '22. November 1900']]
+  },
+  {
+    id: 'zeppelin', j: 1909.2, jahr: '1909–1929', name: 'Luftschiffmotoren', kurz: 'Maybach-Motoren für Zeppeline', ort: 'Friedrichshafen', station: 'friedrichshafen', modell: 'zeppelin',
+    phase: 'Bissingen an der Enz, ab 1912 Friedrichshafen. Die technische Leitung hat Karl Maybach, sein Vater berät.',
+    innovation: 'Ein Luftschiffmotor muss stundenlang unter hoher Last laufen, leicht sein und darf kein Feuer fangen. Karl Maybachs erster Luftschiffmotor, der Sechszylinder AZ, leistet 145 PS und fährt ab 1910 im LZ 6. Daraus wächst eine Motorenfamilie bis zum Zwölfzylinder VL 2 des LZ 127.',
+    kontext: 'Schon 1899 entsteht bei der DMG ein Vierzylinder für das Luftschiff des Grafen Zeppelin. Nach dem Unglück von Echterdingen 1908 schlägt Maybach dem Grafen den Entwurf seines Sohnes vor. LZ 127 fährt im August 1929 in drei Wochen um die Erde.',
+    einfluss: 'Dauerlauf, Leichtbau und Zuverlässigkeit unter Last: Die Anforderungen der Luftfahrt prägen den Bau von Hochleistungsmotoren. Das Friedrichshafener Werk baut als MTU bis heute Großmotoren.',
+    daten: [['Erster Motor', 'Typ AZ, 1909, 145 PS'], ['LZ 10 „Schwaben“', '1911, drei Maybach-Motoren'], ['LZ 127', '5 × VL 2, je rund 550 PS'], ['Weltfahrt', '7.–29. August 1929']]
+  },
+  {
+    id: 'w3', j: 1921.7, jahr: '1921', name: 'Maybach W 3', kurz: 'Der erste Serienwagen der Marke Maybach', ort: 'Friedrichshafen', station: 'friedrichshafen', modell: 'w3',
+    phase: 'Friedrichshafen. Karl Maybach konstruiert, Wilhelm Maybach ist 75 Jahre alt.',
+    innovation: 'Sechszylinder mit 5,7 Litern Hubraum und 70 PS, Bremsen an allen vier Rädern und ein Planetengetriebe, das fast alles in einem Gang erledigt. Der W 3 gilt als erstes deutsches Serienauto mit Vierradbremse.',
+    kontext: 'Der Versailler Vertrag verbietet nach 1918 den Bau von Flugmotoren. Maybach-Motorenbau wechselt zum Automobil und zeigt den Typ 22/70 PS im September 1921 auf der Automobilausstellung in Berlin. Bis 1928 entstehen rund 300 Wagen.',
+    einfluss: 'Mit dem W 3 wird Maybach zur Luxusmarke. Auf ihn folgen der Zwölfzylinder von 1929 und die „Zeppelin“-Modelle. Seit 2014 führt Mercedes-Maybach den Namen fort.',
+    daten: [['Motor', 'Reihensechszylinder, 5,7 l'], ['Leistung', '70 PS'], ['Höchstgeschwindigkeit', 'ca. 110 km/h'], ['Bremsen', 'an allen vier Rädern'], ['Stückzahl', 'rund 300 (1921–1928)']]
+  }
+];
+
+/* Ereignisse des Zeitstrahls: j = Dezimaljahr, st = Station, ms = Meilenstein (falls vorhanden) */
+const EREIGNISSE = [
+  { j: 1846.1, st: 'heilbronn', text: 'Geburt in Heilbronn am 9. Februar' },
+  { j: 1856, st: 'reutlingen', text: 'Aufnahme ins Bruderhaus Reutlingen' },
+  { j: 1861, st: 'reutlingen', text: 'Lehre im Konstruktionsbüro der Maschinenfabrik' },
+  { j: 1865, st: 'reutlingen', text: 'Daimler leitet die Maschinenfabrik: Beginn der Zusammenarbeit' },
+  { j: 1869.7, st: 'karlsruhe', text: 'Wechsel zur Maschinenbau-Gesellschaft Karlsruhe' },
+  { j: 1872.5, st: 'koeln-deutz', text: 'Eintritt in die Gasmotoren-Fabrik Deutz' },
+  { j: 1876, st: 'koeln-deutz', ms: 'otto', text: 'Ottos Viertaktmotor wird serienreif' },
+  { j: 1882.8, st: 'cannstatt', text: 'Umzug nach Cannstatt: Versuchswerkstatt im Gewächshaus' },
+  { j: 1883.9, st: 'cannstatt', text: 'Schnelllaufender Versuchsmotor mit Glührohrzündung' },
+  { j: 1885.25, st: 'cannstatt', ms: 'standuhr', text: 'Die Standuhr: ein Benzinmotor für Fahrzeuge' },
+  { j: 1885.7, st: 'cannstatt', ms: 'reitwagen', text: 'Reitwagen: das erste Motorrad der Welt' },
+  { j: 1886.6, st: 'cannstatt', ms: 'motorkutsche', text: 'Motorkutsche: das erste vierrädrige Automobil' },
+  { j: 1889, st: 'cannstatt', ms: 'stahlradwagen', text: 'Stahlradwagen auf der Pariser Weltausstellung' },
+  { j: 1890.9, st: 'cannstatt', text: 'Gründung der Daimler-Motoren-Gesellschaft' },
+  { j: 1893, st: 'cannstatt', ms: 'vergaser', text: 'Spritzdüsenvergaser im Hotel Hermann' },
+  { j: 1895.85, st: 'cannstatt', text: 'Rückkehr zur DMG als Technischer Direktor' },
+  { j: 1897, st: 'cannstatt', text: 'Röhrchenkühler mit Ventilator' },
+  { j: 1900.2, st: 'untertuerkheim', text: 'Tod Gottlieb Daimlers am 6. März' },
+  { j: 1900.55, st: 'untertuerkheim', ms: 'kuehler', text: 'Bienenwabenkühler zum Patent angemeldet' },
+  { j: 1900.9, st: 'untertuerkheim', ms: 'mercedes', text: 'Der erste Mercedes 35 PS ist fertig' },
+  { j: 1901.25, st: 'untertuerkheim', text: 'Siege bei der Woche von Nizza' },
+  { j: 1903.95, st: 'untertuerkheim', text: 'Nach dem Werksbrand: Umzug nach Untertürkheim' },
+  { j: 1907.3, st: 'untertuerkheim', text: 'Abschied von der Daimler-Motoren-Gesellschaft' },
+  { j: 1909.2, st: 'friedrichshafen', ms: 'zeppelin', text: 'Gründung der Luftfahrzeug-Motorenbau GmbH' },
+  { j: 1912.1, st: 'friedrichshafen', text: 'Umzug des Motorenbaus nach Friedrichshafen' },
+  { j: 1918.4, st: 'friedrichshafen', text: 'Die Firma heißt nun Maybach-Motorenbau' },
+  { j: 1921.7, st: 'friedrichshafen', ms: 'w3', text: 'Maybach W 3: der erste Serienwagen der Marke' },
+  { j: 1929.6, st: 'friedrichshafen', text: 'Weltfahrt des LZ 127 mit Maybach-Motoren' },
+  { j: 1929.99, st: 'friedrichshafen', text: 'Tod am 29. Dezember in Cannstatt' }
+];
+
+const QUELLEN = [
+  ['Mercedes-Benz Group: Gründer und Wegbereiter, Wilhelm Maybach', 'https://group.mercedes-benz.com/unternehmen/tradition/gruender-wegbereiter/wilhelm-maybach.html'],
+  ['Mercedes-Benz Public Archive: Biografie Wilhelm Maybach', 'https://mercedes-benz-publicarchive.com/marsClassic/en/instance/ko/Wilhelm-Maybach.xhtml?oid=597'],
+  ['Deutsches Historisches Museum, LeMO: Wilhelm Maybach 1846–1929', 'https://www.dhm.de/lemo/biografie/wilhelm-maybach'],
+  ['Deutsche Biographie (NDB): Maybach, Wilhelm', 'https://www.deutsche-biographie.de/sfz70664.html'],
+  ['Deutsches Patent- und Markenamt: Der Vater des modernen Automobils', 'https://dpma.de/dpma/veroeffentlichungen/meilensteine/dasautoundseineanfaenge/maybach/index.html'],
+  ['Mercedes-Benz Group: Markenname Mercedes und Woche von Nizza 1901', 'https://group.mercedes-benz.com/unternehmen/tradition/mercedes-benz/120-jahre-markenname-mercedes.html'],
+  ['mbpassion.de: Das erste moderne Automobil, Mercedes 35 PS', 'https://mbpassion.de/2018/02/das-erste-moderne-automobil-mercedes-35-ps/'],
+  ['mbpassion.de: 175. Geburtstag des „Königs der Konstrukteure“', 'https://mbpassion.de/2021/02/wilhelm-maybach-175-geburtstag-des-koenigs-der-konstrukteure/'],
+  ['Mercedes-Benz Public Archive: Daimler Reitwagen, 1885', 'https://mercedes-benz-publicarchive.com/marsClassic/en/instance/ko/Daimler-riding-car-1885.xhtml?oid=5971'],
+  ['MTU / Rolls-Royce Power Systems: Chronik des Motorenbaus in Friedrichshafen', 'https://mtu-solutions.com/na/en/pressreleases/2009/chronicle_of_a_century_of_engines.html'],
+  ['evangelisch.de (epd): Gustav Werner und das Bruderhaus', 'https://www.evangelisch.de/inhalte/112751/14-02-2015/was-nicht-zur-tat-wird-hat-keinen-wert'],
+  ['Zeppelin Museum Friedrichshafen: Weltfahrt des LZ 127', 'https://bawue.museum-digital.de/object/69965'],
+  ['Wikipedia: Maschinenbau-Gesellschaft Karlsruhe', 'https://en.wikipedia.org/wiki/Maschinenbau-Gesellschaft_Karlsruhe']
+];
+</script>
+<script>
+/* ===== Geografie: Projektion, stilisiertes Relief, Flüsse, Bodensee =====
+   Das Relief ist von Hand aus Gebirgszügen, Becken und Flussläufen aufgebaut (keine Messdaten).
+   Lage der Orte und Flüsse folgt echten Koordinaten, die Höhen sind 12-fach überhöht. */
+const GEO = (() => {
+  const B = { lonW: 6.3, lonE: 10.6, latS: 47.25, latN: 51.25 };
+  const lon0 = (B.lonW + B.lonE) / 2, lat0 = (B.latS + B.latN) / 2;
+  const KM = 10;                                              // 1 Einheit = 10 km
+  const kx = 111.32 * Math.cos(lat0 * Math.PI / 180) / KM;    // Einheiten je Längengrad
+  const kz = 111.13 / KM;                                     // Einheiten je Breitengrad
+  const UEBER = 12;                                           // Überhöhung
+  const X = lon => (lon - lon0) * kx, Z = lat => -(lat - lat0) * kz, Y = m => m * UEBER / (KM * 1000);
+  const W = (B.lonE - B.lonW) * kx, D = (B.latN - B.latS) * kz;
+
+  /* --- Rauschen (ganzzahliger Hash, damit das Relief überall gleich aussieht) --- */
+  function hash(i, j) {
+    let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  }
+  function wert(x, y) {
+    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j;
+    const s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v);
+    return (hash(i, j) * (1 - s) + hash(i + 1, j) * s) * (1 - t) + (hash(i, j + 1) * (1 - s) + hash(i + 1, j + 1) * s) * t;
+  }
+  function fbm(x, y, okt) {
+    let a = 0.5, f = 1, sum = 0, n = 0;
+    for (let o = 0; o < okt; o++) { sum += a * wert(x * f, y * f); n += a; a *= 0.5; f *= 2.03; }
+    return sum / n;
+  }
+
+  /* --- Linienzüge in km-Koordinaten, mit Hüllrechteck --- */
+  function zug(pts, reich) {
+    const P = pts.map(p => ({ x: X(p[0]) * KM, y: -Z(p[1]) * KM, v: p[2] || 0 }));
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    return { P, x0: x0 - reich, x1: x1 + reich, y0: y0 - reich, y1: y1 + reich };
+  }
+  const _n = [0, 0];
+  function naechster(L, x, y) {                                // Abstand zum Linienzug und dort interpolierter Wert
+    const P = L.P; let best = 1e18, bv = P[0].v;
+    if (P.length === 1) { const dx = P[0].x - x, dy = P[0].y - y; _n[0] = Math.sqrt(dx * dx + dy * dy); _n[1] = bv; return _n; }
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[i], b = P[i + 1], dx = b.x - a.x, dy = b.y - a.y;
+      let t = ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const px = a.x + t * dx - x, py = a.y + t * dy - y, d = px * px + py * py;
+      if (d < best) { best = d; bv = a.v + (b.v - a.v) * t; }
+    }
+    _n[0] = Math.sqrt(best); _n[1] = bv; return _n;
+  }
+
+  /* --- Becken und Hochflächen: [Punkte (lon, lat), Betrag in m, Breite in km] --- */
+  const BECKEN = [
+    [[[7.58, 47.62], [7.6, 48.05], [7.78, 48.55], [8.15, 48.95], [8.38, 49.3], [8.42, 49.65], [8.33, 49.95]], -290, 15], // Oberrheingraben
+    [[[8.6, 50.05]], -240, 26],                              // Rhein-Main
+    [[[6.3, 51.25], [6.75, 51.0], [6.95, 50.85]], -350, 32], // Kölner Bucht
+    [[[9.2, 48.95]], -150, 26],                              // Neckarbecken
+    [[[8.8, 49.12]], -130, 20],                              // Kraichgau
+    [[[9.65, 47.95]], 170, 45],                              // Oberschwaben
+    [[[9.35, 47.62]], -45, 16],                              // Bodenseebecken
+    [[[8.8, 50.4]], -200, 22],                               // Wetterau
+    [[[9.95, 49.8]], -170, 28],                              // Mainfranken
+    [[[6.6, 49.1]], -130, 45],                               // Lothringen, Saar
+    [[[8.3, 47.35]], 60, 35],                                // Schweizer Mittelland
+    [[[10.5, 48.3]], 60, 40],                                // Bayerisch-Schwaben
+    [[[7.3, 50.2]], 40, 60],                                 // Rheinisches Schiefergebirge
+    [[[9.3, 51.0]], -150, 30]                                // Hessische Senke
+  ].map(b => ({ L: zug(b[0], b[2] * 3), amp: b[1], s: b[2] }));
+
+  /* --- Gebirge: [Punkte (lon, lat, Höhe über Umland in m), Breite in km] --- */
+  const GEBIRGE = [
+    [[[7.92, 47.72, 650], [8.03, 47.87, 1050], [8.12, 48.1, 850], [8.2, 48.35, 700], [8.22, 48.6, 720], [8.42, 48.82, 450]], 15], // Schwarzwald
+    [[[8.72, 48.02, 480], [8.95, 48.22, 460], [9.22, 48.4, 340], [9.55, 48.55, 320], [9.9, 48.68, 270], [10.25, 48.82, 230]], 9],   // Albtrauf
+    [[[8.85, 47.95, 300], [9.1, 48.12, 300], [9.4, 48.28, 240], [9.75, 48.42, 220], [10.1, 48.55, 200], [10.4, 48.7, 170]], 14],    // Albhochfläche
+    [[[8.78, 49.42, 230], [8.92, 49.62, 230], [8.98, 49.8, 150]], 14],                                                             // Odenwald
+    [[[6.95, 47.8, 650], [7.05, 48.0, 850], [7.15, 48.35, 600], [7.28, 48.7, 380], [7.4, 49.0, 200]], 13],                          // Vogesen
+    [[[7.72, 49.05, 250], [7.85, 49.3, 280], [7.9, 49.47, 200]], 13],                                                              // Pfälzerwald
+    [[[6.85, 49.7, 330], [7.25, 49.85, 380], [7.7, 49.97, 240]], 12],                                                              // Hunsrück
+    [[[7.95, 50.13, 180], [8.45, 50.22, 430], [8.75, 50.32, 220]], 9],                                                             // Taunus
+    [[[6.35, 50.15, 230], [6.75, 50.35, 290], [7.05, 50.42, 180]], 20],                                                            // Eifel
+    [[[6.3, 50.55, 250]], 14],                                                                                                     // Hohes Venn
+    [[[7.65, 50.55, 150], [8.1, 50.65, 230]], 15],                                                                                 // Westerwald
+    [[[9.23, 50.52, 420]], 15],                                                                                                    // Vogelsberg
+    [[[9.85, 50.38, 380], [10.0, 50.5, 520]], 13],                                                                                 // Rhön
+    [[[9.3, 49.92, 200], [9.45, 50.12, 220]], 12],                                                                                 // Spessart
+    [[[7.6, 51.05, 130], [8.1, 51.12, 330], [8.5, 51.2, 430]], 20],                                                                // Sauerland
+    [[[9.4, 49.1, 170], [9.62, 49.05, 180], [9.85, 48.97, 170]], 8],                                                               // Löwensteiner Berge
+    [[[8.95, 49.03, 120]], 6],                                                                                                     // Stromberg
+    [[[9.05, 48.6, 120]], 7],                                                                                                      // Schönbuch
+    [[[10.25, 49.3, 130], [10.4, 49.7, 120]], 12],                                                                                 // Frankenhöhe, Steigerwald
+    [[[8.6, 47.05, 1600], [9.15, 47.12, 2000], [9.55, 47.18, 1900], [9.95, 47.22, 2100], [10.35, 47.28, 2200], [10.75, 47.33, 2000]], 13], // Alpenrand
+    [[[9.34, 47.25, 900]], 8],                                                                                                     // Säntis
+    [[[10.0, 47.5, 500], [10.4, 47.52, 600]], 9],                                                                                  // Allgäuer Voralpen
+    [[[6.6, 47.28, 650], [7.2, 47.35, 600], [7.7, 47.42, 450], [8.2, 47.48, 300]], 8],                                             // Schweizer Jura
+    [[[8.55, 47.8, 330]], 9],                                                                                                      // Randen, Hegau
+    [[[7.67, 48.1, 380]], 3.5],                                                                                                    // Kaiserstuhl
+    [[[7.24, 50.68, 260]], 4],                                                                                                     // Siebengebirge
+    [[[7.92, 49.62, 330]], 5]                                                                                                      // Donnersberg
+  ].map(g => ({ L: zug(g[0], g[1] * 3), s: g[1] }));
+
+  /* --- Flüsse: Name, Talbreite in km, Bandbreite in Einheiten, Punkte (lon, lat, Flusshöhe in m) --- */
+  const FLUESSE = [
+    { name: 'Rhein', tal: 4.5, band: 0.2, pts: [[8.86, 47.66, 395], [8.63, 47.7, 390], [8.43, 47.57, 340], [8.22, 47.62, 315], [7.95, 47.56, 280], [7.59, 47.56, 245], [7.52, 47.8, 225], [7.58, 48.03, 190], [7.75, 48.35, 150], [7.8, 48.57, 138], [8.1, 48.9, 112], [8.3, 49.03, 104], [8.45, 49.32, 95], [8.45, 49.49, 90], [8.38, 49.63, 88], [8.45, 49.8, 85], [8.27, 50.0, 82], [8.1, 50.02, 80], [7.9, 49.97, 77], [7.75, 50.07, 72], [7.6, 50.22, 66], [7.6, 50.36, 60], [7.4, 50.45, 56], [7.23, 50.58, 52], [7.1, 50.73, 48], [6.98, 50.85, 42], [6.96, 50.94, 38], [6.86, 51.05, 35], [6.77, 51.22, 30], [6.74, 51.26, 29]] },
+    { name: 'Alpenrhein', tal: 3.5, band: 0.14, pts: [[9.52, 47.24, 430], [9.6, 47.4, 405], [9.63, 47.5, 396]] },
+    { name: 'Neckar', tal: 3, band: 0.13, pts: [[8.53, 48.06, 700], [8.63, 48.17, 560], [8.69, 48.44, 390], [8.93, 48.48, 340], [9.06, 48.52, 320], [9.34, 48.63, 270], [9.42, 48.71, 250], [9.31, 48.74, 235], [9.215, 48.805, 220], [9.26, 48.94, 195], [9.14, 49.0, 180], [9.15, 49.07, 170], [9.22, 49.14, 155], [9.16, 49.23, 145], [9.14, 49.35, 135], [8.99, 49.46, 125], [8.8, 49.4, 115], [8.71, 49.41, 110], [8.47, 49.49, 90]] },
+    { name: 'Main', tal: 3, band: 0.12, pts: [[10.6, 49.95, 215], [10.23, 50.03, 200], [10.15, 49.75, 180], [9.93, 49.79, 170], [9.72, 50.0, 160], [9.51, 49.76, 138], [9.26, 49.7, 125], [9.15, 49.97, 110], [8.93, 50.12, 100], [8.68, 50.11, 95], [8.27, 50.0, 82]] },
+    { name: 'Donau', tal: 3, band: 0.12, pts: [[8.5, 47.95, 680], [8.82, 47.98, 640], [9.22, 48.09, 570], [9.47, 48.15, 530], [9.74, 48.28, 490], [9.99, 48.4, 465], [10.28, 48.46, 440], [10.6, 48.6, 420]] },
+    { name: 'Mosel', tal: 3, band: 0.11, pts: [[6.3, 49.6, 135], [6.64, 49.75, 125], [6.9, 49.9, 105], [7.07, 49.92, 100], [7.17, 50.15, 85], [7.4, 50.22, 72], [7.6, 50.36, 60]] },
+    { name: 'Lahn', tal: 2.5, band: 0.08, pts: [[8.77, 50.81, 180], [8.67, 50.58, 155], [8.5, 50.55, 140], [8.06, 50.39, 110], [7.8, 50.33, 85], [7.6, 50.31, 62]] },
+    { name: 'Nahe', tal: 2.5, band: 0.07, pts: [[7.3, 49.7, 250], [7.63, 49.8, 150], [7.86, 49.85, 105], [7.9, 49.97, 77]] },
+    { name: 'Iller', tal: 2.5, band: 0.08, pts: [[10.3, 47.55, 700], [10.2, 47.85, 620], [10.12, 47.98, 590], [10.0, 48.2, 520], [9.99, 48.4, 465]] },
+    { name: 'Enz', tal: 2, band: 0.07, pts: [[8.55, 48.82, 330], [8.7, 48.89, 250], [8.96, 48.93, 205], [9.12, 48.96, 185], [9.14, 49.0, 180]] }
+  ];
+  const TAELER = FLUESSE.map(f => ({ L: zug(f.pts, f.tal * 3), w: f.tal }));
+
+  /* --- Bodensee (Obersee mit Überlinger See, Untersee) --- */
+  const SEEN = [
+    { hoehe: 395, pts: [[9.03, 47.82], [9.1, 47.805], [9.17, 47.775], [9.27, 47.705], [9.38, 47.67], [9.48, 47.648], [9.58, 47.6], [9.66, 47.56], [9.74, 47.515], [9.7, 47.497], [9.6, 47.495], [9.5, 47.48], [9.43, 47.52], [9.38, 47.57], [9.28, 47.62], [9.2, 47.65], [9.215, 47.69], [9.19, 47.72], [9.12, 47.75], [9.05, 47.79]] },
+    { hoehe: 395, pts: [[9.16, 47.67], [9.08, 47.7], [9.0, 47.73], [8.93, 47.72], [8.88, 47.69], [8.86, 47.66], [8.95, 47.655], [9.05, 47.655], [9.14, 47.652]] }
+  ].map(s => {
+    let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+    for (const p of s.pts) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); }
+    return Object.assign(s, { a, b, c, d });
+  });
+  function imSee(lon, lat) {
+    for (const s of SEEN) {
+      if (lon < s.a || lon > s.b || lat < s.c || lat > s.d) continue;
+      let drin = false; const P = s.pts;
+      for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+        if ((P[i][1] > lat) !== (P[j][1] > lat) && lon < (P[j][0] - P[i][0]) * (lat - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) drin = !drin;
+      }
+      if (drin) return s;
+    }
+    return null;
+  }
+
+  /* --- Höhe in Metern für einen Ort --- */
+  function meter(lon, lat) {
+    const x = X(lon) * KM, y = -Z(lat) * KM;
+    const vx = x + (fbm(x / 70 + 3.1, y / 70 + 8.2, 3) - 0.5) * 24, vy = y + (fbm(x / 70 - 5.4, y / 70 + 1.7, 3) - 0.5) * 24;   // leichte Verzerrung: Kämme laufen nicht schnurgerade
+    let h = 400;
+    for (const b of BECKEN) {
+      if (vx < b.L.x0 || vx > b.L.x1 || vy < b.L.y0 || vy > b.L.y1) continue;
+      const d = naechster(b.L, vx, vy)[0] / b.s; h += b.amp * Math.exp(-d * d);
+    }
+    let berg = 0;
+    for (const g of GEBIRGE) {
+      if (vx < g.L.x0 || vx > g.L.x1 || vy < g.L.y0 || vy > g.L.y1) continue;
+      const r = naechster(g.L, vx, vy), d = r[0] / g.s; berg += r[1] * Math.exp(-d * d);
+    }
+    berg *= 0.72 + 0.56 * fbm(x / 26 + 1.9, y / 26 - 6.3, 3);
+    const n = fbm(x / 36 + 11.3, y / 36 + 4.7, 5) * 2 - 1;
+    const grat = 1 - Math.abs(fbm(x / 13 + 7.3, y / 13 - 2.1, 4) * 2 - 1);
+    h += berg + n * (42 + 0.34 * berg) + (grat - 0.55) * 0.5 * berg;
+    for (const t of TAELER) {
+      if (x < t.L.x0 || x > t.L.x1 || y < t.L.y0 || y > t.L.y1) continue;
+      const r = naechster(t.L, x, y), d = r[0] / t.w, k = Math.exp(-d * d);
+      if (h > r[1]) h = h * (1 - k) + r[1] * k;
+    }
+    const see = imSee(lon, lat);
+    if (see) h = see.hoehe - 18;
+    return h < 20 ? 20 : h;
+  }
+
+  /* --- Höhenraster und schnelle Abfrage in Welt-Koordinaten --- */
+  let R = null;
+  function raster(nx, nz) {
+    const H = new Float32Array((nx + 1) * (nz + 1));
+    for (let j = 0; j <= nz; j++) {
+      const lat = B.latN - j / nz * (B.latN - B.latS);
+      for (let i = 0; i <= nx; i++) H[j * (nx + 1) + i] = meter(B.lonW + i / nx * (B.lonE - B.lonW), lat);
+    }
+    R = { H, nx, nz };
+    return R;
+  }
+  function hoehe(x, z) {                                       // Geländehöhe in Welt-Einheiten
+    if (!R) return 0;
+    let u = (x + W / 2) / W * R.nx, v = (z + D / 2) / D * R.nz;
+    u = u < 0 ? 0 : u > R.nx - 1e-4 ? R.nx - 1e-4 : u; v = v < 0 ? 0 : v > R.nz - 1e-4 ? R.nz - 1e-4 : v;
+    const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, n = R.nx + 1, H = R.H;
+    return Y((H[j * n + i] * (1 - fu) + H[j * n + i + 1] * fu) * (1 - fv) + (H[(j + 1) * n + i] * (1 - fu) + H[(j + 1) * n + i + 1] * fu) * fv);
+  }
+
+  return { B, lon0, lat0, kx, kz, KM, UEBER, X, Z, Y, W, D, meter, raster, hoehe, FLUESSE, SEEN };
+})();
+</script>
+<script>
+/* ===== Modellbau: Helfer und Exponate, Teil 1 =====
+   Alle Miniaturen entstehen aus Grundkörpern (Quader, Zylinder, Ringe, Rotationskörper).
+   Konvention: Fahrzeugfront zeigt nach +X, Y ist oben, der Ursprung liegt mittig auf der Standfläche. */
+const MB = !window.THREE ? null : (() => {
+  const T = THREE, PI = Math.PI;
+  T.ColorManagement.legacyMode = false;                              // Farben als sRGB lesen und linear verrechnen (vor dem ersten Farbobjekt)
+
+  /* --- Materialien: je Modell ein eigener Satz, damit jedes Exponat einzeln aufleuchten kann --- */
+  function palette() {
+    const S = (c, m, r, o) => new T.MeshStandardMaterial(Object.assign({ color: c, metalness: m, roughness: r }, o || {}));
+    return {
+      messing: S(0xc9a25a, 1, 0.32), messingDunkel: S(0x8f6c30, 1, 0.45), messingBlech: S(0xc9a25a, 1, 0.36, { side: T.DoubleSide }),
+      kupfer: S(0xb8734a, 1, 0.36), stahl: S(0xa7b2bc, 1, 0.36), eisen: S(0x2b333c, 0.6, 0.52), blau: S(0x2f4d6b, 0.75, 0.42),
+      blauLack: S(0x1d3852, 0.5, 0.28), lackSchwarz: S(0x0f1114, 0.4, 0.3, { side: T.DoubleSide }), schwarz: S(0x14181d, 0.1, 0.38),
+      holz: S(0x7d5837, 0, 0.7), holzDunkel: S(0x46301f, 0, 0.72), holzHell: S(0xb89868, 0, 0.65), leder: S(0x4a2c1c, 0, 0.78),
+      gummi: S(0xb9b1a0, 0, 0.85), elfenbein: S(0xe6dcc4, 0.05, 0.42), putz: S(0xd8ccb2, 0, 0.9), dach: S(0x3b2a26, 0.1, 0.8), ziegel: S(0x8a4b36, 0, 0.85),
+      licht: S(0xffd9a0, 0, 0.4, { emissive: 0xff9a3c, emissiveIntensity: 1.6 }),
+      glut: S(0xff7a2a, 0, 0.4, { emissive: 0xff5a14, emissiveIntensity: 2.2 }),
+      glas: S(0xbcd3e6, 0, 0.08, { transparent: true, opacity: 0.26, depthWrite: false }),
+      benzin: S(0xe0a040, 0, 0.2, { transparent: true, opacity: 0.6, depthWrite: false, emissive: 0x6a3a00, emissiveIntensity: 0.5 }),
+      silber: S(0xb7c1cb, 0.7, 0.4, { flatShading: true })
+    };
+  }
+
+  /* --- Grundkörper --- */
+  const mesh = (p, g, m, x, y, z) => { const o = new T.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); p.add(o); return o; };
+  const box = (p, m, w, h, d, x, y, z) => mesh(p, new T.BoxGeometry(w, h, d), m, x, y, z);
+  function cyl(p, m, r, h, x, y, z, achse, rOben, seg, offen) {      // Zylinder entlang achse ('x' | 'y' | 'z')
+    const g = new T.CylinderGeometry(rOben === undefined ? r : rOben, r, h, seg || 20, 1, !!offen);
+    if (achse === 'x') g.rotateZ(-PI / 2); else if (achse === 'z') g.rotateX(PI / 2);
+    return mesh(p, g, m, x, y, z);
+  }
+  function sph(p, m, r, x, y, z, sx, sy, sz) { const o = mesh(p, new T.SphereGeometry(r, 18, 12), m, x, y, z); o.scale.set(sx || 1, sy || 1, sz || 1); return o; }
+  function tor(p, m, R, r, x, y, z, achse, bogen, seg) {              // Ring um achse ('z' Standard)
+    const g = new T.TorusGeometry(R, r, 8, seg || 28, bogen || PI * 2);
+    if (achse === 'y') g.rotateX(PI / 2); else if (achse === 'x') g.rotateY(PI / 2);
+    return mesh(p, g, m, x, y, z);
+  }
+  const _y = new T.Vector3(0, 1, 0);
+  function rod(p, m, a, b, r, seg) {                                 // Stab zwischen zwei Punkten
+    const A = new T.Vector3(a[0], a[1], a[2]), d = new T.Vector3(b[0], b[1], b[2]).sub(A), len = d.length();
+    const o = new T.Mesh(new T.CylinderGeometry(r, r, len, seg || 8), m);
+    o.position.copy(A).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(_y, d.normalize()); p.add(o); return o;
+  }
+  function pipe(p, m, pts, r, seg) {                                  // gebogenes Rohr durch Stützpunkte
+    return mesh(p, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(q[0], q[1], q[2]))), seg || 24, r, 8), m);
+  }
+  function prisma(p, m, pts, tiefe, x, y, z) {                       // Vieleck in XY, Dicke entlang Z (mittig)
+    const s = new T.Shape(); pts.forEach((q, i) => i ? s.lineTo(q[0], q[1]) : s.moveTo(q[0], q[1]));
+    const g = new T.ExtrudeGeometry(s, { depth: tiefe, bevelEnabled: false }); g.translate(0, 0, -tiefe / 2);
+    return mesh(p, g, m, x, y, z);
+  }
+  function halbrohr(p, m, r, len, x, y, z) {                         // halber Zylinder längs X, Wölbung oben
+    return mesh(p, new T.CylinderGeometry(r, r, len, 20, 1, false, 0, PI).rotateZ(PI / 2), m, x, y, z);
+  }
+  function bewegt(p, x, y, z) { const g = new T.Group(); g.position.set(x || 0, y || 0, z || 0); g.userData.anim = true; p.add(g); return g; }
+
+  /* Rad in der XY-Ebene, Achse Z. o: R, felge, speichen, sr, nabe, breite, mFelge, mSpeiche, mNabe, mReifen, reifen */
+  function rad(p, o, x, y, z) {
+    const g = bewegt(p, x, y, z), n = o.speichen;
+    tor(g, o.mFelge, o.R - o.felge, o.felge, 0, 0, 0, 'z', 0, 32);
+    if (o.mReifen) tor(g, o.mReifen, o.R, o.reifen, 0, 0, 0, 'z', 0, 32);
+    for (let i = 0; i < n; i++) {
+      const a = i / n * PI * 2, c = Math.cos(a), s = Math.sin(a), ri = o.nabe * 0.7, ra = o.R - o.felge;
+      rod(g, o.mSpeiche, [c * ri, s * ri, 0], [c * ra, s * ra, 0], o.sr, 5);
+    }
+    cyl(g, o.mNabe, o.nabe, o.breite, 0, 0, 0, 'z', undefined, 14);
+    return g;
+  }
+
+  /* --- Zeichnungen als Texturen --- */
+  function leinwand(w, h, malen) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; malen(c.getContext('2d'), w, h);
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t;
+  }
+  function texBlaupause() {                                          // Blatt auf dem Zeichenbrett: Zahnrad mit Schnitt
+    return leinwand(512, 352, (g, w, h) => {
+      g.fillStyle = '#1d4a7c'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(214,232,247,.9)'; g.lineWidth = 2; g.strokeRect(14, 14, w - 28, h - 28);
+      g.lineWidth = 1.6;
+      const cx = 165, cy = 172, z = 22, ra = 104, rf = 88;          // Zahnrad in der Ansicht
+      g.beginPath();
+      for (let i = 0; i < z; i++) {
+        const a = i / z * PI * 2, p = PI * 2 / z;
+        [[rf, -0.3], [ra, -0.16], [ra, 0.16], [rf, 0.3]].forEach((q, k) => { const x = cx + Math.cos(a + q[1] * p) * q[0], y = cy + Math.sin(a + q[1] * p) * q[0]; (i || k) ? g.lineTo(x, y) : g.moveTo(x, y); });
+      }
+      g.closePath(); g.stroke();
+      [70, 30, 16].forEach(r => { g.beginPath(); g.arc(cx, cy, r, 0, PI * 2); g.stroke(); });
+      for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * 30, cy + Math.sin(a) * 30); g.lineTo(cx + Math.cos(a) * 70, cy + Math.sin(a) * 70); g.stroke(); }
+      g.setLineDash([14, 4, 3, 4]); g.lineWidth = 1; g.strokeStyle = 'rgba(214,232,247,.7)';
+      g.beginPath(); g.moveTo(cx - 125, cy); g.lineTo(cx + 125, cy); g.moveTo(cx, cy - 125); g.lineTo(cx, cy + 125); g.stroke();
+      g.setLineDash([]); g.strokeStyle = 'rgba(214,232,247,.9)'; g.lineWidth = 1.6;
+      const sx = 360;                                               // Schnitt daneben
+      g.strokeRect(sx, cy - 104, 46, 208); g.strokeRect(sx - 16, cy - 30, 78, 60);
+      g.lineWidth = 0.8; for (let y = cy - 100; y < cy + 104; y += 9) { g.beginPath(); g.moveTo(sx, y + 9); g.lineTo(sx + 46, y - 9 + 9); g.stroke(); }
+      g.lineWidth = 1; g.beginPath(); g.moveTo(sx + 64, cy - 104); g.lineTo(sx + 96, cy - 104); g.moveTo(sx + 64, cy + 104); g.lineTo(sx + 96, cy + 104); g.moveTo(sx + 86, cy - 104); g.lineTo(sx + 86, cy + 104); g.stroke();
+      g.fillStyle = 'rgba(214,232,247,.9)'; g.font = '15px Georgia, serif'; g.fillText('Schnitt A–B', sx - 18, h - 34); g.fillText('Zahnrad, 22 Zähne', 52, h - 34);
+    });
+  }
+  function texWaben() {                                              // Bienenwabenkühler: Raster quadratischer Röhrchen
+    const t = leinwand(512, 384, (g, w, h) => {
+      g.fillStyle = '#6f5422'; g.fillRect(0, 0, w, h);
+      const n = 8;
+      for (let y = 0; y < h; y += n) for (let x = 0; x < w; x += n) {
+        g.fillStyle = '#17120a'; g.fillRect(x + 1.5, y + 1.5, n - 3, n - 3);
+        g.fillStyle = 'rgba(236,212,154,.55)'; g.fillRect(x, y, n, 1); g.fillRect(x, y, 1, n);
+      }
+    });
+    t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+  }
+  let _waben = null, _blau = null;
+  function matWaben(rx, ry) {                                        // eigene Kachelung je Exponat
+    const t = (_waben || (_waben = texWaben())).clone(); t.needsUpdate = true; t.repeat.set(rx || 1, ry || 1);
+    return new T.MeshStandardMaterial({ map: t, metalness: 0.55, roughness: 0.55 });
+  }
+  const matBlatt = () => new T.MeshStandardMaterial({ map: _blau || (_blau = texBlaupause()), roughness: 0.85, metalness: 0, emissive: 0xffffff, emissiveMap: _blau, emissiveIntensity: 0.22 });
+
+  /* --- Statische Teile je Material zu einem Netz verschmelzen (wenige Zeichenaufrufe) --- */
+  function verbinden(gs) {
+    let n = 0; const teile = gs.map(g => g.index ? g.toNonIndexed() : g); teile.forEach(g => n += g.attributes.position.count);
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0;
+    for (const g of teile) {
+      pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3);
+      if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2);
+      o += g.attributes.position.count;
+    }
+    const out = new T.BufferGeometry();
+    out.setAttribute('position', new T.BufferAttribute(pos, 3)); out.setAttribute('normal', new T.BufferAttribute(nor, 3)); out.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    out.computeBoundingSphere(); return out;
+  }
+  function verschmelzen(root) {
+    root.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(root.matrixWorld).invert(), gruppen = new Map(), bleibt = [];
+    (function lauf(o) {
+      for (const c of o.children) {
+        if (c.userData.anim || c.isSprite || c.isLine || c.isPoints) { bleibt.push([c, new T.Matrix4().multiplyMatrices(inv, c.matrixWorld)]); continue; }
+        if (c.isMesh) {
+          const g = c.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv, c.matrixWorld));
+          if (!gruppen.has(c.material)) gruppen.set(c.material, []);
+          gruppen.get(c.material).push(g);
+        }
+        lauf(c);
+      }
+    })(root);
+    root.clear();
+    for (const [mat, gs] of gruppen) { const m = new T.Mesh(verbinden(gs), mat); m.castShadow = !mat.transparent; root.add(m); }
+    for (const [c, mx] of bleibt) { mx.decompose(c.position, c.quaternion, c.scale); root.add(c); if (c.userData.anim) verschmelzen(c); }
+    return root;
+  }
+
+  /* ================= Exponate ================= */
+
+  /* Heilbronn: Geburtshaus eines Schreinersohns */
+  function haus() {
+    const g = new T.Group(), M = palette();
+    box(g, M.eisen, 1.5, 0.08, 1.6, 0, 0.04, 0);
+    box(g, M.putz, 1.1, 0.62, 1.2, 0, 0.39, 0);                      // Erdgeschoss
+    box(g, M.putz, 1.2, 0.42, 1.3, 0, 0.91, 0);                      // Obergeschoss, kragt aus
+    box(g, M.holzDunkel, 1.24, 0.05, 1.34, 0, 0.7, 0);
+    for (const s of [1, -1]) {                                       // Fachwerk an den Giebelseiten
+      const z = s * 0.656;
+      for (const x of [-0.57, -0.28, 0, 0.28, 0.57]) box(g, M.holzDunkel, 0.05, 0.42, 0.02, x, 0.91, z);
+      box(g, M.holzDunkel, 1.2, 0.045, 0.02, 0, 1.1, z);
+      rod(g, M.holzDunkel, [-0.57, 0.72, z], [-0.28, 1.08, z], 0.02, 4); rod(g, M.holzDunkel, [0.57, 0.72, z], [0.28, 1.08, z], 0.02, 4);
+      prisma(g, M.putz, [[-0.6, 0], [0.6, 0], [0, 0.52]], 0.04, 0, 1.12, s * 0.63);       // Giebelfeld
+      box(g, M.holzDunkel, 0.05, 0.5, 0.02, 0, 1.37, s * 0.656);
+      rod(g, M.holzDunkel, [-0.36, 1.28, s * 0.656], [0.36, 1.28, s * 0.656], 0.02, 4);
+    }
+    for (const s of [1, -1]) for (const z of [-0.6, -0.2, 0.2, 0.6]) box(g, M.holzDunkel, 0.02, 0.42, 0.05, s * 0.606, 0.91, z);
+    const w = Math.atan2(0.62, 0.72);                                // Satteldach, First längs Z
+    for (const s of [1, -1]) { const d = box(g, M.dach, 1.0, 0.05, 1.56, s * 0.36, 1.45, 0); d.rotation.z = -s * w; }
+    rod(g, M.kupfer, [0, 1.77, -0.78], [0, 1.77, 0.78], 0.025, 6);   // Firstblech
+    box(g, M.ziegel, 0.16, 0.5, 0.16, 0.3, 1.62, -0.3);
+    box(g, M.holzDunkel, 0.24, 0.42, 0.03, -0.25, 0.29, 0.61);       // Tür
+    box(g, M.licht, 0.2, 0.24, 0.02, 0.22, 0.44, 0.61);              // Fenster mit warmem Licht
+    for (const x of [-0.3, 0.3]) { box(g, M.licht, 0.16, 0.2, 0.02, x, 0.93, 0.662); box(g, M.licht, 0.16, 0.2, 0.02, x, 0.93, -0.662); }
+    for (const s of [1, -1]) box(g, M.licht, 0.02, 0.2, 0.16, s * 0.612, 0.93, 0.4);
+    box(g, M.holzHell, 0.42, 0.04, 0.24, 0.84, 0.3, 0.3);            // Hobelbank des Vaters
+    for (const [x, z] of [[0.66, 0.2], [1.02, 0.2], [0.66, 0.4], [1.02, 0.4]]) rod(g, M.holz, [x, 0.08, z], [x, 0.28, z], 0.02, 5);
+    box(g, M.holz, 0.14, 0.05, 0.06, 0.8, 0.345, 0.3);
+    rod(g, M.holzHell, [0.62, 0.08, -0.1], [0.62, 0.66, -0.25], 0.02, 4); rod(g, M.holzHell, [0.62, 0.08, -0.02], [0.62, 0.6, -0.2], 0.02, 4);
+    return verschmelzen(g);
+  }
+
+  /* Reutlingen: Konstruktionszeichenbrett */
+  function zeichenbrett() {
+    const g = new T.Group(), M = palette();
+    for (const x of [-0.75, 0.75]) {
+      rod(g, M.holz, [x, 0, -0.42], [x, 1.08, -0.02], 0.032, 6); rod(g, M.holz, [x, 0, 0.46], [x, 1.08, -0.02], 0.032, 6);
+      sph(g, M.messing, 0.05, x * 1.07, 1.08, -0.02);
+    }
+    rod(g, M.holz, [-0.75, 0.3, -0.31], [0.75, 0.3, -0.31], 0.022, 6); rod(g, M.holz, [-0.75, 0.3, 0.34], [0.75, 0.3, 0.34], 0.022, 6);
+    rod(g, M.messing, [-0.8, 1.08, -0.02], [0.8, 1.08, -0.02], 0.02, 8);
+    const b = new T.Group(); b.position.set(0, 1.12, 0.02); b.rotation.x = 1.0; g.add(b);   // geneigte Platte
+    box(b, M.holzHell, 1.7, 0.05, 1.2, 0, 0, 0);
+    box(b, matBlatt(), 1.45, 0.008, 0.98, 0, 0.03, 0);
+    box(b, M.holz, 1.75, 0.014, 0.07, 0, 0.045, 0.3); box(b, M.holzDunkel, 0.07, 0.03, 0.34, -0.87, 0.045, 0.3);   // Reißschiene
+    const d = prisma(b, M.messing, [[0, 0], [0.4, 0], [0, 0.28]], 0.008, 0.28, 0.045, 0.24); d.rotation.x = -PI / 2;  // Zeichendreieck
+    rod(b, M.stahl, [-0.52, 0.06, -0.34], [-0.62, 0.045, -0.1], 0.008, 5); rod(b, M.stahl, [-0.52, 0.06, -0.34], [-0.44, 0.045, -0.1], 0.008, 5);
+    sph(b, M.messing, 0.025, -0.52, 0.065, -0.34);                   // Zirkel
+    pipe(g, M.messing, [[-0.8, 1.08, -0.04], [-0.84, 1.62, -0.18], [-0.62, 1.98, -0.12], [-0.32, 1.93, 0.1]], 0.018);  // Lampe
+    const sch = cyl(g, M.messingBlech, 0.17, 0.15, -0.3, 1.86, 0.12, 'y', 0.035, 18, true); sch.rotation.x = 0.25;
+    sph(g, M.licht, 0.055, -0.3, 1.82, 0.13);
+    cyl(g, M.holz, 0.2, 0.05, 0.25, 0.52, 0.86, 'y');                // Hocker
+    for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2 + 0.5; rod(g, M.holz, [0.25 + Math.cos(a) * 0.1, 0.5, 0.86 + Math.sin(a) * 0.1], [0.25 + Math.cos(a) * 0.2, 0, 0.86 + Math.sin(a) * 0.2], 0.02, 5); }
+    return verschmelzen(g);
+  }
+
+  /* Karlsruhe: Dampflokomotive */
+  function lok() {
+    const g = new T.Group(), M = palette();
+    for (let i = -4; i <= 4; i++) box(g, M.holzDunkel, 0.14, 0.04, 0.95, i * 0.3, 0.02, 0);
+    for (const s of [1, -1]) box(g, M.stahl, 2.7, 0.05, 0.04, 0, 0.065, s * 0.33);
+    box(g, M.eisen, 2.0, 0.08, 0.5, 0, 0.44, 0);
+    cyl(g, M.blau, 0.26, 1.2, 0.2, 0.8, 0, 'x');                     // Kessel
+    for (const x of [-0.25, 0.15, 0.55]) cyl(g, M.messing, 0.268, 0.03, x, 0.8, 0, 'x', undefined, 24);
+    cyl(g, M.eisen, 0.28, 0.2, 0.9, 0.8, 0, 'x', undefined, 24);     // Rauchkammer
+    cyl(g, M.eisen, 0.2, 0.03, 1.01, 0.8, 0, 'x'); tor(g, M.messing, 0.2, 0.012, 1.025, 0.8, 0, 'x'); sph(g, M.messing, 0.03, 1.04, 0.8, 0);
+    cyl(g, M.eisen, 0.07, 0.4, 0.88, 1.26, 0, 'y', 0.1); tor(g, M.messing, 0.1, 0.016, 0.88, 1.46, 0, 'y');   // Schornstein
+    cyl(g, M.messing, 0.1, 0.14, 0.3, 1.11, 0, 'y'); sph(g, M.messing, 0.1, 0.3, 1.18, 0, 1, 0.7, 1);          // Dampfdom
+    cyl(g, M.messing, 0.025, 0.16, -0.1, 1.12, 0, 'y', undefined, 10);
+    box(g, M.blau, 0.5, 0.66, 0.62, -0.7, 0.81, 0); box(g, M.eisen, 0.66, 0.04, 0.74, -0.72, 1.16, 0);          // Führerhaus
+    for (const s of [1, -1]) { box(g, M.licht, 0.22, 0.2, 0.02, -0.68, 0.94, s * 0.315); cyl(g, M.licht, 0.06, 0.02, -0.445, 0.98, s * 0.17, 'x', undefined, 12); }
+    box(g, M.glut, 0.02, 0.14, 0.22, -0.955, 0.62, 0);               // Feuertür
+    box(g, M.kupfer, 0.06, 0.14, 0.66, 1.02, 0.44, 0);
+    for (const s of [1, -1]) {
+      cyl(g, M.eisen, 0.085, 0.28, 0.72, 0.36, s * 0.36, 'x'); cyl(g, M.messing, 0.09, 0.02, 0.87, 0.36, s * 0.36, 'x');
+      cyl(g, M.stahl, 0.05, 0.1, 1.09, 0.44, s * 0.2, 'x', undefined, 12);
+    }
+    const R = { speichen: 10, sr: 0.016, nabe: 0.06, breite: 0.07, felge: 0.03, mFelge: M.eisen, mSpeiche: M.eisen, mNabe: M.messing, mReifen: M.stahl, reifen: 0.016 };
+    const treib = [], lauf = [], stangen = [];
+    for (const s of [1, -1]) {
+      for (const x of [-0.3, 0.28]) treib.push(rad(g, Object.assign({ R: 0.3 }, R), x, 0.39, s * 0.33));
+      lauf.push(rad(g, Object.assign({}, R, { R: 0.17, speichen: 8 }), 0.78, 0.26, s * 0.33));
+      const st = bewegt(g, -0.01, 0.39, s * 0.385); box(st, M.stahl, 0.66, 0.035, 0.02, 0, 0, 0); stangen.push([st, s > 0 ? 0 : PI / 2]);
+    }
+    let w = 0;
+    g.userData.tick = dt => {
+      w += dt * 1.5;
+      treib.forEach(r => r.rotation.z = -w); lauf.forEach(r => r.rotation.z = -w * 0.3 / 0.17);
+      stangen.forEach(([st, ph]) => { st.position.x = -0.01 + Math.cos(-w + ph) * 0.15; st.position.y = 0.39 + Math.sin(-w + ph) * 0.15; });
+    };
+    return verschmelzen(g);
+  }
+
+  /* Köln-Deutz: Ottos liegender Viertaktmotor */
+  function ottomotor() {
+    const g = new T.Group(), M = palette();
+    box(g, M.holzDunkel, 2.0, 0.1, 0.7, 0, 0.05, 0);
+    box(g, M.eisen, 1.5, 0.24, 0.36, -0.1, 0.22, 0);
+    box(g, M.eisen, 0.5, 0.1, 0.3, -0.55, 0.38, 0);
+    cyl(g, M.blau, 0.19, 0.7, -0.55, 0.6, 0, 'x', undefined, 24);    // Zylinder
+    for (const x of [-0.9, -0.2]) cyl(g, M.messing, 0.215, 0.035, x, 0.6, 0, 'x', undefined, 24);
+    box(g, M.eisen, 0.36, 0.14, 0.1, -0.55, 0.6, 0.24);              // Schieberkasten
+    rod(g, M.stahl, [-0.37, 0.6, 0.26], [0.6, 0.6, 0.26], 0.012, 6);
+    cyl(g, M.messing, 0.035, 0.26, -0.8, 0.86, 0.2, 'y', undefined, 12); sph(g, M.glut, 0.032, -0.8, 1.0, 0.2);   // Zündflamme
+    rod(g, M.stahl, [-0.2, 0.67, 0], [0.32, 0.67, 0], 0.014, 6); rod(g, M.stahl, [-0.2, 0.53, 0], [0.32, 0.53, 0], 0.014, 6);
+    for (const s of [1, -1]) box(g, M.eisen, 0.16, 0.5, 0.08, 0.72, 0.35, s * 0.2);           // Lagerböcke
+    pipe(g, M.eisen, [[-0.9, 0.56, 0], [-1.0, 0.5, 0], [-1.02, 0.3, 0], [-1.02, 0.1, 0]], 0.03, 12);
+    cyl(g, M.messingDunkel, 0.03, 0.1, -0.4, 0.82, 0, 'y', undefined, 10);                     // Sockel des Reglers
+    const welle = bewegt(g, 0.72, 0.6, 0);                                                    // Kurbelwelle mit Schwungrädern
+    cyl(welle, M.stahl, 0.045, 1.24, 0, 0, -0.05, 'z', undefined, 12); cyl(welle, M.eisen, 0.17, 0.04, 0, 0, 0, 'z');
+    cyl(welle, M.stahl, 0.025, 0.08, 0.15, 0, 0.03, 'z', undefined, 8);
+    for (const s of [1, -1]) {
+      tor(welle, M.stahl, 0.47, 0.045, 0, 0, s * 0.4, 'z', 0, 36); cyl(welle, M.messing, 0.07, 0.1, 0, 0, s * 0.4, 'z', undefined, 12);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; rod(welle, M.eisen, [Math.cos(a) * 0.05, Math.sin(a) * 0.05, s * 0.4], [Math.cos(a) * 0.45, Math.sin(a) * 0.45, s * 0.4], 0.022, 6); }
+    }
+    cyl(welle, M.holzDunkel, 0.18, 0.1, 0, 0, -0.6, 'z');                                     // Riemenscheibe
+    const pleuel = bewegt(g, 0, 0.6, 0); box(pleuel, M.stahl, 0.6, 0.032, 0.03, 0, 0, 0);
+    const kolben = bewegt(g, 0, 0.6, 0); box(kolben, M.stahl, 0.36, 0.024, 0.024, -0.18, 0, 0); box(kolben, M.messing, 0.07, 0.11, 0.07, 0, 0, 0);
+    const regler = bewegt(g, -0.4, 0.86, 0);                                                  // Fliehkraftregler
+    cyl(regler, M.stahl, 0.012, 0.3, 0, 0.12, 0, 'y', undefined, 8);
+    for (const s of [1, -1]) { rod(regler, M.stahl, [0, 0.25, 0], [s * 0.1, 0.12, 0], 0.008, 5); sph(regler, M.messing, 0.042, s * 0.1, 0.11, 0); }
+    let w = 0;
+    g.userData.tick = dt => {
+      w += dt * 2.0; welle.rotation.z = w;
+      const px = 0.72 + Math.cos(w) * 0.15, py = 0.6 + Math.sin(w) * 0.15, xc = px - Math.sqrt(0.36 - (py - 0.6) * (py - 0.6));
+      pleuel.position.set((px + xc) / 2, (py + 0.6) / 2, 0); pleuel.rotation.z = Math.atan2(py - 0.6, px - xc);
+      kolben.position.x = xc; regler.rotation.y = w * 2.4;
+    };
+    return verschmelzen(g);
+  }
+
+  /* Bad Cannstatt: Reitwagen mit Standuhr-Motor */
+  function reitwagen() {
+    const g = new T.Group(), M = palette();
+    const R = { R: 0.42, felge: 0.035, speichen: 12, sr: 0.016, nabe: 0.06, breite: 0.14, mFelge: M.holz, mSpeiche: M.holz, mNabe: M.messingDunkel, mReifen: M.stahl, reifen: 0.014 };
+    const hinten = rad(g, R, -0.62, 0.435, 0), vorn = rad(g, R, 0.62, 0.435, 0);
+    tor(hinten, M.messingDunkel, 0.3, 0.012, 0, 0, 0.06);                                     // Zahnkranz am Hinterrad
+    for (const s of [1, -1]) {
+      box(g, M.holz, 1.02, 0.06, 0.045, -0.15, 0.49, s * 0.1);                                // Rahmenholme
+      rod(g, M.holz, [0.34, 0.49, s * 0.1], [0.4, 0.92, s * 0.035], 0.03, 6);
+      rod(g, M.holz, [0.42, 0.97, s * 0.07], [0.62, 0.435, s * 0.07], 0.022, 6);              // Gabel
+      rod(g, M.holz, [-0.55, 0.5, s * 0.1], [-0.38, 0.9, s * 0.06], 0.028, 6);
+      rod(g, M.holz, [0.2, 0.9, s * 0.05], [0.34, 0.6, s * 0.09], 0.024, 6);
+      rod(g, M.stahl, [-0.15, 0.49, s * 0.12], [-0.15, 0.13, s * 0.4], 0.014, 6);             // Stützräder
+      cyl(g, M.holz, 0.1, 0.03, -0.15, 0.11, s * 0.4, 'z', undefined, 16); tor(g, M.stahl, 0.1, 0.012, -0.15, 0.11, s * 0.4);
+      rod(g, M.holz, [0.08, 0.49, s * 0.1], [0.08, 0.3, s * 0.2], 0.014, 5); box(g, M.holzDunkel, 0.16, 0.015, 0.08, 0.08, 0.29, s * 0.2);
+    }
+    rod(g, M.stahl, [-0.62, 0.435, -0.13], [-0.62, 0.435, 0.13], 0.02, 6); rod(g, M.stahl, [0.62, 0.435, -0.1], [0.62, 0.435, 0.1], 0.018, 6);
+    box(g, M.holzDunkel, 0.1, 0.12, 0.13, 0.4, 0.92, 0); rod(g, M.holz, [0.42, 0.92, 0], [0.4, 1.02, 0], 0.02, 6);
+    rod(g, M.holz, [0.4, 1.02, -0.32], [0.4, 1.02, 0.32], 0.02, 6);                           // Lenkstange
+    for (const s of [1, -1]) cyl(g, M.leder, 0.026, 0.1, 0.4, 1.02, s * 0.28, 'z', undefined, 8);
+    box(g, M.holz, 0.62, 0.05, 0.16, -0.09, 0.9, 0);
+    sph(g, M.leder, 0.2, -0.12, 0.97, 0, 1.15, 0.32, 0.75);                                   // Sattel
+    cyl(g, M.eisen, 0.15, 0.16, -0.1, 0.56, 0, 'z', undefined, 22);                           // Kurbelgehäuse
+    cyl(g, M.messingDunkel, 0.065, 0.2, -0.1, 0.78, 0, 'y', undefined, 14);                   // stehender Zylinder
+    for (const y of [0.73, 0.78, 0.83]) cyl(g, M.stahl, 0.085, 0.012, -0.1, y, 0, 'y', undefined, 14);
+    cyl(g, M.glut, 0.013, 0.09, -0.1, 0.85, 0.1, 'z', undefined, 6);                          // Glührohr
+    cyl(g, M.messing, 0.055, 0.14, 0.13, 0.59, 0, 'y', undefined, 14);                        // Vergasergefäß
+    pipe(g, M.eisen, [[-0.16, 0.83, -0.05], [-0.3, 0.8, -0.12], [-0.5, 0.62, -0.15], [-0.7, 0.56, -0.15]], 0.018, 14);
+    const scheibe = bewegt(g, -0.1, 0.56, 0.115); cyl(scheibe, M.stahl, 0.1, 0.02, 0, 0, 0, 'z', undefined, 16); box(scheibe, M.eisen, 0.16, 0.02, 0.024, 0, 0, 0);
+    rod(g, M.leder, [-0.1, 0.66, 0.115], [-0.62, 0.735, 0.075], 0.008, 4); rod(g, M.leder, [-0.1, 0.46, 0.115], [-0.62, 0.135, 0.075], 0.008, 4);
+    let w = 0;
+    g.userData.tick = dt => { w += dt; hinten.rotation.z = vorn.rotation.z = -w * 1.1; scheibe.rotation.z = -w * 5; };
+    return verschmelzen(g);
+  }
+
+  /* Untertürkheim: Mercedes 35 PS */
+  function mercedes() {
+    const g = new T.Group(), M = palette(), raeder = [];
+    const R = { felge: 0.03, speichen: 12, sr: 0.02, nabe: 0.07, breite: 0.11, mFelge: M.holz, mSpeiche: M.holz, mNabe: M.messing, mReifen: M.gummi, reifen: 0.045 };
+    for (const s of [1, -1]) {
+      raeder.push(rad(g, Object.assign({ R: 0.3 }, R), 0.8, 0.345, s * 0.5), rad(g, Object.assign({ R: 0.33 }, R), -0.72, 0.375, s * 0.5));
+      box(g, M.eisen, 2.15, 0.06, 0.045, 0.05, 0.41, s * 0.27);                               // Rahmen aus gepresstem Stahl
+      box(g, M.schwarz, 0.52, 0.018, 0.04, 0.8, 0.375, s * 0.33); box(g, M.schwarz, 0.52, 0.018, 0.04, -0.72, 0.395, s * 0.33);
+      cyl(g, M.messingDunkel, 0.15, 0.015, -0.72, 0.375, s * 0.44, 'z'); cyl(g, M.messingDunkel, 0.05, 0.02, -0.2, 0.41, s * 0.44, 'z', undefined, 10);
+      rod(g, M.schwarz, [-0.2, 0.46, s * 0.44], [-0.72, 0.525, s * 0.44], 0.007, 4); rod(g, M.schwarz, [-0.2, 0.36, s * 0.44], [-0.72, 0.225, s * 0.44], 0.007, 4);
+      cyl(g, M.messing, 0.055, 0.1, 0.95, 0.64, s * 0.37, 'x', undefined, 14); cyl(g, M.licht, 0.045, 0.012, 1.005, 0.64, s * 0.37, 'x', undefined, 14);
+      rod(g, M.messing, [0.95, 0.58, s * 0.37], [0.95, 0.44, s * 0.28], 0.01, 5);
+      box(g, M.messing, 0.1, 0.48, 0.035, 1.06, 0.67, s * 0.275);
+      for (let i = 0; i < 6; i++) box(g, M.schwarz, 0.012, 0.14, 0.01, 0.45 + i * 0.09, 0.56, s * 0.252);     // Kühlschlitze
+      box(g, M.leder, 0.34, 0.1, 0.28, -0.1, 0.55, s * 0.16);                                 // Sitze
+      const l = box(g, M.leder, 0.07, 0.34, 0.28, -0.29, 0.71, s * 0.16); l.rotation.z = 0.18;
+    }
+    for (const x of [-0.9, -0.2, 0.45, 1.05]) box(g, M.eisen, 0.045, 0.05, 0.54, x, 0.41, 0);
+    rod(g, M.eisen, [0.8, 0.345, -0.46], [0.8, 0.345, 0.46], 0.022, 6); rod(g, M.eisen, [-0.72, 0.375, -0.46], [-0.72, 0.375, 0.46], 0.022, 6);
+    box(g, matWaben(0.45, 0.4), 0.07, 0.44, 0.52, 1.06, 0.67, 0);                                      // Bienenwabenkühler
+    box(g, M.messing, 0.1, 0.05, 0.585, 1.06, 0.915, 0); box(g, M.messing, 0.1, 0.04, 0.585, 1.06, 0.43, 0);
+    cyl(g, M.messing, 0.035, 0.05, 1.06, 0.96, 0, 'y', undefined, 12);
+    box(g, M.elfenbein, 0.66, 0.22, 0.5, 0.68, 0.56, 0); halbrohr(g, M.elfenbein, 0.25, 0.66, 0.68, 0.67, 0);  // Motorhaube
+    rod(g, M.messing, [0.35, 0.925, 0], [1.01, 0.925, 0], 0.012, 6);
+    box(g, M.holzDunkel, 0.035, 0.52, 0.6, 0.33, 0.71, 0);
+    box(g, M.holz, 1.0, 0.03, 0.6, -0.17, 0.455, 0);
+    rod(g, M.stahl, [0.3, 0.53, 0.16], [-0.02, 0.94, 0.16], 0.014, 6);                        // geneigte Lenksäule
+    const lr = new T.Group(); lr.position.set(-0.02, 0.94, 0.16); lr.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(-0.32, 0.41, 0).normalize()); g.add(lr);
+    tor(lr, M.holzDunkel, 0.13, 0.013, 0, 0, 0); for (let i = 0; i < 4; i++) { const a = i * PI / 2; rod(lr, M.messing, [0, 0, 0], [Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0], 0.007, 4); }
+    rod(g, M.messing, [0.05, 0.46, -0.34], [0.12, 0.76, -0.36], 0.01, 5); rod(g, M.messing, [-0.02, 0.46, -0.34], [-0.08, 0.73, -0.36], 0.01, 5);
+    cyl(g, M.kupfer, 0.13, 0.56, -0.56, 0.61, 0, 'z', undefined, 22);                         // Tank
+    for (const z of [-0.18, 0.18]) tor(g, M.messing, 0.133, 0.008, -0.56, 0.61, z);
+    let w = 0;
+    g.userData.tick = dt => { w += dt * 1.2; raeder.forEach(r => r.rotation.z = -w); };
+    return verschmelzen(g);
+  }
+
+  /* Friedrichshafen: Zeppelin-Luftschiff (Ursprung in der Rumpfmitte) */
+  function zeppelin() {
+    const g = new T.Group(), M = palette(), L = 2.1, Rm = 0.42;
+    const rr = s => Rm * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(s), s > 0 ? 2.3 : 1.8)), 0.6);
+    const pts = []; for (let i = 0; i <= 44; i++) { const s = -1 + 2 * i / 44; pts.push(new T.Vector2(Math.max(rr(s), 0.002), s * L)); }
+    mesh(g, new T.LatheGeometry(pts, 20).rotateZ(-PI / 2), M.silber);                          // Rumpf, Bug bei +X
+    for (let s = -0.75; s <= 0.8; s += 0.155) tor(g, M.eisen, rr(s) + 0.003, 0.006, s * L, 0, 0, 'x', 0, 20);
+    for (let k = 0; k < 4; k++) {                                                             // Leitwerk
+      const f = prisma(g, M.silber, [[0, 0.03], [0.9, 0.2], [0.62, 0.5], [0.1, 0.5]], 0.02, -2.05, 0, 0); f.rotation.x = k * PI / 2;
+    }
+    const kap = (r, len, x, y, z) => mesh(g, new T.CapsuleGeometry(r, len, 4, 10).rotateZ(PI / 2), M.stahl, x, y, z);
+    kap(0.085, 0.42, 1.25, -rr(0.6) - 0.045, 0);                                              // Führergondel
+    box(g, M.licht, 0.4, 0.045, 0.176, 1.25, -rr(0.6) - 0.03, 0);
+    const props = [];
+    for (const [x, y, z] of [[0.25, -0.33, 0.3], [0.25, -0.33, -0.3], [-0.7, -0.3, 0.3], [-0.7, -0.3, -0.3], [-1.25, -0.37, 0]]) {   // fünf Motorgondeln
+      kap(0.05, 0.16, x, y, z);
+      rod(g, M.eisen, [x, y, z], [x, y * 0.72, z * 0.72], 0.008, 4); rod(g, M.eisen, [x + 0.08, y, z], [x + 0.14, y * 0.7, z * 0.7], 0.006, 4);
+      const p = bewegt(g, x - 0.145, y, z); box(p, M.holzDunkel, 0.012, 0.27, 0.032, 0, 0, 0); cyl(p, M.messing, 0.018, 0.04, 0, 0, 0, 'x', undefined, 8); props.push(p);
+    }
+    sph(g, M.messing, 0.035, L, 0, 0);
+    let w = 0;
+    g.userData.tick = dt => { w += dt * 14; props.forEach((p, i) => p.rotation.x = w + i); };
+    g.userData.mitte = true;
+    return verschmelzen(g);
+  }
+
+  return { T, PI, palette, mesh, box, cyl, sph, tor, rod, pipe, prisma, halbrohr, bewegt, rad, leinwand, matWaben, verschmelzen,
+           bau: { haus, zeichenbrett, lok, ottomotor, reitwagen, mercedes, zeppelin } };
+})();
+</script>
+<script>
+/* ===== Modellbau, Teil 2: Meilenstein-Exponate und Modell-Register ===== */
+window.THREE && (() => {
+  const { T, PI, palette, mesh, box, cyl, sph, tor, rod, pipe, halbrohr, bewegt, rad, matWaben, verschmelzen } = MB;
+
+  /* Zahnradumriss: z Zähne, r Teilkreisradius, optional Bohrung und Erleichterungslöcher */
+  function zahnradForm(z, r, bohrung, loecher) {
+    const m = 2 * r / z, ra = r + m * 0.9, rf = r - m * 1.1, p = PI * 2 / z, s = new T.Shape();
+    for (let i = 0; i < z; i++) [[rf, -0.27], [ra, -0.14], [ra, 0.14], [rf, 0.27]].forEach((q, k) => {
+      const a = i * p + q[1] * p, x = Math.cos(a) * q[0], y = Math.sin(a) * q[0]; (i || k) ? s.lineTo(x, y) : s.moveTo(x, y);
+    });
+    s.closePath();
+    if (bohrung) { const h = new T.Path(); h.absarc(0, 0, bohrung, 0, PI * 2, true); s.holes.push(h); }
+    for (let i = 0; i < (loecher || 0); i++) { const a = i / loecher * PI * 2, h = new T.Path(); h.absarc(Math.cos(a) * r * 0.56, Math.sin(a) * r * 0.56, r * 0.2, 0, PI * 2, true); s.holes.push(h); }
+    return s;
+  }
+  function zahnrad(p, m, z, r, dicke, x, y, z0, bohrung, loecher) {     // Zahnrad in der XY-Ebene, Achse Z
+    const g = new T.ExtrudeGeometry(zahnradForm(z, r, bohrung, loecher), { depth: dicke, bevelEnabled: false, curveSegments: 14 }); g.translate(0, 0, -dicke / 2);
+    return mesh(p, g, m, x, y, z0);
+  }
+
+  /* 1885: die „Standuhr“ */
+  function standuhr() {
+    const g = new T.Group(), M = palette();
+    box(g, M.holzDunkel, 0.95, 0.1, 0.78, 0, 0.05, 0); box(g, M.eisen, 0.66, 0.05, 0.5, 0, 0.125, 0);
+    cyl(g, M.eisen, 0.3, 0.26, 0, 0.47, 0, 'z', undefined, 28);                               // rundes Kurbelgehäuse
+    for (const s of [1, -1]) tor(g, M.messing, 0.275, 0.02, 0, 0.47, s * 0.135);
+    cyl(g, M.messingDunkel, 0.25, 0.02, 0, 0.47, 0.14, 'z', undefined, 28); cyl(g, M.messing, 0.06, 0.06, 0, 0.47, 0.17, 'z', undefined, 12);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; cyl(g, M.stahl, 0.016, 0.03, Math.cos(a) * 0.2, 0.47 + Math.sin(a) * 0.2, 0.155, 'z', undefined, 6); }
+    cyl(g, M.eisen, 0.1, 0.56, 0, 1.03, 0, 'y', undefined, 18);                               // stehender Zylinder
+    for (let i = 0; i < 6; i++) cyl(g, M.stahl, 0.127, 0.012, 0, 0.84 + i * 0.08, 0, 'y', undefined, 18);
+    cyl(g, M.messing, 0.115, 0.07, 0, 1.345, 0, 'y', undefined, 18); box(g, M.messing, 0.1, 0.1, 0.12, 0.13, 1.3, 0);
+    cyl(g, M.stahl, 0.02, 0.1, 0, 1.43, 0, 'y', undefined, 8); sph(g, M.messing, 0.03, 0, 1.49, 0);
+    cyl(g, M.glut, 0.014, 0.12, -0.17, 1.3, 0, 'x', undefined, 6);                            // Glührohr mit Brenner
+    cyl(g, M.messing, 0.03, 0.08, -0.2, 1.2, 0, 'y', undefined, 10); sph(g, M.glut, 0.024, -0.2, 1.255, 0);
+    cyl(g, M.messing, 0.12, 0.34, 0.45, 0.32, 0.05, 'y', undefined, 18);                      // Oberflächenvergaser
+    cyl(g, M.messingDunkel, 0.127, 0.02, 0.45, 0.5, 0.05, 'y', undefined, 18);
+    rod(g, M.stahl, [0.45, 0.5, 0.05], [0.45, 0.62, 0.05], 0.008, 5); sph(g, M.messing, 0.02, 0.45, 0.63, 0.05);
+    pipe(g, M.kupfer, [[0.45, 0.5, 0], [0.43, 0.9, 0], [0.32, 1.24, 0], [0.18, 1.3, 0]], 0.022, 16);
+    pipe(g, M.eisen, [[0, 1.3, -0.11], [0, 1.24, -0.3], [-0.1, 0.8, -0.36], [-0.3, 0.2, -0.36]], 0.03, 16);
+    cyl(g, M.stahl, 0.03, 0.12, 0, 0.47, -0.17, 'z', undefined, 8);
+    const sw = bewegt(g, 0, 0.47, -0.22);                                                     // Schwungscheibe
+    tor(sw, M.eisen, 0.24, 0.03, 0, 0, 0, 'z', 0, 28); cyl(sw, M.messing, 0.04, 0.06, 0, 0, 0, 'z', undefined, 10);
+    for (let i = 0; i < 4; i++) { const a = i * PI / 2; rod(sw, M.eisen, [0, 0, 0], [Math.cos(a) * 0.23, Math.sin(a) * 0.23, 0], 0.016, 5); }
+    let w = 0; g.userData.tick = dt => { w += dt * 3; sw.rotation.z = w; };
+    return verschmelzen(g);
+  }
+
+  /* 1886: Motorkutsche */
+  function motorkutsche() {
+    const g = new T.Group(), M = palette(), raeder = [];
+    const R = { felge: 0.03, speichen: 12, sr: 0.015, nabe: 0.055, breite: 0.12, mFelge: M.holz, mSpeiche: M.holz, mNabe: M.messingDunkel, mReifen: M.stahl, reifen: 0.012 };
+    for (const s of [1, -1]) {
+      const v = rad(g, Object.assign({ R: 0.3 }, R), 0.62, 0.312, s * 0.5), h = rad(g, Object.assign({ R: 0.4 }, R), -0.6, 0.412, s * 0.5);
+      tor(h, M.messingDunkel, 0.27, 0.012, 0, 0, -s * 0.05); raeder.push([v, 0.3], [h, 0.4]);
+      for (const [x, y] of [[0.62, 0.47], [-0.6, 0.56]]) { const f = tor(g, M.schwarz, 0.2, 0.012, x, y, s * 0.36, 'z', 0, 24); f.scale.y = 0.45; }   // elliptische Federn
+      rod(g, M.messing, [-0.75, 0.735, s * 0.365], [0.75, 0.735, s * 0.365], 0.008, 4);
+      box(g, M.messing, 0.07, 0.13, 0.07, 0.74, 1.02, s * 0.42); sph(g, M.licht, 0.042, 0.76, 1.02, s * 0.42);                                       // Laternen
+      rod(g, M.schwarz, [0.1, 0.68, s * 0.36], [0.1, 0.5, s * 0.47], 0.012, 5); box(g, M.schwarz, 0.16, 0.02, 0.16, 0.1, 0.5, s * 0.47);
+    }
+    rod(g, M.eisen, [0.62, 0.312, -0.46], [0.62, 0.312, 0.46], 0.02, 6); rod(g, M.eisen, [-0.6, 0.412, -0.46], [-0.6, 0.412, 0.46], 0.02, 6);
+    tor(g, M.messingDunkel, 0.2, 0.015, 0.62, 0.62, 0, 'y'); box(g, M.eisen, 0.08, 0.3, 0.08, 0.62, 0.47, 0);                                         // Drehschemel
+    box(g, M.schwarz, 1.5, 0.05, 0.72, 0, 0.7, 0);                                                                                                    // Wagenboden
+    const sp = box(g, M.schwarz, 0.03, 0.4, 0.72, 0.8, 0.9, 0); sp.rotation.z = -0.22;                                                                // Spritzbrett
+    for (const x of [0.2, -0.45]) {                                                                                                                   // zwei Sitzbänke
+      box(g, M.schwarz, 0.42, 0.2, 0.72, x, 0.825, 0); box(g, M.leder, 0.4, 0.07, 0.68, x, 0.96, 0);
+      const l = box(g, M.leder, 0.05, 0.3, 0.68, x - 0.22, 1.13, 0); l.rotation.z = 0.12;
+      for (const s of [1, -1]) rod(g, M.messing, [x - 0.21, 1.2, s * 0.35], [x + 0.16, 1.0, s * 0.35], 0.01, 5);
+    }
+    cyl(g, M.messingDunkel, 0.07, 0.5, -0.14, 0.92, 0, 'y', undefined, 14);                                                                           // Standuhr zwischen den Bänken
+    for (let i = 0; i < 4; i++) cyl(g, M.stahl, 0.088, 0.012, -0.14, 0.96 + i * 0.055, 0, 'y', undefined, 14);
+    cyl(g, M.eisen, 0.14, 0.2, -0.14, 0.55, 0, 'z', undefined, 20);
+    cyl(g, M.glut, 0.012, 0.08, -0.14, 1.14, 0.09, 'z', undefined, 6);
+    rod(g, M.stahl, [0.55, 0.72, 0.22], [0.55, 1.2, 0.22], 0.014, 6); rod(g, M.stahl, [0.55, 1.2, 0.22], [0.36, 1.2, 0.22], 0.012, 6); sph(g, M.holz, 0.03, 0.36, 1.2, 0.22);   // Lenkkurbel
+    let w = 0; g.userData.tick = dt => { w += dt * 0.4; raeder.forEach(([r, R0]) => r.rotation.z = -w / R0); };
+    return verschmelzen(g);
+  }
+
+  /* 1889: Stahlradwagen mit V-Motor und Zahnradgetriebe */
+  function stahlradwagen() {
+    const g = new T.Group(), M = palette(), raeder = [];
+    const R = { felge: 0.016, speichen: 20, sr: 0.006, nabe: 0.035, breite: 0.1, mFelge: M.stahl, mSpeiche: M.stahl, mNabe: M.stahl, mReifen: M.schwarz, reifen: 0.016 };
+    for (const s of [1, -1]) {
+      const v = rad(g, Object.assign({ R: 0.3 }, R), 0.62, 0.316, s * 0.42), h = rad(g, Object.assign({ R: 0.38 }, R), -0.55, 0.396, s * 0.48);
+      tor(h, M.messingDunkel, 0.26, 0.012, 0, 0, -s * 0.04); raeder.push([v, 0.3], [h, 0.38]);
+      rod(g, M.stahl, [-0.55, 0.396, s * 0.32], [0.5, 0.5, s * 0.32], 0.022, 8);               // Rahmen aus Stahlrohr
+      rod(g, M.stahl, [0.5, 0.42, s * 0.42], [0.5, 0.88, s * 0.42], 0.024, 8);                 // Steuerköpfe
+      for (const dz of [-0.05, 0.05]) rod(g, M.stahl, [0.51, 0.62, s * 0.42 + dz], [0.62, 0.316, s * 0.42 + dz], 0.013, 6);
+      rod(g, M.stahl, [0.51, 0.62, s * 0.37], [0.51, 0.62, s * 0.47], 0.016, 6);
+      rod(g, M.stahl, [-0.5, 0.4, s * 0.32], [-0.42, 0.82, s * 0.32], 0.02, 8);
+      rod(g, M.stahl, [-0.42, 0.82, s * 0.32], [0.12, 0.82, s * 0.32], 0.02, 8);
+      rod(g, M.stahl, [0.12, 0.82, s * 0.32], [0.5, 0.56, s * 0.32], 0.02, 8);
+      rod(g, M.stahl, [0.5, 0.5, s * 0.32], [0.5, 0.5, s * 0.42], 0.022, 8);
+    }
+    rod(g, M.stahl, [-0.55, 0.396, -0.5], [-0.55, 0.396, 0.5], 0.02, 8);
+    rod(g, M.stahl, [0.5, 0.88, -0.42], [0.5, 0.88, 0.42], 0.014, 6);                          // Lenkgestänge
+    rod(g, M.stahl, [0.5, 0.88, 0], [0.36, 1.14, 0], 0.016, 6); rod(g, M.holz, [0.36, 1.14, -0.13], [0.36, 1.14, 0.13], 0.02, 6);
+    box(g, M.leder, 0.5, 0.07, 0.7, -0.15, 0.87, 0);                                           // Sitzbank
+    pipe(g, M.stahl, [[-0.42, 0.82, -0.34], [-0.5, 1.12, -0.31], [-0.52, 1.16, 0], [-0.5, 1.12, 0.31], [-0.42, 0.82, 0.34]], 0.016, 20);
+    box(g, M.leder, 0.04, 0.2, 0.56, -0.48, 1.04, 0);
+    cyl(g, M.messing, 0.07, 0.5, 0.2, 0.62, 0, 'z', undefined, 14);                            // Tank
+    cyl(g, M.eisen, 0.12, 0.14, -0.28, 0.54, -0.08, 'z', undefined, 20);                       // V-Zweizylinder
+    for (const s of [1, -1]) {
+      const zy = cyl(g, M.messingDunkel, 0.045, 0.24, -0.28 - s * 0.045, 0.72, -0.08, 'y', undefined, 12); zy.rotation.z = s * 0.16;
+      cyl(g, M.messing, 0.052, 0.03, -0.28 - s * 0.063, 0.845, -0.08, 'y', undefined, 12).rotation.z = s * 0.16;
+    }
+    const wA = bewegt(g, -0.28, 0.54, 0), wB = bewegt(g, -0.48, 0.6, 0);                       // vier Gänge: Radpaare auf zwei Wellen
+    cyl(wA, M.stahl, 0.014, 0.34, 0, 0, 0.13, 'z', undefined, 8); cyl(wB, M.stahl, 0.014, 0.3, 0, 0, 0.14, 'z', undefined, 8);
+    [[0.06, 0.149], [0.082, 0.127], [0.104, 0.104], [0.127, 0.082]].forEach(([a, b], i) => {
+      zahnrad(wA, M.messing, Math.round(a * 120), a, 0.03, 0, 0, 0.05 + i * 0.062, 0.014, 0);
+      zahnrad(wB, M.stahl, Math.round(b * 120), b, 0.03, 0, 0, 0.05 + i * 0.062, 0.014, 0);
+    });
+    let w = 0; g.userData.tick = dt => { w += dt; raeder.forEach(([r, R0]) => r.rotation.z = -w * 0.4 / R0); wA.rotation.z = w * 1.6; wB.rotation.z = -w * 1.6 + PI / 12; };
+    return verschmelzen(g);
+  }
+
+  /* 1893: Spritzdüsenvergaser als Schnittmodell */
+  function vergaser() {
+    const g = new T.Group(), M = palette();
+    box(g, M.holzDunkel, 1.6, 0.1, 0.95, 0, 0.05, 0); box(g, M.messing, 0.5, 0.012, 0.12, 0, 0.106, 0.36);
+    cyl(g, M.messing, 0.31, 0.06, -0.42, 0.16, 0, 'y', undefined, 28);                         // Schwimmerkammer
+    cyl(g, M.glas, 0.29, 0.56, -0.42, 0.47, 0, 'y', undefined, 28, true);
+    cyl(g, M.messing, 0.31, 0.06, -0.42, 0.78, 0, 'y', undefined, 28);
+    cyl(g, M.benzin, 0.275, 0.28, -0.42, 0.33, 0, 'y', undefined, 28);                         // Kraftstoff
+    const schw = bewegt(g, -0.42, 0.47, 0);                                                   // Schwimmer mit Nadel
+    cyl(schw, M.kupfer, 0.19, 0.14, 0, 0, 0, 'y', undefined, 22); cyl(schw, M.stahl, 0.012, 0.56, 0, 0.3, 0, 'y', undefined, 6); sph(schw, M.messing, 0.032, 0, 0.58, 0);
+    pipe(g, M.kupfer, [[-0.64, 0.8, 0], [-0.86, 0.9, 0], [-0.96, 0.6, 0], [-0.96, 0.12, 0]], 0.025, 16);   // Zulauf
+    cyl(g, M.messing, 0.035, 0.57, 0.145, 0.2, 0, 'x', undefined, 12);                         // Kanal zur Düse
+    const a0 = PI / 4, al = PI * 1.5;                                                         // Mischrohr, vorn aufgeschnitten
+    mesh(g, new T.CylinderGeometry(0.2, 0.2, 0.9, 28, 1, true, a0, al), M.messingBlech, 0.42, 0.65, 0);
+    mesh(g, new T.CylinderGeometry(0.2, 0.28, 0.1, 28, 1, true, a0, al), M.messingBlech, 0.42, 0.15, 0);
+    tor(g, M.messing, 0.2, 0.02, 0.42, 1.1, 0, 'y');
+    cyl(g, M.messing, 0.032, 0.42, 0.42, 0.41, 0, 'y', 0.012, 12);                             // Spritzdüse
+    const kl = cyl(g, M.stahl, 0.17, 0.012, 0.42, 0.98, 0, 'y', undefined, 20); kl.rotation.x = 0.5;   // Drosselklappe
+    const tropfen = [];
+    for (let i = 0; i < 16; i++) { const t = bewegt(g, 0.42, 0.64, 0); sph(t, M.benzin, 0.013, 0, 0, 0); tropfen.push([t, i / 16, i * 2.4]); }
+    let w = 0;
+    g.userData.tick = dt => {
+      w += dt; schw.position.y = 0.47 + Math.sin(w * 1.3) * 0.014;
+      tropfen.forEach(([t, ph, wi]) => { const f = (w * 0.45 + ph) % 1, r = f * 0.12; t.position.set(0.42 + Math.cos(wi) * r, 0.63 + f * 0.33, Math.sin(wi) * r); t.scale.setScalar(1 - f * 0.6); });
+    };
+    return verschmelzen(g);
+  }
+
+  /* 1897/1900: Bienenwabenkühler */
+  function kuehler() {
+    const g = new T.Group(), M = palette();
+    box(g, M.holzDunkel, 1.7, 0.1, 0.8, 0, 0.05, 0);
+    for (const x of [-0.5, 0.5]) box(g, M.eisen, 0.1, 0.1, 0.3, x, 0.15, 0);
+    box(g, matWaben(1.4, 1.3), 1.2, 0.84, 0.12, 0, 0.72, 0);                                   // Wabenblock
+    box(g, M.messing, 1.3, 0.1, 0.2, 0, 0.25, 0); box(g, M.messing, 1.3, 0.14, 0.2, 0, 1.2, 0);
+    mesh(g, new T.CylinderGeometry(0.1, 0.1, 1.3, 16, 1, false, 0, PI).rotateZ(PI / 2), M.messing, 0, 1.27, 0);
+    for (const x of [-0.625, 0.625]) box(g, M.messing, 0.05, 0.84, 0.16, x, 0.72, 0);
+    cyl(g, M.messing, 0.05, 0.08, 0.3, 1.39, 0, 'y', undefined, 12); cyl(g, M.messingDunkel, 0.062, 0.022, 0.3, 1.44, 0, 'y', undefined, 12);
+    pipe(g, M.kupfer, [[-0.45, 1.22, -0.1], [-0.45, 1.25, -0.3], [-0.56, 1.1, -0.46]], 0.04, 12);
+    pipe(g, M.kupfer, [[0.45, 0.25, -0.1], [0.45, 0.2, -0.3], [0.6, 0.2, -0.46]], 0.04, 12);
+    for (let i = 0; i < 5; i++) cyl(g, M.messing, 0.012, 0.32, -0.5 + (i % 2) * 0.02, 0.113, 0.26 + i * 0.03, 'x', undefined, 6);   // lose Röhrchen
+    tor(g, M.stahl, 0.4, 0.012, 0, 0.72, -0.17);
+    const lue = bewegt(g, 0, 0.72, -0.17);                                                    // Ventilator hinter dem Block
+    cyl(lue, M.eisen, 0.05, 0.05, 0, 0, 0, 'z', undefined, 10);
+    for (let i = 0; i < 4; i++) { const b = new T.Group(); b.rotation.z = i * PI / 2; lue.add(b); const f = box(b, M.stahl, 0.32, 0.11, 0.012, 0.21, 0, 0); f.rotation.x = 0.45; }
+    let w = 0; g.userData.tick = dt => { w += dt * 4; lue.rotation.z = w; };
+    return verschmelzen(g);
+  }
+
+  /* 1921: Maybach W 3 */
+  function w3() {
+    const g = new T.Group(), M = palette(), raeder = [];
+    const R = { R: 0.3, felge: 0.03, speichen: 12, sr: 0.02, nabe: 0.065, breite: 0.11, mFelge: M.holzDunkel, mSpeiche: M.holzDunkel, mNabe: M.stahl, mReifen: M.schwarz, reifen: 0.05 };
+    const kot = (x, z) => mesh(g, new T.CylinderGeometry(0.41, 0.41, 0.2, 18, 1, true, PI * 0.5, PI * 0.95).rotateX(PI / 2), M.lackSchwarz, x, 0.35, z);
+    for (const s of [1, -1]) {
+      raeder.push(rad(g, R, 0.95, 0.35, s * 0.52), rad(g, R, -0.9, 0.35, s * 0.52));
+      kot(0.95, s * 0.52); kot(-0.9, s * 0.52);                                               // Kotflügel
+      box(g, M.eisen, 2.3, 0.06, 0.05, 0.02, 0.41, s * 0.3);
+      box(g, M.schwarz, 1.2, 0.03, 0.2, 0.02, 0.31, s * 0.56);                                // Trittbrett
+      box(g, M.blauLack, 1.3, 0.2, 0.04, -0.37, 0.84, s * 0.41);                              // Bordwand
+      rod(g, M.messing, [-1.02, 0.945, s * 0.41], [0.28, 0.945, s * 0.41], 0.01, 5);
+      cyl(g, M.stahl, 0.09, 0.1, 1.12, 0.74, s * 0.38, 'x', undefined, 18); cyl(g, M.licht, 0.078, 0.012, 1.175, 0.74, s * 0.38, 'x', undefined, 18);   // Scheinwerfer
+      box(g, M.stahl, 0.09, 0.52, 0.03, 1.08, 0.69, s * 0.265);
+      for (let i = 0; i < 7; i++) box(g, M.schwarz, 0.012, 0.16, 0.01, 0.46 + i * 0.08, 0.58, s * 0.252);
+      rod(g, M.stahl, [0.27, 0.94, s * 0.4], [0.24, 1.26, s * 0.4], 0.012, 5);
+    }
+    rod(g, M.eisen, [0.95, 0.35, -0.48], [0.95, 0.35, 0.48], 0.022, 6); rod(g, M.eisen, [-0.9, 0.35, -0.48], [-0.9, 0.35, 0.48], 0.022, 6);
+    rod(g, M.stahl, [1.12, 0.74, -0.38], [1.12, 0.74, 0.38], 0.012, 5);
+    box(g, matWaben(0.5, 0.5), 0.06, 0.5, 0.5, 1.08, 0.69, 0);                                 // Kühler
+    box(g, M.stahl, 0.09, 0.05, 0.56, 1.08, 0.965, 0); box(g, M.stahl, 0.09, 0.04, 0.56, 1.08, 0.43, 0); cyl(g, M.stahl, 0.03, 0.05, 1.08, 1.01, 0, 'y', undefined, 10);
+    box(g, M.blauLack, 0.68, 0.26, 0.5, 0.72, 0.57, 0); halbrohr(g, M.blauLack, 0.25, 0.68, 0.72, 0.7, 0);          // lange Motorhaube
+    rod(g, M.messing, [0.38, 0.955, 0], [1.06, 0.955, 0], 0.01, 5);
+    box(g, M.blauLack, 0.14, 0.5, 0.74, 0.33, 0.69, 0);
+    box(g, M.blauLack, 1.3, 0.3, 0.86, -0.37, 0.59, 0); box(g, M.blauLack, 0.04, 0.24, 0.86, -1.0, 0.86, 0);        // Wagenkasten
+    for (const x of [-0.02, -0.62]) { box(g, M.leder, 0.34, 0.1, 0.74, x, 0.79, 0); const l = box(g, M.leder, 0.07, 0.3, 0.74, x - 0.19, 0.95, 0); l.rotation.z = 0.12; }
+    rod(g, M.stahl, [0.24, 1.26, -0.4], [0.24, 1.26, 0.4], 0.012, 5);
+    const ws = box(g, M.glas, 0.012, 0.3, 0.78, 0.255, 1.1, 0); ws.rotation.z = 0.09;          // Windschutzscheibe
+    rod(g, M.stahl, [0.3, 0.72, 0.2], [0.06, 1.0, 0.2], 0.014, 6);
+    const lr = new T.Group(); lr.position.set(0.06, 1.0, 0.2); lr.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(-0.24, 0.28, 0).normalize()); g.add(lr);
+    tor(lr, M.holzDunkel, 0.13, 0.013, 0, 0, 0); for (let i = 0; i < 4; i++) { const a = i * PI / 2; rod(lr, M.stahl, [0, 0, 0], [Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0], 0.007, 4); }
+    cyl(g, M.leder, 0.07, 0.86, -1.02, 1.0, 0, 'z', undefined, 12);                            // zurückgeschlagenes Verdeck
+    const er = rad(g, R, -1.1, 0.7, 0); er.rotation.y = PI / 2; er.userData.anim = false;      // Ersatzrad am Heck
+    let w = 0; g.userData.tick = dt => { w += dt * 1.2; raeder.forEach(r => r.rotation.z = -w); };
+    return verschmelzen(g);
+  }
+
+  Object.assign(MB.bau, { standuhr, motorkutsche, stahlradwagen, vergaser, kuehler, w3 });
+  MB.zahnradForm = zahnradForm;
+
+  /* --- Modell-Register: baut ein Exponat und merkt sich seine Materialien für Leuchten und Abdunkeln --- */
+  const WARM = new T.Color(0xff9a45);
+  MB.modell = key => {
+    const g = MB.bau[key](), mats = new Set();
+    g.traverse(o => { if (o.isMesh) mats.add(o.material); });
+    const kiste = new T.Box3().setFromObject(g), gr = kiste.getSize(new T.Vector3()), mi = kiste.getCenter(new T.Vector3());
+    return {
+      gruppe: g, tick: g.userData.tick || null, mitte: !!g.userData.mitte, groesse: gr, zentrum: mi,
+      radius: Math.hypot(Math.max(Math.abs(kiste.min.x), Math.abs(kiste.max.x)), Math.max(Math.abs(kiste.min.z), Math.abs(kiste.max.z))),
+      mats: [...mats].map(m => ({ m, farbe: m.color.clone(), em: m.emissive.clone(), ei: m.emissiveIntensity, strahlt: m.emissive.r + m.emissive.g + m.emissive.b > 0.01 }))
+    };
+  };
+  /* glanz 0..1: warmes Aufleuchten bei Hover und Auswahl; dunkel 0..1: Station auf dem Zeitstrahl noch nicht erreicht */
+  MB.leuchten = (mod, glanz, dunkel) => {
+    for (const e of mod.mats) {
+      const m = e.m;
+      m.color.copy(e.farbe).multiplyScalar(1 - 0.7 * dunkel);
+      if (e.strahlt) m.emissiveIntensity = e.ei * (1 + glanz * 0.7) * (1 - 0.85 * dunkel);
+      else m.emissive.copy(WARM).multiplyScalar(glanz * 0.13);
+      m.envMapIntensity = (1 + glanz * 0.9) * (1 - 0.6 * dunkel);
+    }
+  };
+})();
+</script>
+<script>
+/* ===== 3D-Bühne, Teil 1: Grundaufbau, Texturen und Kartendiorama ===== */
+const SZ = { pins: [], stuecke: [], raeder: [], boegen: [], treffer: { karte: [], meilensteine: [] }, TISCH_Y: -1 };
+window.THREE && (() => {
+  const T = THREE, PI = Math.PI, G = GEO, leinwand = MB.leinwand;
+  const TISCH_Y = SZ.TISCH_Y, RAND = 1.2;
+
+  /* ---------- Texturen aus dem Canvas ---------- */
+  SZ.texGlimmen = () => leinwand(128, 128, g => {
+    const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,.55)'); r.addColorStop(0.6, 'rgba(255,255,255,.12)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  });
+  function texRaster() {                                             // Blaupausen-Raster des Tisches: 1 Feld = 10 km
+    const t = leinwand(512, 512, (g, w) => {
+      g.fillStyle = '#111e2a'; g.fillRect(0, 0, w, w);
+      g.strokeStyle = 'rgba(134,170,203,.12)'; g.lineWidth = 1.5;
+      for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128, w); g.moveTo(0, i * 128); g.lineTo(w, i * 128); g.stroke(); }
+      g.strokeStyle = 'rgba(134,170,203,.28)'; g.lineWidth = 3; g.strokeRect(0, 0, w, w);
+    });
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t;
+  }
+  function texBuerste() {                                            // Strich gebürsteten Metalls
+    const t = leinwand(256, 256, (g, w) => {
+      g.fillStyle = '#8c8c8c'; g.fillRect(0, 0, w, w);
+      for (let i = 0; i < 1500; i++) {
+        const y = Math.random() * w, x = Math.random() * w, l = 40 + Math.random() * 160, v = Math.random() < 0.5 ? 255 : 30;
+        g.strokeStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + (0.05 + Math.random() * 0.1) + ')'; g.lineWidth = 0.6 + Math.random();
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y); g.stroke();
+      }
+    });
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.LinearEncoding; return t;
+  }
+  function texHolz() {                                               // dunkle Werkbank
+    const t = leinwand(512, 512, (g, w) => {
+      g.fillStyle = '#35241a'; g.fillRect(0, 0, w, w);
+      for (let i = 0; i < 900; i++) {
+        const y = Math.random() * w, v = Math.random();
+        g.strokeStyle = v < 0.5 ? 'rgba(18,10,6,' + (0.08 + Math.random() * 0.2) + ')' : 'rgba(120,82,50,' + (0.05 + Math.random() * 0.12) + ')'; g.lineWidth = 0.5 + Math.random() * 2;
+        g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + (Math.random() - 0.5) * 14, w * 0.7, y + (Math.random() - 0.5) * 14, w, y + (Math.random() - 0.5) * 6); g.stroke();
+      }
+    });
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t;
+  }
+  SZ.texHolz = texHolz;
+
+  /* Schrift als Textur. stil: 'gebirge' (gesperrte Versalien), 'fluss' (kursiv), 'ort', 'zahl', 'titel' */
+  const STILE = {
+    gebirge: { font: '600 60px "Barlow Condensed", "Arial Narrow", sans-serif', farbe: 'rgba(234,223,199,.66)', sperr: 17, gross: true },
+    fluss: { font: 'italic 400 62px "Old Standard TT", Georgia, serif', farbe: 'rgba(160,198,230,.9)', sperr: 3 },
+    ort: { font: '500 54px "Barlow", Arial, sans-serif', farbe: 'rgba(234,223,199,.74)', sperr: 1 },
+    grad: { font: '600 56px "Barlow Condensed", "Arial Narrow", sans-serif', farbe: 'rgba(28,22,10,.82)', sperr: 3 },
+    zahl: { font: '600 80px "Barlow Condensed", "Arial Narrow", sans-serif', farbe: 'rgba(236,212,154,.95)', sperr: 4 },
+    name: { font: '400 60px "Old Standard TT", Georgia, serif', farbe: 'rgba(234,223,199,.9)', sperr: 1 }
+  };
+  function texSchrift(text, stil) {
+    const s = STILE[stil], txt = s.gross ? text.toUpperCase() : text, mess = document.createElement('canvas').getContext('2d');
+    mess.font = s.font;
+    let breite = 0; const bw = []; for (const ch of txt) { const b = mess.measureText(ch).width; bw.push(b); breite += b + s.sperr; }
+    const w = Math.ceil(breite + 40), h = 112;
+    const t = leinwand(w, h, g => {
+      g.font = s.font; g.fillStyle = s.farbe; g.textBaseline = 'middle';
+      let x = 20, i = 0; for (const ch of txt) { g.fillText(ch, x, h / 2 + 4); x += bw[i++] + s.sperr; }
+    });
+    t.anisotropy = 8; return { t, verh: w / h };
+  }
+  const matSchrift = t => new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, toneMapped: false });
+  /* Beschriftung, die sich dem Gelände anschmiegt. hoehe: Zeilenhöhe in Einheiten, winkel: Grad gegen Ost, flachY: feste Höhe statt Gelände */
+  SZ.schrift = (root, text, stil, x, z, hoehe, winkel, flachY) => {
+    const { t, verh } = texSchrift(text, stil), w = hoehe * verh, sx = Math.max(2, Math.round(w * 2));
+    const g = new T.PlaneGeometry(w, hoehe, sx, 2), p = g.attributes.position, a = (winkel || 0) * PI / 180;
+    const rx = Math.cos(a), rz = -Math.sin(a), ux = -Math.sin(a), uz = -Math.cos(a);
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i), v = p.getY(i), wx = x + u * rx + v * ux, wz = z + u * rz + v * uz;
+      p.setXYZ(i, wx, flachY === undefined ? G.hoehe(wx, wz) + 0.05 : flachY, wz);
+    }
+    g.computeVertexNormals();
+    const m = new T.Mesh(g, matSchrift(t)); m.renderOrder = 2; root.add(m); return m;
+  };
+
+  /* ---------- Grundaufbau: Renderer, Licht, Umgebung, Tisch ---------- */
+  SZ.grund = canvas => {
+    const r = SZ.renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.2;
+    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+    const sz = SZ.szene = new T.Scene(); sz.background = new T.Color(0x0e1215); sz.fog = new T.FogExp2(0x0e1215, 0.0082);
+    SZ.kamera = new T.PerspectiveCamera(35, 1, 0.5, 420);
+
+    /* Umgebung für Spiegelungen: dunkler Raum mit warmer Werkstattlampe und kühlem Fenster */
+    const u = new T.Scene(), wand = new T.MeshBasicMaterial({ side: T.BackSide }); wand.color.setRGB(0.03, 0.045, 0.065);
+    u.add(new T.Mesh(new T.BoxGeometry(60, 40, 60), wand));
+    const feld = (w, h, x, y, z, cr, cg, cb) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ side: T.DoubleSide })); m.material.color.setRGB(cr, cg, cb); m.position.set(x, y, z); m.lookAt(0, 0, 0); u.add(m); };
+    feld(26, 14, -14, 18, 12, 8, 6.6, 4.6); feld(12, 30, 28, 6, -6, 1.6, 2.5, 3.8); feld(40, 3, 0, 8, -29, 2.2, 1.6, 1.0); feld(8, 8, 8, 19.5, -4, 3, 2.7, 2.2); feld(30, 10, 4, 10, 29, 0.9, 1.3, 1.9); feld(44, 44, 0, 19.9, 0, 0.95, 0.85, 0.7);
+    const pm = new T.PMREMGenerator(r); sz.environment = pm.fromScene(u, 0.03).texture; pm.dispose();
+
+    sz.add(new T.HemisphereLight(0x8fb0d0, 0x2a1d12, 0.5));
+    const lampe = SZ.lampe = new T.DirectionalLight(0xffe7c8, 1.3);     // warmes Werkstattlicht von vorn links
+    lampe.position.set(-24, 38, 22); lampe.castShadow = true; lampe.shadow.mapSize.set(2048, 2048);
+    Object.assign(lampe.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 5, far: 120 });
+    lampe.shadow.bias = -0.0004; lampe.shadow.normalBias = 0.05; sz.add(lampe, lampe.target);
+    const kante = new T.DirectionalLight(0x7fa6d0, 0.4); kante.position.set(26, 14, -26); sz.add(kante);
+
+    const tisch = new T.Mesh(new T.PlaneGeometry(320, 320), new T.MeshStandardMaterial({ map: texRaster(), roughness: 0.9, metalness: 0.05 }));
+    tisch.material.map.repeat.set(80, 80); tisch.rotation.x = -PI / 2; tisch.position.y = TISCH_Y; tisch.receiveShadow = true; sz.add(tisch);
+
+    SZ.glimmen = SZ.texGlimmen();
+    SZ.matMessing = new T.MeshStandardMaterial({ color: 0xd2ab62, metalness: 1, roughness: 0.46, roughnessMap: texBuerste(), envMapIntensity: 1.35 });
+    SZ.matMessing.roughnessMap.repeat.set(0.6, 0.6);
+    SZ.matDunkel = new T.MeshStandardMaterial({ color: 0x1c232b, metalness: 0.85, roughness: 0.48 });
+    SZ.matRad = new T.MeshStandardMaterial({ color: 0x2b3946, metalness: 0.9, roughness: 0.38 });
+  };
+  SZ.funke = (farbe, groesse, deckung) => {                          // additiv leuchtender Punkt
+    const s = new T.Sprite(new T.SpriteMaterial({ map: SZ.glimmen, color: farbe, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: deckung === undefined ? 1 : deckung, fog: false }));
+    s.scale.setScalar(groesse); return s;
+  };
+
+  /* ---------- Zahnräder: flach im Tisch oder aufrecht an der Wand ---------- */
+  /* kette: [{z, x, y}] erstes Rad mit Lage, weitere mit {z, an: Index des Partners, phi: Winkel zum Partner}. modul bestimmt die Größe. */
+  SZ.raederwerk = (root, kette, modul, dicke, tempo) => {
+    const r0 = [];
+    kette.forEach((k, i) => {
+      const r = k.z * modul / 2; let x = k.x, y = k.y;
+      if (k.an !== undefined) { const p = r0[k.an]; x = p.x + Math.cos(k.phi) * (p.r + r); y = p.y + Math.sin(k.phi) * (p.r + r); }
+      const geo = new T.ExtrudeGeometry(MB.zahnradForm(k.z, r, r * 0.16, k.z > 16 ? 6 : 0), { depth: dicke, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 1, curveSegments: 18 });
+      const rotor = new T.Group(); rotor.position.set(x, y, 0);
+      const m = new T.Mesh(geo, k.messing ? SZ.matMessing : SZ.matRad); m.castShadow = true; m.receiveShadow = true; rotor.add(m);
+      const nabe = new T.Mesh(new T.CylinderGeometry(r * 0.24, r * 0.24, dicke + 0.3, 24).rotateX(PI / 2), SZ.matMessing); nabe.position.z = dicke / 2; rotor.add(nabe);
+      root.add(rotor);
+      const e = { rotor, r, x, y, z: k.z, an: k.an, phi: k.phi, tempo: 0 };
+      if (k.an === undefined) e.tempo = tempo; else e.tempo = -r0[k.an].tempo * r0[k.an].z / k.z;
+      r0.push(e); SZ.raeder.push(e);
+      e.winkel = t => { if (e.an === undefined) return t * e.tempo; const p = r0[e.an], v = p.z / e.z; return e.phi + PI - PI / e.z - v * (p.winkel(t) - e.phi); };
+    });
+    return r0;
+  };
+
+  /* ---------- Relief ---------- */
+  const STUFEN = [[0, 0x15212c], [150, 0x1b2b39], [300, 0x24394c], [500, 0x2f4a62], [800, 0x456783], [1200, 0x6c8da6], [1800, 0xa7b7c0], [2600, 0xe2dac8]].map(s => [s[0], new T.Color(s[1])]);
+  function farbe(h, out) {
+    for (let i = 1; i < STUFEN.length; i++) if (h <= STUFEN[i][0]) return out.copy(STUFEN[i - 1][1]).lerp(STUFEN[i][1], (h - STUFEN[i - 1][0]) / (STUFEN[i][0] - STUFEN[i - 1][0]));
+    return out.copy(STUFEN[STUFEN.length - 1][1]);
+  }
+  function matRelief(seite) {                                        // Höhenlinien und Gradnetz entstehen im Shader, bleiben also bei jedem Zoom scharf
+    const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, metalness: 0.3, envMapIntensity: 0.6, side: seite });
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uLinie = { value: new T.Color(0xeadfc7) }; sh.uniforms.uNetz = { value: new T.Color(0x86aacb) };
+      sh.uniforms.uGeo = { value: new T.Vector4(G.kx, G.kz, G.lon0, G.lat0) }; sh.uniforms.uMeter = { value: 1 / G.Y(1) };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOrt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOrt = position;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vOrt;\nuniform vec3 uLinie;\nuniform vec3 uNetz;\nuniform vec4 uGeo;\nuniform float uMeter;\nfloat strich(float f, float w) { float d = abs(fract(f - 0.5) - 0.5) / max(fwidth(f), 1e-5); return 1.0 - smoothstep(w - 0.5, w + 0.5, d); }')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat hm = vOrt.y * uMeter;\nfloat f1 = hm / 100.0, f5 = hm / 500.0;\nfloat l1 = strich(f1, 0.6) * (1.0 - smoothstep(0.12, 0.42, fwidth(f1)));\nfloat l5 = strich(f5, 1.0) * (1.0 - smoothstep(0.2, 0.6, fwidth(f5)));\nfloat gx = (vOrt.x / uGeo.x + uGeo.z) * 2.0, gz = (-vOrt.z / uGeo.y + uGeo.w) * 2.0;\nfloat netz = max(strich(gx, 0.55), strich(gz, 0.55)) * 0.2;\nfloat kontur = max(l1 * 0.2, l5 * 0.44);\ndiffuseColor.rgb = mix(diffuseColor.rgb, uLinie, kontur);\ndiffuseColor.rgb = mix(diffuseColor.rgb, uNetz, netz);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uLinie * kontur * 0.16 + uNetz * netz * 0.3;');
+    };
+    return m;
+  }
+  function baueRelief(root) {
+    const NX = 240, NZ = 340, H = G.raster(NX, NZ).H, n = NX + 1, anz = n * (NZ + 1);
+    const pos = new Float32Array(anz * 3), col = new Float32Array(anz * 3), c = new T.Color();
+    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
+      const k = j * n + i; pos[k * 3] = -G.W / 2 + i / NX * G.W; pos[k * 3 + 1] = G.Y(H[k]); pos[k * 3 + 2] = -G.D / 2 + j / NZ * G.D;
+      farbe(H[k], c); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+    }
+    const idx = new Uint32Array(NX * NZ * 6); let q = 0;
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const a = j * n + i, b = a + n; idx[q++] = a; idx[q++] = b; idx[q++] = a + 1; idx[q++] = b; idx[q++] = b + 1; idx[q++] = a + 1; }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setIndex(new T.BufferAttribute(idx, 1)); geo.computeVertexNormals();
+    const relief = new T.Mesh(geo, matRelief(T.FrontSide)); relief.receiveShadow = true; root.add(relief);
+
+    /* Schürze: Schnittflächen des Reliefblocks; die Höhenlinien laufen dort als Schichten weiter */
+    const sp = [], sn = [], sc = [], BODEN = -0.5;
+    const kante = (liste, nx, nz) => {
+      for (let s = 0; s < liste.length - 1; s++) {
+        const a = liste[s] * 3, b = liste[s + 1] * 3;
+        const ecke = (k, unten) => { sp.push(pos[k], unten ? BODEN : pos[k + 1], pos[k + 2]); sn.push(nx, 0, nz); const f = unten ? 0.32 : 0.62; sc.push(col[k] * f, col[k + 1] * f, col[k + 2] * f); };
+        ecke(a, 0); ecke(a, 1); ecke(b, 0); ecke(a, 1); ecke(b, 1); ecke(b, 0);
+      }
+    };
+    const reihe = (f, anzahl) => Array.from({ length: anzahl }, (_, i) => f(i));
+    kante(reihe(i => NZ * n + i, n), 0, 1); kante(reihe(i => i, n), 0, -1);
+    kante(reihe(j => j * n + NX, NZ + 1), 1, 0); kante(reihe(j => j * n, NZ + 1), -1, 0);
+    const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(sp, 3)); sg.setAttribute('normal', new T.Float32BufferAttribute(sn, 3)); sg.setAttribute('color', new T.Float32BufferAttribute(sc, 3));
+    root.add(new T.Mesh(sg, matRelief(T.DoubleSide)));
+  }
+
+  /* ---------- Gewässer ---------- */
+  function baueWasser(root) {
+    const mat = new T.MeshStandardMaterial({ color: 0x5a8fbd, metalness: 0.7, roughness: 0.16, emissive: 0x17364f, emissiveIntensity: 0.9, envMapIntensity: 1.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    for (const s of G.SEEN) {
+      const f = new T.Shape(); s.pts.forEach((p, i) => i ? f.lineTo(G.X(p[0]), -G.Z(p[1])) : f.moveTo(G.X(p[0]), -G.Z(p[1])));
+      const m = new T.Mesh(new T.ShapeGeometry(f), mat); m.rotation.x = -PI / 2; m.position.y = G.Y(s.hoehe) + 0.012; m.receiveShadow = true; root.add(m);
+    }
+    for (const f of G.FLUESSE) {                                     // Flüsse als schmale Bänder auf dem Gelände
+      const kurve = new T.CatmullRomCurve3(f.pts.map(p => new T.Vector3(G.X(p[0]), 0, G.Z(p[1]))), false, 'catmullrom', 0.5);
+      const n = Math.max(8, Math.round(kurve.getLength() * 5)), pos = [], idx = [], w = f.band / 2;
+      for (let i = 0; i <= n; i++) {
+        const p = kurve.getPointAt(i / n), t = kurve.getTangentAt(i / n), nx = -t.z, nz = t.x;
+        const y = Math.max(G.hoehe(p.x, p.z), G.hoehe(p.x + nx * w, p.z + nz * w), G.hoehe(p.x - nx * w, p.z - nz * w)) + 0.04;
+        pos.push(p.x + nx * w, y, p.z + nz * w, p.x - nx * w, y, p.z - nz * w);
+        if (i < n) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      root.add(new T.Mesh(g, mat));
+    }
+  }
+
+  /* ---------- Rahmen, Beschriftung, Maßstab ---------- */
+  function baueRahmen(root) {
+    const a = G.W / 2, b = G.D / 2, f = new T.Shape();
+    f.moveTo(-a - RAND, -b - RAND); f.lineTo(a + RAND, -b - RAND); f.lineTo(a + RAND, b + RAND); f.lineTo(-a - RAND, b + RAND); f.closePath();
+    const l = new T.Path(); l.moveTo(-a, -b); l.lineTo(-a, b); l.lineTo(a, b); l.lineTo(a, -b); l.closePath(); f.holes.push(l);
+    const geo = new T.ExtrudeGeometry(f, { depth: 0.62, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.07, bevelSegments: 2 });
+    const rahmen = new T.Mesh(geo, SZ.matMessing); rahmen.rotation.x = -PI / 2; rahmen.position.y = TISCH_Y + 0.07; rahmen.castShadow = true; rahmen.receiveShadow = true; root.add(rahmen);
+    const oben = TISCH_Y + 0.07 + 0.62 + 0.07 + 0.012;
+    for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {     // Eckschrauben
+      const s = new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 0.1, 20), SZ.matDunkel); s.position.set(x * (a + RAND / 2), oben + 0.03, z * (b + RAND / 2)); s.castShadow = true; root.add(s);
+    }
+    for (let lat = 48; lat <= 51; lat++) for (const s of [-1, 1]) SZ.schrift(root, lat + '° N', 'grad', s * (a + RAND / 2), G.Z(lat), 0.5, 0, oben);
+    for (let lon = 7; lon <= 10; lon++) for (const s of [-1, 1]) SZ.schrift(root, lon + '° O', 'grad', G.X(lon), s * (b + RAND / 2), 0.5, 0, oben);
+
+    const y = TISCH_Y + 0.02, z0 = b + RAND + 1.5, x1 = a - 0.4;     // Maßstab: 100 km in fünf Feldern
+    for (let i = 0; i < 5; i++) { const m = new T.Mesh(new T.BoxGeometry(2, 0.06, 0.28), i % 2 ? SZ.matDunkel : SZ.matMessing); m.position.set(x1 - 9 + i * 2, y + 0.03, z0); m.receiveShadow = true; root.add(m); }
+    SZ.schrift(root, '0', 'ort', x1 - 10, z0 + 0.75, 0.62, 0, y); SZ.schrift(root, '50', 'ort', x1 - 5, z0 + 0.75, 0.62, 0, y); SZ.schrift(root, '100 km', 'ort', x1 + 0.2, z0 + 0.75, 0.62, 0, y);
+    SZ.schrift(root, 'Relief stilisiert, 12-fach überhöht', 'ort', -a + 6.2, z0, 0.62, 0, y);
+    SZ.schrift(root, '1 Rasterfeld = 10 km', 'ort', -a + 4.2, z0 + 0.95, 0.62, 0, y);
+    const pf = new T.Shape(); pf.moveTo(0, 1.5); pf.lineTo(0.55, -0.9); pf.lineTo(0, -0.45); pf.lineTo(-0.55, -0.9); pf.closePath();   // Nordpfeil
+    const nord = new T.Mesh(new T.ExtrudeGeometry(pf, { depth: 0.08, bevelEnabled: false }), SZ.matMessing); nord.rotation.x = -PI / 2; nord.position.set(a + RAND + 2.4, y, -b + 3.2); nord.castShadow = true; root.add(nord);
+    SZ.schrift(root, 'N', 'ort', a + RAND + 2.4, -b + 1.0, 0.9, 0, y);
+  }
+  function baueNamen(root) {
+    const X = G.X, Z = G.Z, s = (t, stil, lon, lat, h, w) => SZ.schrift(root, t, stil, X(lon), Z(lat), h, w);
+    s('Schwarzwald', 'gebirge', 8.16, 48.36, 0.5, 82); s('Schwäbische Alb', 'gebirge', 9.62, 48.44, 0.5, 21); s('Odenwald', 'gebirge', 8.98, 49.63, 0.44, 0);
+    s('Vogesen', 'gebirge', 7.08, 48.2, 0.46, 76); s('Pfälzerwald', 'gebirge', 7.78, 49.28, 0.4, 0); s('Hunsrück', 'gebirge', 7.28, 49.86, 0.44, 18);
+    s('Eifel', 'gebirge', 6.72, 50.32, 0.5, 0); s('Taunus', 'gebirge', 8.36, 50.25, 0.4, 12); s('Westerwald', 'gebirge', 7.9, 50.64, 0.4, 10);
+    s('Spessart', 'gebirge', 9.42, 50.04, 0.38, 60); s('Rhön', 'gebirge', 9.96, 50.46, 0.4, 0); s('Alpen', 'gebirge', 10.05, 47.38, 0.56, 4);
+    s('Oberschwaben', 'gebirge', 9.72, 48.0, 0.4, 0); s('Kraichgau', 'gebirge', 8.78, 49.17, 0.34, 0);
+    s('Bodensee', 'fluss', 9.36, 47.605, 0.42, -27); s('Rhein', 'fluss', 7.98, 48.86, 0.46, 52); s('Rhein', 'fluss', 7.36, 50.52, 0.42, 52);
+    s('Neckar', 'fluss', 9.44, 48.6, 0.36, -30); s('Main', 'fluss', 9.36, 49.63, 0.38, -10); s('Donau', 'fluss', 9.56, 48.14, 0.38, 22); s('Mosel', 'fluss', 6.82, 49.8, 0.38, 22);
+    for (const [name, lon, lat] of [['Mannheim', 8.47, 49.49], ['Frankfurt', 8.68, 50.11], ['Straßburg', 7.75, 48.58], ['Basel', 7.59, 47.56], ['Ulm', 9.99, 48.4], ['Würzburg', 9.93, 49.79], ['Koblenz', 7.6, 50.36], ['Freiburg', 7.85, 48.0], ['Trier', 6.64, 49.75], ['Bissingen a. d. Enz', 9.1, 48.948]]) {
+      const x = X(lon), z = Z(lat), p = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 0.05, 12), SZ.matMessing); p.position.set(x, G.hoehe(x, z) + 0.06, z); root.add(p);
+      SZ.schrift(root, name, 'ort', x + 0.16 + name.length * 0.046, z + 0.02, 0.32, 0);
+    }
+  }
+
+  /* ---------- Stationen: Nadeln mit Miniaturen ---------- */
+  function bauePins(root) {
+    STATIONEN.forEach((st, i) => {
+      const gx = G.X(st.lon), gz = G.Z(st.lat), gy = G.hoehe(gx, gz), mod = MB.modell(st.modell);
+      const kopf = new T.Vector3(gx + st.pin.dx, gy + st.pin.h, gz + st.pin.dz), boden = new T.Vector3(gx, gy + 0.04, gz);
+      const pin = { id: st.id, st, mod, kopf, boden, glanz: 0, dunkel: 0, schwebt: !!st.pin.schwebt, phase: i * 1.7 };
+      const halter = pin.halter = new T.Group(); halter.position.copy(kopf); root.add(halter);
+      const mk = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.04, 20), SZ.matMessing); mk.position.copy(boden); root.add(mk);      // Ortsmarke am Boden
+      pin.ring = new T.Mesh(new T.RingGeometry(0.3, 0.36, 40), new T.MeshBasicMaterial({ color: 0xffb056, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+      pin.ring.rotation.x = -PI / 2; pin.ring.position.copy(boden).y += 0.05; root.add(pin.ring);
+      if (pin.schwebt) {                                             // Luftschiff: schwebt frei, Halteseil zum Ort
+        halter.add(mod.gruppe); mod.gruppe.rotation.y = 0.5;
+        pin.seil = new T.Line(new T.BufferGeometry().setFromPoints([boden, kopf]), new T.LineBasicMaterial({ color: 0xc9a25a, transparent: true, opacity: 0.7 })); root.add(pin.seil);
+        pin.anker = kopf.clone().add(new T.Vector3(0, -0.9, 0));
+      } else {
+        const stiel = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 1, 8), SZ.matMessing), d = kopf.clone().sub(boden);
+        stiel.scale.y = d.length(); stiel.position.copy(boden).addScaledVector(d, 0.5); stiel.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); stiel.castShadow = true; root.add(stiel);
+        const teller = new T.Mesh(new T.CylinderGeometry(1.18, 1.1, 0.1, 40), SZ.matDunkel); teller.position.y = -0.05; teller.castShadow = true; teller.receiveShadow = true; halter.add(teller);
+        const rand = new T.Mesh(new T.TorusGeometry(1.18, 0.035, 8, 48).rotateX(PI / 2), SZ.matMessing); halter.add(rand);
+        const sk = Math.min(1, 1.08 / mod.radius); mod.gruppe.scale.setScalar(sk); pin.dreh = new T.Group(); pin.dreh.rotation.y = st.cam.th - 0.45; pin.dreh.add(mod.gruppe); halter.add(pin.dreh);   // Schauseite zur Kamera der Station
+        pin.anker = kopf.clone().add(new T.Vector3(0, -0.3, 0));
+      }
+      pin.schein = SZ.funke(0xff9a45, 5.5, 0); pin.schein.position.set(0, pin.schwebt ? 0 : 0.7, 0); halter.add(pin.schein);
+      const hoch = pin.schwebt ? 1.3 : mod.groesse.y * Math.min(1, 1.08 / mod.radius) + 0.3;
+      const tr = new T.Mesh(pin.schwebt ? new T.SphereGeometry(1, 12, 8) : new T.CylinderGeometry(1.25, 1.25, hoch, 12), new T.MeshBasicMaterial({ visible: false }));
+      if (pin.schwebt) tr.scale.set(2.4, 0.8, 1.2); else tr.position.y = hoch / 2 - 0.1;
+      tr.userData.id = st.id; halter.add(tr); SZ.treffer.karte.push(tr);
+      pin.mitte = kopf.clone().add(new T.Vector3(0, pin.schwebt ? 0 : hoch * 0.42, 0));
+      SZ.pins.push(pin);
+    });
+  }
+
+  /* ---------- Verbindungslinien: Bögen von Station zu Station ---------- */
+  function baueBoegen(root) {
+    const matHell = new T.MeshStandardMaterial({ color: 0xd9b56c, metalness: 0.8, roughness: 0.35, emissive: 0xff8a2c, emissiveIntensity: 0.4 });
+    const matSpur = new T.LineBasicMaterial({ color: 0x86aacb, transparent: true, opacity: 0.38 });
+    const matFaden = new T.LineBasicMaterial({ color: 0xffd9a0, fog: false });
+    for (let i = 0; i < SZ.pins.length - 1; i++) {
+      const a = SZ.pins[i].boden.clone(), b = SZ.pins[i + 1].boden.clone(), d = a.distanceTo(b);
+      a.y += 0.12; b.y += 0.12;
+      const m = a.clone().lerp(b, 0.5); m.y = Math.max(a.y, b.y) + Math.min(7.5, 0.7 + d * 0.3);
+      const kurve = new T.QuadraticBezierCurve3(a, m, b), seg = Math.max(12, Math.round(d * 5));
+      const rohr = new T.Mesh(new T.TubeGeometry(kurve, seg, 0.04, 6), matHell); rohr.geometry.setDrawRange(0, 0); root.add(rohr);
+      const punkte = kurve.getPoints(seg); root.add(new T.Line(new T.BufferGeometry().setFromPoints(punkte), matSpur));
+      const faden = new T.Line(new T.BufferGeometry().setFromPoints(punkte), matFaden); faden.geometry.setDrawRange(0, 0); root.add(faden);
+      SZ.boegen.push({ kurve, rohr, faden, seg, laenge: kurve.getLength(), jahr: STATIONEN[i + 1].von });
+    }
+    SZ.komet = []; for (let k = 0; k < 6; k++) { const f = SZ.funke(k ? 0xff9a45 : 0xffe2b0, k ? 0.9 - k * 0.12 : 1.5, k ? 0.7 - k * 0.1 : 1); f.visible = false; root.add(f); SZ.komet.push(f); }
+  }
+
+  SZ.baueKarte = () => {
+    const root = SZ.karte = new T.Group(); SZ.szene.add(root);
+    baueRelief(root); baueWasser(root); baueRahmen(root); baueNamen(root); bauePins(root); baueBoegen(root);
+    const werk = new T.Group(); werk.rotation.x = -PI / 2; werk.position.y = TISCH_Y + 0.05; root.add(werk);      // Zahnräder liegen im Tisch
+    SZ.raederwerk(werk, [{ z: 40, x: -21, y: 12 }, { z: 22, an: 0, phi: -1.9 }, { z: 16, an: 1, phi: -1.3, messing: true }], 0.36, 0.26, 0.05);
+    SZ.raederwerk(werk, [{ z: 36, x: 22, y: -14 }, { z: 20, an: 0, phi: 1.35, messing: true }, { z: 26, an: 0, phi: -1.0 }], 0.36, 0.26, -0.06);
+  };
+})();
+</script>
+<script>
+/* ===== 3D-Bühne, Teil 2: Meilenstein-Galerie, Atmosphäre, Kamera, Auswahl, Bildschleife ===== */
+window.THREE && (() => {
+  const T = THREE, PI = Math.PI, G = GEO;
+  const RUHE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const Z = { modus: 'karte', wahl: null, schwebt: null, jahr: null, rand: { l: 0, r: 0, t: 0, b: 0 }, vo: { x: 0, y: 0 }, W: 1, H: 1, flug: null, prog: 6, komet: 0, tz: 0, leer: true };
+  const strahl = new T.Raycaster(), zeiger = { x: 0, y: 0, cx: 0, cy: 0, neu: false, maus: false };
+  let steuer, cb, uhr, staub, unten = null;
+  const klemme = (v, a, b) => v < a ? a : v > b ? b : v;
+
+  /* ---------- Galerie: Werkbank mit zehn Exponaten in zeitlicher Folge ---------- */
+  function texWand() {                                               // Blaupause an der Rückwand
+    return MB.leinwand(2048, 600, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b141c'); gr.addColorStop(1, '#152a3d'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const linien = (schritt, farbe, breite) => { g.strokeStyle = farbe; g.lineWidth = breite; g.beginPath(); for (let x = 0; x <= w; x += schritt) { g.moveTo(x, 0); g.lineTo(x, h); } for (let y = 0; y <= h; y += schritt) { g.moveTo(0, y); g.lineTo(w, y); } g.stroke(); };
+      linien(40, 'rgba(134,170,203,.09)', 1); linien(200, 'rgba(134,170,203,.2)', 1.5);
+      g.strokeStyle = 'rgba(190,216,238,.4)'; g.lineWidth = 2.5;
+      const kreis = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, PI * 2); g.stroke(); };
+      [200, 160, 44].forEach(r => kreis(330, 330, r));
+      const zahn = (cx, cy, z, ra, rf) => { g.beginPath(); for (let i = 0; i < z; i++) { const p = PI * 2 / z; [[rf, -0.28], [ra, -0.15], [ra, 0.15], [rf, 0.28]].forEach((q, k) => { const a = i * p + q[1] * p, x = cx + Math.cos(a) * q[0], y = cy + Math.sin(a) * q[0]; (i || k) ? g.lineTo(x, y) : g.moveTo(x, y); }); } g.closePath(); g.stroke(); };
+      zahn(1730, 320, 30, 205, 180); kreis(1730, 320, 120); kreis(1730, 320, 36);
+      g.setLineDash([26, 8, 5, 8]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(60, 330); g.lineTo(600, 330); g.moveTo(330, 70); g.lineTo(330, 580); g.moveTo(1470, 320); g.lineTo(1990, 320); g.moveTo(1730, 60); g.lineTo(1730, 580); g.stroke(); g.setLineDash([]);
+      g.lineWidth = 2; g.beginPath(); g.moveTo(640, 476); g.lineTo(1420, 476); g.moveTo(640, 460); g.lineTo(640, 492); g.moveTo(1420, 460); g.lineTo(1420, 492); g.stroke();
+      g.fillStyle = 'rgba(214,232,247,.5)'; g.font = '400 84px "Old Standard TT", Georgia, serif'; g.fillText('Meilensteine der Technik', 640, 345);
+      g.font = '500 38px "Barlow Condensed", "Arial Narrow", sans-serif'; g.fillText('WILHELM MAYBACH, KONSTRUKTIONEN 1876–1929', 646, 402);
+      g.font = 'italic 400 34px "Old Standard TT", Georgia, serif'; g.fillText('53 Jahre', 980, 462);
+    });
+  }
+  SZ.baueGalerie = () => {
+    const root = SZ.galerie = new T.Group(); root.visible = false; SZ.szene.add(root);
+    const n = MEILENSTEINE.length, AB = 6.4, lang = n * AB + 8, unsichtbar = new T.MeshBasicMaterial({ visible: false });
+    const holz = new T.MeshStandardMaterial({ map: SZ.texHolz(), roughness: 0.6, metalness: 0.05 }); holz.map.repeat.set(10, 2);
+    const bank = new T.Mesh(new T.BoxGeometry(lang, 1, 13), holz); bank.position.set(0, -0.5, 0.5); bank.receiveShadow = true; root.add(bank);
+    const leiste = new T.Mesh(new T.BoxGeometry(lang, 0.16, 0.14), SZ.matMessing); leiste.position.set(0, -0.07, 7.06); root.add(leiste);
+    const schiene = new T.Mesh(new T.BoxGeometry(n * AB, 0.05, 0.18), SZ.matMessing); schiene.position.set(0, 0.025, 4.25); schiene.receiveShadow = true; root.add(schiene);   // Zeitschiene
+    const wt = texWand(), wand = new T.Mesh(new T.PlaneGeometry(104, 30), new T.MeshStandardMaterial({ map: wt, roughness: 0.95, metalness: 0, emissive: 0xffffff, emissiveMap: wt, emissiveIntensity: 0.1 }));
+    wand.position.set(0, 14, -8.2); wand.receiveShadow = true; root.add(wand);
+    const werk = new T.Group(); werk.position.set(0, 0, -7.9); root.add(werk);                 // Räderwerk vor der Wand
+    SZ.raederwerk(werk, [{ z: 34, x: 27, y: 11 }, { z: 18, an: 0, phi: 2.55, messing: true }, { z: 26, an: 0, phi: -0.3 }], 0.55, 0.4, 0.07);
+    SZ.raederwerk(werk, [{ z: 30, x: -42, y: 7 }, { z: 18, an: 0, phi: 0.9 }, { z: 14, an: 0, phi: -0.5, messing: true }], 0.55, 0.4, -0.08);
+    const schirm = new T.MeshStandardMaterial({ color: 0xc9a25a, metalness: 1, roughness: 0.4, side: T.DoubleSide }), birne = new T.MeshStandardMaterial({ color: 0xffe0b0, emissive: 0xffa040, emissiveIntensity: 2.4 });
+    for (let k = -2; k <= 2; k++) {                                                           // Hängelampen
+      const x = k * AB * 2, l = new T.Group(); l.position.set(x, 9.2, -2.6); root.add(l);
+      const seil = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 20, 6), SZ.matDunkel); seil.position.y = 10.3; l.add(seil);
+      const s = new T.Mesh(new T.CylinderGeometry(0.2, 1.05, 0.7, 28, 1, true), schirm); l.add(s);
+      const b = new T.Mesh(new T.SphereGeometry(0.24, 16, 12), birne); b.position.y = -0.25; l.add(b);
+      const f = SZ.funke(0xffb060, 7, 0.42); f.position.y = -0.4; l.add(f);
+    }
+    MEILENSTEINE.forEach((ms, i) => {
+      const x = (i - (n - 1) / 2) * AB, mod = MB.modell(ms.modell), it = { id: ms.id, ms, mod, glanz: 0, dunkel: 0, j: ms.j, art: 'meilensteine' };
+      const halter = it.halter = new T.Group(); halter.position.set(x, 0, 0); root.add(halter);
+      const sockel = new T.Mesh(new T.CylinderGeometry(2.3, 2.45, 0.5, 48), SZ.matDunkel); sockel.position.y = 0.25; sockel.castShadow = true; sockel.receiveShadow = true; halter.add(sockel);
+      const ring = new T.Mesh(new T.TorusGeometry(2.3, 0.05, 8, 64).rotateX(PI / 2), SZ.matMessing); ring.position.y = 0.5; halter.add(ring);
+      const dreh = it.dreh = new T.Group(); dreh.position.y = 0.5; dreh.rotation.y = -0.45; halter.add(dreh);
+      let hoch;
+      if (mod.mitte) {                                               // Luftschiff auf einem Ständer
+        mod.gruppe.position.y = 2.7; dreh.add(mod.gruppe); hoch = 3.4;
+        const st = (a, b, r) => MB.rod(dreh, SZ.matMessing, a, b, r, 8);
+        st([0, 0, 0], [0, 2.22, 0], 0.06); st([-0.85, 2.22, 0], [0.85, 2.22, 0], 0.04);
+        for (const sx of [-0.8, 0.8]) { const w = new T.Mesh(new T.TorusGeometry(0.43, 0.035, 8, 20, PI).rotateZ(PI).rotateY(PI / 2), SZ.matMessing); w.position.set(sx, 2.7, 0); dreh.add(w); }
+      } else { const sk = Math.min(2, 2 / mod.radius); mod.gruppe.scale.setScalar(sk); dreh.add(mod.gruppe); hoch = mod.groesse.y * sk; }
+      const tr = new T.Mesh(new T.CylinderGeometry(2.45, 2.45, hoch + 0.9, 12), unsichtbar); tr.position.y = (hoch + 0.9) / 2; tr.userData.id = ms.id; halter.add(tr); SZ.treffer.meilensteine.push(tr);
+      it.schein = SZ.funke(0xff9a45, 11, 0); it.schein.position.set(0, 0.5 + hoch * 0.45, 0); halter.add(it.schein);
+      const teich = new T.Mesh(new T.PlaneGeometry(12, 12), new T.MeshBasicMaterial({ map: SZ.glimmen, color: 0xffa858, transparent: true, opacity: 0.17, blending: T.AdditiveBlending, depthWrite: false }));
+      teich.rotation.x = -PI / 2; teich.position.y = 0.02; halter.add(teich); it.teich = teich;
+      const marke = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.08, 16), SZ.matMessing); marke.position.set(x, 0.04, 4.25); root.add(marke);
+      SZ.schrift(root, ms.jahr, 'zahl', x, 5.4, 1.25, 0, 0.012);
+      it.anker = new T.Vector3(x, 0.2, 3.1); it.mitte = new T.Vector3(x, 0.5 + hoch * 0.5, 0); it.hoch = hoch;
+      SZ.stuecke.push(it);
+    });
+  };
+
+  /* ---------- Atmosphäre: Staub im Lampenlicht und einzelne Funken ---------- */
+  function bauePartikel() {
+    const n = 420, pos = new Float32Array(n * 3), gr = new Float32Array(n), ph = new Float32Array(n), fa = new Float32Array(n * 3), tempo = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 78; pos[i * 3 + 1] = Math.random() * 24; pos[i * 3 + 2] = (Math.random() - 0.5) * 60;
+      const funke = Math.random() < 0.15; gr[i] = funke ? 0.2 + Math.random() * 0.12 : 0.08 + Math.random() * 0.1; ph[i] = Math.random(); tempo[i] = funke ? 0.5 + Math.random() * 0.8 : 0.04 + Math.random() * 0.12;
+      fa.set(funke ? [1.0, 0.45, 0.12] : [0.5, 0.45, 0.36], i * 3);
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aGroesse', new T.BufferAttribute(gr, 1)); g.setAttribute('aPhase', new T.BufferAttribute(ph, 1)); g.setAttribute('aFarbe', new T.BufferAttribute(fa, 3));
+    const m = new T.ShaderMaterial({
+      uniforms: { uZeit: { value: 0 }, uMass: { value: 1000 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      vertexShader: 'attribute float aGroesse;\nattribute float aPhase;\nattribute vec3 aFarbe;\nuniform float uZeit;\nuniform float uMass;\nvarying vec3 vFarbe;\nvarying float vA;\nvoid main() {\n  vec4 mv = modelViewMatrix * vec4(position, 1.0);\n  gl_Position = projectionMatrix * mv;\n  vA = 0.45 + 0.55 * sin(uZeit * (0.5 + aPhase) + aPhase * 40.0);\n  vFarbe = aFarbe;\n  gl_PointSize = aGroesse * uMass / max(-mv.z, 1.0);\n}',
+      fragmentShader: 'varying vec3 vFarbe;\nvarying float vA;\nvoid main() {\n  float d = length(gl_PointCoord - 0.5) * 2.0;\n  float a = smoothstep(1.0, 0.0, d);\n  gl_FragColor = vec4(vFarbe, a * a * vA);\n}'
+    });
+    staub = new T.Points(g, m); staub.frustumCulled = false; staub.userData.tempo = tempo; SZ.szene.add(staub);
+  }
+
+  /* ---------- Kamera ---------- */
+  const kugel = (th, ph, r) => new T.Vector3(r * Math.sin(ph) * Math.sin(th), r * Math.cos(ph), r * Math.sin(ph) * Math.cos(th));
+  function setze(ziel, th, ph, r) { steuer.target.copy(ziel); SZ.kamera.position.copy(ziel).add(kugel(th, ph, r)); SZ.kamera.lookAt(ziel); }
+  function lage() { const d = SZ.kamera.position.clone().sub(steuer.target), r = d.length(); return { ziel: steuer.target.clone(), th: Math.atan2(d.x, d.z), ph: Math.acos(klemme(d.y / r, -1, 1)), r }; }
+  function fliege(p, dauer) {                                        // sanfte Kamerafahrt zu einer Lage
+    if (RUHE) { setze(p.ziel, p.th, p.ph, p.r); steuer.update(); Z.flug = null; return; }
+    const a = lage(); let dth = (p.th - a.th) % (2 * PI); if (dth > PI) dth -= 2 * PI; if (dth < -PI) dth += 2 * PI;
+    Z.flug = { a, b: p, dth, t: 0, dauer: dauer || 1.9, bogen: Math.min(14, a.ziel.distanceTo(p.ziel) * 0.45) };
+  }
+  const _k = new T.PerspectiveCamera(), _v = new T.Vector3();
+  function passe(ziel, th, ph, punkte, rMin, rMax) {                 // kleinster Abstand, bei dem alle Punkte in den freien Bildbereich passen
+    const gx = Math.max(0.25, ((Z.W - Z.rand.l - Z.rand.r) / 2 - 20) / (Z.W / 2)), gy = Math.max(0.25, ((Z.H - Z.rand.t - Z.rand.b) / 2 - 14) / (Z.H / 2));
+    _k.fov = SZ.kamera.fov; _k.aspect = Z.W / Z.H; _k.near = 0.5; _k.far = 900; _k.updateProjectionMatrix();
+    let lo = rMin, hi = rMax;
+    for (let i = 0; i < 18; i++) {
+      const r = (lo + hi) / 2; _k.position.copy(ziel).add(kugel(th, ph, r)); _k.lookAt(ziel); _k.updateMatrixWorld(true);
+      let ok = true; for (const p of punkte) { _v.copy(p).project(_k); if (Math.abs(_v.x) > gx || _v.y > gy || _v.y < (p.luft || 0) / (Z.H / 2) - gy || _v.z > 1) { ok = false; break; } }   // luft: Platz in Pixeln unter dem Punkt (Schildchen)
+      if (ok) hi = r; else lo = r;
+    }
+    return hi;
+  }
+  const hochkant = () => Z.W / Z.H < 0.85;
+  function posUebersicht() {
+    if (Z.modus === 'karte') { const ziel = new T.Vector3(0.6, 0.4, 1.0), th = 0.2, ph = hochkant() ? 0.78 : 0.98; return { ziel, th, ph, r: passe(ziel, th, ph, SZ.eckenKarte, 20, 320) }; }
+    const eng = hochkant(), ziel = new T.Vector3(eng ? SZ.stuecke[1].mitte.x : -4, 1.8, 0.5), th = eng ? -0.5 : -0.66, ph = 1.2;
+    return { ziel, th, ph, r: passe(ziel, th, ph, eng ? SZ.eckenGalerie.slice(0, 12) : SZ.eckenGalerie, 14, 320) };
+  }
+  function posStueck(it) {                                           // Nahaufnahme; rückt ab, wenn die freie Bildfläche klein ist
+    const m = it.mitte;
+    if (it.st) {                                                     // Station: Teller mit Modell, das Schildchen sitzt direkt daneben
+      const th = it.st.cam.th, ph = it.st.cam.ph, R = it.schwebt ? 2.5 : 1.5;
+      const huelle = [[R, 0, 0], [-R, 0, 0], [0, R * 0.75, 0], [0, -R * 0.75, 0], [0, 0, R], [0, 0, -R]].map(d => new T.Vector3(m.x + d[0], m.y + d[1], m.z + d[2]));
+      return { ziel: m, th, ph, r: Math.max(it.st.cam.r, passe(m, th, ph, huelle, 5, 90)) };
+    }
+    // Exponat: Modell, Sockel und Schildchen bilden zusammen das Bild und stehen mittig in der freien Fläche
+    const th = -0.4, ph = 1.2, basis = 9.5 + it.hoch * 1.5, R = Math.max(2.5, it.hoch * 0.62), oben = 0.5 + it.hoch, schild = it.anker.clone(); schild.luft = 36;
+    const huelle = [new T.Vector3(m.x + R, m.y, 0), new T.Vector3(m.x - R, m.y, 0), new T.Vector3(m.x, m.y, R), new T.Vector3(m.x, m.y, -R), new T.Vector3(m.x, oben + 0.2, 0), new T.Vector3(m.x, oben - 0.1 * it.hoch, -0.8 * R), schild];
+    const ziel = m.clone(), halb = Math.tan(SZ.kamera.fov * PI / 360); let r = basis;
+    for (let n = 0; n < 4; n++) {                                    // Bildmitte auf die Mitte zwischen Modellspitze und Schildchen nachführen
+      r = Math.max(basis, passe(ziel, th, ph, huelle, 5, 90));
+      _k.position.copy(ziel).add(kugel(th, ph, r)); _k.lookAt(ziel); _k.updateMatrixWorld(true);
+      let lo = Infinity, hi = -Infinity; for (const p of huelle) { _v.copy(p).project(_k); lo = Math.min(lo, _v.y - (p.luft || 0) / (Z.H / 2)); hi = Math.max(hi, _v.y); }
+      ziel.y = klemme(ziel.y + (lo + hi) / 2 * r * halb / Math.sin(ph), 0, oben);
+    }
+    return { ziel, th, ph, r: Math.max(basis, passe(ziel, th, ph, huelle, 5, 90)) };
+  }
+  const finde = id => SZ.pins.find(p => p.id === id) || SZ.stuecke.find(s => s.id === id) || null;
+  const aktive = () => Z.modus === 'karte' ? SZ.pins : SZ.stuecke;
+
+  /* ---------- Eingabe ---------- */
+  function treffer(x, y) {
+    strahl.setFromCamera({ x: x / Z.W * 2 - 1, y: -(y / Z.H) * 2 + 1 }, SZ.kamera);
+    const h = strahl.intersectObjects(SZ.treffer[Z.modus], false); return h.length ? h[0].object.userData.id : null;
+  }
+  function steuerung(canvas) {
+    steuer = new T.OrbitControls(SZ.kamera, canvas);
+    Object.assign(steuer, { enableDamping: true, dampingFactor: 0.08, screenSpacePanning: false, minDistance: 5, maxDistance: 130, minPolarAngle: 0.12, maxPolarAngle: 1.45, rotateSpeed: 0.6, zoomSpeed: 0.85, panSpeed: 0.8, autoRotate: !RUHE, autoRotateSpeed: 0.22 });
+    steuer.addEventListener('start', () => { Z.flug = null; Z.leer = false; Z.gerahmt = false; steuer.autoRotate = false; cb.eingriff(); });
+    canvas.parentNode.addEventListener('wheel', e => { steuer.zoomSpeed = klemme(Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1) * 0.022, 0.15, 3); }, { capture: true, passive: true });
+    canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); zeiger.x = e.clientX - r.left; zeiger.y = e.clientY - r.top; zeiger.cx = e.clientX; zeiger.cy = e.clientY; zeiger.neu = true; zeiger.maus = e.pointerType === 'mouse' && e.buttons === 0; });
+    canvas.addEventListener('pointerleave', () => { zeiger.neu = false; if (Z.schwebt) { Z.schwebt = null; canvas.style.cursor = ''; cb.schweben(null); } });
+    canvas.addEventListener('pointerdown', e => { steuer.zoomSpeed = 1; unten = { x: e.clientX, y: e.clientY, t: performance.now() }; cb.schweben(null); });
+    canvas.addEventListener('pointerup', e => {
+      if (!unten) return; const kurz = Math.hypot(e.clientX - unten.x, e.clientY - unten.y) < 7 && performance.now() - unten.t < 700; unten = null;
+      if (kurz) { const r = canvas.getBoundingClientRect(), id = treffer(e.clientX - r.left, e.clientY - r.top); if (id) cb.wahl(id); }
+    });
+  }
+  function marken(box) {                                             // Schildchen als echte Schaltflächen, per Tastatur erreichbar
+    const mach = (it, html, art) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'marke'; b.innerHTML = html; b.hidden = art !== Z.modus;
+      b.addEventListener('click', () => cb.wahl(it.id));
+      b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') Z.schwebt = it.id; }); b.addEventListener('pointerleave', () => { if (Z.schwebt === it.id) Z.schwebt = null; });
+      b.addEventListener('focus', () => { Z.schwebt = it.id; }); b.addEventListener('blur', () => { if (Z.schwebt === it.id) Z.schwebt = null; });
+      box.appendChild(b); it.el = b; it.art = art;
+    };
+    SZ.pins.forEach(p => mach(p, '<b>' + p.st.ort + '</b><i>' + p.st.zeitraum.slice(0, 4) + '</i>', 'karte'));
+    SZ.stuecke.forEach(s => mach(s, '<b>' + s.ms.name + '</b>', 'meilensteine'));
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => SZ.pins.forEach(p => { p.bw = 0; }));   // Breiten neu messen, wenn die Schrift nachlädt
+  }
+
+  function entzerre() {                                              // Schildchen der Karte, die sich überdecken, senkrecht auseinanderschieben
+    const s = SZ.pins.filter(p => p.ls && p.bw).map(p => { const se = p.st.pin.seite; return { p, w: p.bw, l: se > 0 ? p.lx : se < 0 ? p.lx - p.bw : p.lx - p.bw / 2, o: se ? p.ly - 13 : p.ly }; }).sort((a, b) => a.o - b.o);
+    for (let n = 0; n < 2; n++) for (let i = 1; i < s.length; i++) for (let j = 0; j < i; j++) {
+      const a = s[j], b = s[i]; if (a.l < b.l + b.w + 4 && b.l < a.l + a.w + 4) { const d = a.o + 28 - b.o; if (d > 0 && d <= 28) { a.o -= d / 2; b.o += d / 2; } }
+    }
+    for (const q of s) q.p.ly = q.p.st.pin.seite ? q.o + 13 : q.o;
+  }
+
+  /* ---------- Bildschleife ---------- */
+  function bild() {
+    const dt = Math.min(uhr.getDelta(), 0.1), t = uhr.elapsedTime, kam = SZ.kamera;
+    if (Z.flug) {
+      const f = Z.flug; f.t += dt / f.dauer; const k = f.t >= 1 ? 1 : f.t < 0.5 ? 4 * f.t * f.t * f.t : 1 - Math.pow(-2 * f.t + 2, 3) / 2;
+      setze(_v.copy(f.a.ziel).lerp(f.b.ziel, k), f.a.th + f.dth * k, f.a.ph + (f.b.ph - f.a.ph) * k, f.a.r + (f.b.r - f.a.r) * k + Math.sin(k * PI) * f.bogen);
+      if (f.t >= 1) { Z.flug = null; steuer.update(); }
+    } else {
+      if (steuer.autoRotate) { const az = steuer.getAzimuthalAngle(); if (az > 0.42) steuer.autoRotateSpeed = 0.22; else if (az < -0.02) steuer.autoRotateSpeed = -0.22; }
+      steuer.update();
+      const g = Z.modus === 'karte' ? [20, 26, 8] : [36, 9, 9], z = steuer.target; z.x = klemme(z.x, -g[0], g[0]); z.z = klemme(z.z, -g[1], g[1]); z.y = klemme(z.y, -0.5, g[2]);
+    }
+    const kq = Math.min(1, dt * 5); Z.vo.x += ((Z.rand.r - Z.rand.l) / 2 - Z.vo.x) * kq; Z.vo.y += ((Z.rand.b - Z.rand.t) / 2 - Z.vo.y) * kq;
+    kam.setViewOffset(Z.W, Z.H, Z.vo.x, Z.vo.y, Z.W, Z.H);
+
+    if (zeiger.neu) {                                                // Hover: Strahl in die Szene
+      zeiger.neu = false;
+      if (zeiger.maus) { const id = treffer(zeiger.x, zeiger.y); if (id !== Z.schwebt || id) { Z.schwebt = id; steuer.domElement.style.cursor = id ? 'pointer' : ''; cb.schweben(id, zeiger.cx, zeiger.cy); } }
+    }
+    for (const it of aktive()) {
+      const zg = it.id === Z.schwebt ? 1 : 0, gew = it.id === Z.wahl ? 1 : 0, zd = Z.jahr !== null && it.j > Z.jahr + 0.01 && it.id !== Z.wahl ? 1 : 0;
+      it.glanz += (zg - it.glanz) * Math.min(1, dt * 9); it.dunkel += (zd - it.dunkel) * Math.min(1, dt * 5);
+      MB.leuchten(it.mod, it.glanz, it.dunkel);
+      it.wahl = (it.wahl || 0) + (gew - (it.wahl || 0)) * Math.min(1, dt * 6);
+      it.schein.material.opacity = Math.max(it.glanz * 0.32, it.wahl * 0.16) * (1 - it.dunkel);
+      if (it.teich) it.teich.material.opacity = (0.15 + Math.max(it.glanz, it.wahl) * 0.22) * (1 - 0.8 * it.dunkel);
+      if (!RUHE) { if (it.mod.tick) it.mod.tick(dt * (1 - 0.85 * it.dunkel)); if (it.dreh && it.id === Z.wahl) it.dreh.rotation.y += dt * 0.28; }
+      if (it.st) { it.mass = klemme(kam.position.distanceTo(it.kopf) / 42, 1, it.schwebt ? 1.5 : 1.9); it.halter.scale.setScalar(it.mass); }
+      if (it.el) {                                                   // Schildchen an die Bildposition setzen
+        const seite = it.st ? it.st.pin.seite : 0;                    // -1 links vom Teller, 1 rechts, 0 darunter
+        if (!it.st) _v.copy(it.anker); else if (seite) _v.set(it.kopf.x, it.kopf.y + 0.2 * it.mass, it.kopf.z); else _v.set(it.kopf.x, it.kopf.y - (it.schwebt ? 0.95 : 0.32) * it.mass, it.kopf.z);
+        _v.project(kam); let x = (_v.x * 0.5 + 0.5) * Z.W; const y = (-_v.y * 0.5 + 0.5) * Z.H;
+        if (it.st) {                                                 // neben den Teller setzen; am Bildrand rückt das Schildchen höchstens bis über den Teller herein
+          const rad = 1.22 * it.mass * Z.H / (2 * Math.tan(kam.fov * PI / 360) * kam.position.distanceTo(it.kopf)), re = Z.W - Z.rand.r - 6;
+          if (!it.bw) it.bw = it.el.offsetWidth; const w = it.bw;
+          if (seite > 0) x = Math.max(x - rad, Math.min(x + rad + 8, re - w));
+          else if (seite < 0) x = Math.min(x + rad, Math.max(x - rad - 8, w + 6));
+          else x = Math.max(x - rad, Math.min(x + rad, Math.max(w / 2 + 6, Math.min(x, re - w / 2))));
+        }
+        it.lx = x; it.ly = y; it.ls = _v.z < 1 && x > -80 && x < Z.W + 80 && y > -40 && y < Z.H + 40;
+      }
+    }
+    if (Z.modus === 'karte') entzerre();
+    for (const it of aktive()) if (it.el) {
+      const seite = it.st ? it.st.pin.seite : 0;
+      it.el.style.visibility = it.ls ? 'visible' : 'hidden';
+      if (it.ls) it.el.style.transform = 'translate(' + it.lx.toFixed(1) + 'px,' + it.ly.toFixed(1) + 'px) translate(' + (seite > 0 ? '0,-50%' : seite < 0 ? '-100%,-50%' : '-50%,0') + ')';
+      it.el.classList.toggle('aktiv', it.id === Z.wahl); it.el.classList.toggle('fern', it.dunkel > 0.5);
+    }
+    if (Z.modus === 'karte') {
+      let zielP = SZ.boegen.length; if (Z.jahr !== null) { zielP = 0; for (const b of SZ.boegen) if (b.jahr <= Z.jahr + 0.01) zielP++; }
+      Z.prog += klemme(zielP - Z.prog, -dt * 4, dt * 0.9);
+      let hell = 0;
+      SZ.boegen.forEach((b, i) => { b.f = klemme(Z.prog - i, 0, 1); const n = Math.floor(b.f * b.seg); b.rohr.geometry.setDrawRange(0, n * 36); b.faden.geometry.setDrawRange(0, n ? n + 1 : 0); hell += b.f * b.laenge; });
+      Z.komet = hell > 0.4 && !RUHE ? (Z.komet + dt * 7) % (hell + 5) : -1;
+      SZ.komet.forEach((fu, k) => {                                  // Lichtpunkt, der den beleuchteten Weg abfährt
+        let s = Z.komet - k * 0.3, sicht = false;
+        if (s >= 0 && s <= hell) for (const b of SZ.boegen) { const l = b.f * b.laenge; if (s <= l) { if (l > 0.01) { b.kurve.getPointAt(Math.min(1, s / b.laenge), fu.position); sicht = true; } break; } s -= l; }
+        fu.visible = sicht;
+      });
+      for (const p of SZ.pins) {
+        const m = p.ring.material;
+        if (p.id === Z.wahl) { const u = (t * 0.55) % 1; p.ring.scale.setScalar(1 + u * 3); m.opacity = (1 - u) * 0.6; } else m.opacity = Math.max(0, m.opacity - dt * 2);
+        if (p.schwebt && !RUHE) { p.halter.position.y = p.kopf.y + Math.sin(t * 0.7) * 0.12; p.mod.gruppe.rotation.y = 0.5 + Math.sin(t * 0.21) * 0.3; }
+      }
+    }
+    if (!RUHE) {
+      Z.tz += dt; for (const e of SZ.raeder) e.rotor.rotation.z = e.winkel(Z.tz);
+      const p = staub.geometry.attributes.position, a = p.array, tempo = staub.userData.tempo;
+      for (let i = 0; i < tempo.length; i++) { a[i * 3 + 1] += tempo[i] * dt; a[i * 3] += Math.sin(t * 0.4 + i) * dt * 0.12; if (a[i * 3 + 1] > 24) a[i * 3 + 1] = 0; }
+      p.needsUpdate = true; staub.material.uniforms.uZeit.value = t;
+    }
+    SZ.renderer.render(SZ.szene, kam);
+  }
+
+  /* ---------- Schnittstelle zur Oberfläche ---------- */
+  SZ.groesse = () => {
+    const c = SZ.renderer.domElement, w = Math.max(1, c.clientWidth), h = Math.max(1, c.clientHeight);
+    if (w === Z.W && h === Z.H) return; Z.W = w; Z.H = h;
+    SZ.renderer.setSize(w, h, false); SZ.kamera.aspect = w / h; SZ.kamera.updateProjectionMatrix();
+    if (staub) staub.material.uniforms.uMass.value = h * SZ.renderer.getPixelRatio() / (2 * Math.tan(SZ.kamera.fov * PI / 360));
+  };
+  SZ.rand = r => { Object.assign(Z.rand, r); };
+  SZ.passeAn = () => {                                               // nach Größenänderung neu einpassen, solange niemand die Ansicht selbst verstellt hat
+    const it = Z.gerahmt && Z.wahl && finde(Z.wahl), p = Z.flug ? null : Z.leer && !Z.wahl ? posUebersicht() : it && it.art === Z.modus ? posStueck(it) : null;
+    if (p) { setze(p.ziel, p.th, p.ph, p.r); steuer.update(); }
+  };
+  SZ.jahr = y => { Z.jahr = y; };
+  SZ.schwebe = id => { Z.schwebt = id; };
+  SZ.uebersicht = () => { Z.wahl = null; Z.leer = true; fliege(posUebersicht(), 1.7); };
+  SZ.waehle = (id, o) => {
+    Z.wahl = id; Z.leer = false; if (steuer) steuer.autoRotate = false;
+    const it = id && finde(id); Z.gerahmt = false; if (it && it.art === Z.modus && !(o && o.ohneFlug)) { Z.gerahmt = true; fliege(posStueck(it), o && o.dauer); }
+  };
+  SZ.ansicht = v => {                                                // Wechsel zwischen Karte und Galerie
+    Z.modus = v; SZ.karte.visible = v === 'karte'; SZ.galerie.visible = v !== 'karte';
+    for (const it of SZ.pins.concat(SZ.stuecke)) if (it.el) it.el.hidden = it.art !== v;
+    steuer.maxPolarAngle = v === 'karte' ? 1.45 : 1.5; Z.wahl = null; Z.schwebt = null; Z.flug = null; steuer.autoRotate = false;
+    const p = posUebersicht(); setze(p.ziel, p.th, p.ph, p.r); steuer.update();
+  };
+  SZ.start = (canvas, etiketten, rueckruf) => {
+    cb = rueckruf; SZ.grund(canvas); SZ.baueKarte(); SZ.baueGalerie(); bauePartikel();
+    SZ.pins.forEach(p => { p.j = p.st.von; p.art = 'karte'; });
+    const a = G.W / 2 + 1.4, b = G.D / 2 + 1.4;
+    SZ.eckenKarte = [[-a, -b], [a, -b], [a, b], [-a, b]].map(e => new T.Vector3(e[0], -0.3, e[1])).concat(SZ.pins.map(p => p.kopf.clone().add(new T.Vector3(0, 3.2, 0))));
+    SZ.eckenGalerie = []; SZ.stuecke.forEach(s => { const x = s.halter.position.x; SZ.eckenGalerie.push(new T.Vector3(x - 2.6, 0, 3.4), new T.Vector3(x + 2.6, 0, -2.6), new T.Vector3(x, s.hoch + 1.3, 0)); });
+    steuerung(canvas); marken(etiketten); SZ.groesse();
+    const p = posUebersicht(); setze(p.ziel, p.th, p.ph, p.r); steuer.update();
+    uhr = new T.Clock(); SZ.renderer.setAnimationLoop(bild);
+  };
+})();
+</script>
+<script>
+/* ===== Oberfläche: Zustand, Info-Tafel, Zeitstrahl, Tour, Ansichtswechsel ===== */
+(() => {
+  const $ = id => document.getElementById(id);
+  const J0 = 1846, J1 = 1930, pz = j => (j - J0) / (J1 - J0) * 100;
+  const Z = { ansicht: 'karte', wahl: null, jahr: null, ev: -1, spielt: false, tafel: false, zeit: null, drei: false, lauf: 0 };
+  const flach = () => window.innerHeight <= 540 && window.innerWidth >= 600;   // Querformat am Handy: Tafel als Spalte rechts
+  const breit = () => window.innerWidth >= 860 || flach();
+  const RUHE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const station = id => STATIONEN.find(s => s.id === id), meilenstein = id => MEILENSTEINE.find(m => m.id === id);
+  const artVon = id => station(id) ? 'karte' : meilenstein(id) ? 'meilensteine' : null;
+  const el = { tafel: $('tafel'), ticker: $('ticker'), jahr: $('jahr'), regler: $('regler'), nadel: $('nadel'), spiel: $('spiel'), tipp: $('tipp'), auftakt: $('auftakt'), blende: $('blende') };
+  const punkte = [];
+
+  /* ---------- Info-Tafel ---------- */
+  const abschnitt = (titel, text) => text ? '<section><h3>' + titel + '</h3><p>' + text + '</p></section>' : '';
+  function fuelleTafel(id) {
+    const art = artVon(id), ist = art === 'karte', o = ist ? station(id) : meilenstein(id), liste = ist ? STATIONEN : MEILENSTEINE, nr = liste.indexOf(o);
+    $('t-art').textContent = ist ? 'Station' : 'Meilenstein'; $('t-blatt').textContent = (nr + 1) + ' von ' + liste.length;
+    $('t-zeit').textContent = ist ? o.zeitraum : o.jahr;
+    $('t-drittes').textContent = ist ? 'Exponat' : 'Bedeutung'; $('t-exponat').textContent = ist ? o.modellName : o.kurz;
+    $('t-ort').textContent = ist ? o.ort : o.name; $('t-titel').textContent = ist ? o.titel : o.ort + ', ' + o.jahr;
+    let h = abschnitt('Lebensphase', o.phase) + abschnitt('Technische Innovation', o.innovation) + abschnitt('Historischer Kontext', o.kontext);
+    if (o.zitat) h += '<figure class="zitat"><blockquote>„' + o.zitat.text + '“</blockquote><figcaption>' + o.zitat.von + '</figcaption></figure>';
+    h += abschnitt('Ingenieursethos', o.ethos) + abschnitt('Einfluss auf die Mobilität von heute', o.einfluss);
+    if (o.daten) h += '<section><h3>' + (o.datenTitel || 'Kenndaten') + '</h3><dl>' + o.daten.map(d => '<div><dt>' + d[0] + '</dt><dd>' + d[1] + '</dd></div>').join('') + '</dl></section>';
+    const chip = (zid, jahr, name) => '<button type="button" data-geh="' + zid + '"><i>' + jahr + '</i>' + name + '</button>';
+    if (ist && o.meilensteine.length) h += '<section><h3>Meilensteine dieser Station</h3><div class="chips">' + o.meilensteine.map(m => { const q = meilenstein(m); return chip(q.id, q.jahr, q.name); }).join('') + '</div></section>';
+    if (!ist) { const s = station(o.station); h += '<section><h3>Station auf der Karte</h3><div class="chips">' + chip(s.id, s.zeitraum, s.ort) + '</div></section>'; }
+    $('t-inhalt').innerHTML = h; $('t-inhalt').scrollTop = 0;
+    const zur = $('t-zurueck'), wei = $('t-weiter');
+    zur.textContent = ist ? 'Vorherige Station' : 'Vorheriger Meilenstein'; wei.textContent = ist ? 'Nächste Station' : 'Nächster Meilenstein';
+    zur.disabled = nr === 0; wei.disabled = nr === liste.length - 1;
+    zur.dataset.geh = nr > 0 ? liste[nr - 1].id : ''; wei.dataset.geh = nr < liste.length - 1 ? liste[nr + 1].id : '';
+    el.tafel.dataset.id = id;
+  }
+  function oeffneTafel(id) {
+    fuelleTafel(id);
+    if (!Z.tafel) { Z.tafel = true; el.tafel.hidden = false; requestAnimationFrame(() => el.tafel.classList.add('auf')); }
+    zeigeAuftakt();
+  }
+  function schliesseTafel() {
+    if (!Z.tafel) return; Z.tafel = false; el.tafel.classList.remove('auf');
+    setTimeout(() => { if (!Z.tafel) el.tafel.hidden = true; }, 320); zeigeAuftakt();
+  }
+  function zeigeAuftakt() { el.auftakt.classList.toggle('weg', !!(Z.wahl || Z.spielt || Z.jahr !== null || Z.tafel || Z.erkundet || Z.ansicht !== 'karte')); messe(); }
+
+  /* Freie Bildfläche an die Bühne melden: Kopfzeile, Zeitstrahl und Tafel verdecken Teile des Bildes */
+  function frei() {
+    const W = window.innerWidth, H = window.innerHeight, r = { l: 0, r: 0, t: $('kopf').offsetHeight + 8, b: H - $('zeit').offsetTop }, auf = !el.auftakt.classList.contains('weg');
+    if (auf && flach()) r.l = el.auftakt.offsetLeft + el.auftakt.offsetWidth;                                       // im flachen Querformat steht die Einführung neben dem Bild
+    else if (auf && !breit()) r.t = el.auftakt.offsetTop + el.auftakt.offsetHeight;                                 // am Handy im Hochformat liegt sie darüber
+    if (Z.tafel) { if (breit()) r.r = W - el.tafel.offsetLeft + 6; else r.b = H - el.tafel.offsetTop + 4; }
+    return r;
+  }
+  function messe() {
+    document.body.classList.toggle('tafel-auf', Z.tafel);
+    document.body.style.setProperty('--zeit-h', $('zeit').offsetHeight + 'px');
+    if (!Z.drei) return;
+    const r = frei();
+    document.body.style.setProperty('--frei-r', r.r + 'px'); document.body.style.setProperty('--frei-b', r.b + 'px');   // Schildchen enden an Tafel und Zeitstrahl
+    SZ.rand(r);
+  }
+
+  /* ---------- Zeitstrahl ---------- */
+  function baueStrahl() {
+    const ph = $('phasen'), pk = $('punkte'), sk = $('skala');
+    STATIONEN.forEach((s, i) => {
+      const d = document.createElement('div'), bis = i < STATIONEN.length - 1 ? STATIONEN[i + 1].von : J1;
+      d.className = 'phase'; d.style.left = pz(s.von) + '%'; d.style.width = (pz(bis) - pz(s.von)) + '%'; d.dataset.id = s.id; d.innerHTML = '<span>' + s.ort + '</span>'; ph.appendChild(d);
+    });
+    const reihen = [-9, -9, -9];
+    EREIGNISSE.forEach((e, i) => {
+      let r = 0; while (r < 2 && e.j - reihen[r] < 1.3) r++; reihen[r] = e.j;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'punkt r' + r + (e.ms ? ' ms' : ''); b.style.left = pz(e.j) + '%';
+      b.setAttribute('aria-label', Math.floor(e.j) + ': ' + e.text);
+      b.addEventListener('click', () => { pausiere(); geheZu(i, { tafel: true }); });
+      b.addEventListener('pointerenter', ev => zeigeTipp('<b>' + Math.floor(e.j) + '</b>' + e.text, ev.clientX, b.getBoundingClientRect().top - 46));
+      b.addEventListener('pointerleave', () => zeigeTipp(null));
+      pk.appendChild(b); punkte.push(b);
+    });
+    for (const j of [1846, 1850, 1860, 1870, 1880, 1890, 1900, 1910, 1920, 1929]) {
+      const t = document.createElement('span'); t.style.left = pz(j === 1929 ? 1930 : j) + '%'; t.textContent = j; if (j === 1846) t.className = 'anfang'; if (j === 1929) t.className = 'ende'; sk.appendChild(t);
+    }
+    el.regler.addEventListener('input', () => { pausiere(); const j = parseFloat(el.regler.value); setzeJahr(j); folge(ereignisBei(j), {}); });
+    el.regler.addEventListener('keydown', e => {                    // Pfeiltasten springen von Ereignis zu Ereignis
+      const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0; if (!d) return;
+      e.preventDefault(); pausiere(); schrittEreignis(d);
+    });
+  }
+  function passePhasen() { $('phasen').querySelectorAll('.phase').forEach(p => { const s = p.firstChild; s.style.visibility = 'visible'; s.style.visibility = s.scrollWidth > p.clientWidth + 1 ? 'hidden' : 'visible'; }); }
+  const ereignisBei = j => { let k = -1; for (let i = 0; i < EREIGNISSE.length; i++) if (EREIGNISSE[i].j <= j + 0.001) k = i; return k; };
+  function zeigeJahr(j) {                                            // Nadel, Jahreszahl und Bühne nachführen
+    el.jahr.textContent = j === null ? '1846–1929' : Math.floor(j);
+    el.nadel.style.left = pz(j === null ? J0 : j) + '%'; el.nadel.classList.toggle('ruht', j === null);
+    if (j !== null && document.activeElement !== el.regler) el.regler.value = j;
+    el.regler.setAttribute('aria-valuetext', j === null ? 'Gesamter Lebensweg' : 'Jahr ' + Math.floor(j));
+    $('phasen').querySelectorAll('.phase').forEach(p => { const s = station(p.dataset.id); p.classList.toggle('jetzt', j !== null && j >= s.von && j < (STATIONEN[STATIONEN.indexOf(s) + 1] || { von: J1 }).von); });
+    punkte.forEach((b, i) => b.classList.toggle('war', j !== null && EREIGNISSE[i].j <= j + 0.001));
+    if (Z.drei) SZ.jahr(j);
+  }
+  function setzeJahr(j, weich) {
+    cancelAnimationFrame(Z.lauf);
+    if (j === null || !weich || RUHE || Z.jahr === null) { Z.jahr = j; zeigeJahr(j); return; }
+    const von = Z.jahr, t0 = performance.now(), dauer = Math.min(1400, 500 + Math.abs(j - von) * 60);
+    const tick = t => { const k = Math.max(0, Math.min(1, (t - t0) / dauer)), e = 1 - Math.pow(1 - k, 3); Z.jahr = k < 1 ? von + (j - von) * e : j; zeigeJahr(Z.jahr); if (k < 1) Z.lauf = requestAnimationFrame(tick); };
+    Z.lauf = requestAnimationFrame(tick);
+  }
+  function zeigeTicker(i) {
+    Z.ev = i; punkte.forEach((b, k) => b.classList.toggle('jetzt', k === i));
+    if (i < 0) { el.ticker.innerHTML = Z.ansicht === 'karte' ? 'Tour starten oder eine Station auf der Karte wählen.' : 'Tour starten oder ein Exponat wählen.'; return; }
+    const e = EREIGNISSE[i]; el.ticker.innerHTML = (e.ms ? '<em>Meilenstein</em>' : '') + e.text + '<span>' + station(e.st).ort + '</span>';
+  }
+  /* Auswahl dem Ereignis i nachführen (ohne das Jahr zu ändern) */
+  function folge(i, o) {
+    if (i === Z.ev && !o.erzwinge) return; zeigeTicker(i); if (i < 0) return;
+    const e = EREIGNISSE[i]; let id = e.st;
+    if (Z.ansicht === 'meilensteine') { let k = i; while (k >= 0 && !EREIGNISSE[k].ms) k--; if (k < 0) return; id = EREIGNISSE[k].ms; }
+    if (id !== Z.wahl) { Z.wahl = id; if (Z.tafel || o.tafel) oeffneTafel(id); else zeigeAuftakt(); if (Z.drei) SZ.waehle(id, {}); }
+    else if (o.tafel && !Z.tafel) oeffneTafel(id);
+  }
+  function geheZu(i, o) { setzeJahr(EREIGNISSE[i].j, true); folge(i, Object.assign({ erzwinge: true }, o)); }
+  function schrittEreignis(d) {
+    const liste = stopps(), jetzt = Z.jahr === null ? -1 : ereignisBei(Z.jahr);
+    let ziel = d > 0 ? liste.find(k => k > jetzt) : [...liste].reverse().find(k => k < jetzt);
+    if (ziel === undefined) ziel = d > 0 ? liste[liste.length - 1] : liste[0];
+    geheZu(ziel, {});
+  }
+  const stopps = () => EREIGNISSE.map((e, i) => i).filter(i => Z.ansicht === 'karte' || EREIGNISSE[i].ms);
+
+  /* ---------- Tour ---------- */
+  function spiele() {
+    if (Z.spielt) { pausiere(); return; }
+    const liste = stopps(), jetzt = Z.jahr === null ? -1 : ereignisBei(Z.jahr); let n = liste.findIndex(k => k > jetzt); if (n < 0) n = 0;
+    Z.spielt = true; el.spiel.classList.add('laeuft'); el.spiel.setAttribute('aria-label', 'Tour anhalten'); $('spiel-text').textContent = 'Anhalten'; zeigeAuftakt();
+    const schritt = () => {
+      if (!Z.spielt) return; if (n >= liste.length) { pausiere(); return; }
+      const vorher = Z.wahl; geheZu(liste[n], { tafel: breit() && !Z.tafelZu }); n++;
+      Z.zeit = setTimeout(schritt, (Z.ansicht === 'karte' ? 3300 : 5200) + (Z.wahl !== vorher ? 1500 : 0));
+    };
+    schritt();
+  }
+  function pausiere() {
+    if (!Z.spielt) return; Z.spielt = false; clearTimeout(Z.zeit);
+    el.spiel.classList.remove('laeuft'); el.spiel.setAttribute('aria-label', 'Tour abspielen'); $('spiel-text').textContent = 'Tour'; zeigeAuftakt();
+  }
+
+  /* ---------- Auswahl und Ansicht ---------- */
+  function waehle(id, o) {                                           // Station oder Meilenstein öffnen
+    const art = artVon(id); if (!art) return;
+    if (art !== Z.ansicht) { wechsle(art, () => waehle(id, o)); return; }
+    const i = art === 'karte' ? EREIGNISSE.findIndex(e => e.st === id) : EREIGNISSE.findIndex(e => e.ms === id);
+    Z.wahl = id; setzeJahr(EREIGNISSE[i].j, true); zeigeTicker(i);
+    if (!o || o.tafel !== false) { Z.tafelZu = false; oeffneTafel(id); } else zeigeAuftakt();
+    if (Z.drei) SZ.waehle(id, {});
+  }
+  function gesamt() {
+    pausiere(); Z.wahl = null; Z.erkundet = false; schliesseTafel(); setzeJahr(null); zeigeTicker(-1); el.regler.value = J0;
+    if (Z.drei) { SZ.waehle(null); SZ.uebersicht(); } zeigeAuftakt();
+  }
+  function wechsle(v, danach) {                                      // Karte ↔ Meilensteine mit kurzer Abblende
+    if (v === Z.ansicht) { if (danach) danach(); return; }
+    pausiere(); el.blende.classList.add('dunkel');
+    setTimeout(() => {
+      Z.ansicht = v; Z.wahl = null; Z.erkundet = false; schliesseTafel(); setzeJahr(null); el.regler.value = J0;
+      document.body.dataset.ansicht = v;
+      $('ansicht-karte').setAttribute('aria-pressed', v === 'karte'); $('ansicht-meilensteine').setAttribute('aria-pressed', v !== 'karte');
+      punkte.forEach((b, i) => { b.disabled = v !== 'karte' && !EREIGNISSE[i].ms; });
+      zeigeTicker(-1); zeigeAuftakt();
+      if (Z.drei) { messe(); SZ.ansicht(v); }
+      try { if (location.hash.slice(1) !== v) location.hash = v; } catch (e) { /* ohne Adresszeile geht es auch */ }
+      el.blende.classList.remove('dunkel'); if (danach) setTimeout(danach, 260);
+    }, 340);
+  }
+
+  /* ---------- Tooltip ---------- */
+  function zeigeTipp(html, x, y) {
+    if (!html) { el.tipp.hidden = true; return; }
+    el.tipp.innerHTML = html; el.tipp.hidden = false;
+    const w = el.tipp.offsetWidth, h = el.tipp.offsetHeight;
+    el.tipp.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 16)) + 'px'; el.tipp.style.top = Math.max(8, Math.min(window.innerHeight - h - 8, y + 18)) + 'px';
+  }
+  const tippFuer = id => { const s = station(id), m = meilenstein(id); return s ? '<b>' + s.ort + '</b>' + s.zeitraum + '<span>' + s.modellName + '</span>' : '<b>' + m.name + '</b>' + m.jahr + '<span>' + m.kurz + '</span>'; };
+
+  /* ---------- Verdrahtung ---------- */
+  baueStrahl(); zeigeJahr(null); zeigeTicker(-1); messe();
+  $('ql').innerHTML = QUELLEN.map(q => '<li><a href="' + q[1] + '" target="_blank" rel="noopener">' + q[0] + '</a></li>').join('');
+  el.spiel.addEventListener('click', spiele); $('tour-start').addEventListener('click', spiele); $('gesamt').addEventListener('click', gesamt);
+  $('ansicht-karte').addEventListener('click', () => wechsle('karte')); $('ansicht-meilensteine').addEventListener('click', () => wechsle('meilensteine'));
+  $('tafel-zu').addEventListener('click', () => { Z.tafelZu = true; schliesseTafel(); });
+  el.tafel.addEventListener('click', e => { const b = e.target.closest('[data-geh]'); if (b && b.dataset.geh) { pausiere(); waehle(b.dataset.geh, {}); } });
+  const dlg = $('quellen');
+  $('quellen-auf').addEventListener('click', () => { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } });
+  $('quellen-zu').addEventListener('click', () => { try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); } });
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input, dialog')) return;
+    if (e.key === 'Escape') { if (Z.tafel) { Z.tafelZu = true; schliesseTafel(); } }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      const liste = Z.ansicht === 'karte' ? STATIONEN : MEILENSTEINE, d = e.key === 'ArrowRight' ? 1 : -1, n = liste.findIndex(x => x.id === Z.wahl);
+      const z = n < 0 ? (d > 0 ? 0 : liste.length - 1) : Math.max(0, Math.min(liste.length - 1, n + d)); pausiere(); waehle(liste[z].id, { tafel: Z.tafel || breit() }); e.preventDefault();
+    }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pausiere(); });
+  window.addEventListener('resize', () => { passePhasen(); if (Z.drei) { SZ.groesse(); messe(); SZ.passeAn(); } else messe(); });
+  window.addEventListener('hashchange', () => nachAnker());
+  function nachAnker() {
+    const h = decodeURIComponent((location.hash || '').slice(1)); if (!h) return;
+    if (h === 'karte' || h === 'meilensteine') wechsle(h); else if (artVon(h) && h !== Z.wahl) waehle(h, {});
+  }
+
+  /* ---------- Start der 3D-Bühne ---------- */
+  function ersatz(text) {                                            // ohne 3D: Hinweis an die Stelle der Bedienhilfe, Inhalte bleiben erreichbar
+    $('laden').classList.add('weg'); const h = el.auftakt.querySelector('.hinweis'); h.textContent = text; h.classList.add('fehler'); document.body.dataset.drei = 'aus';
+  }
+  function starte() {
+    if (!window.THREE || !THREE.OrbitControls) { ersatz('Three.js konnte nicht geladen werden. Die 3D-Ansicht braucht eine Internetverbindung; Stationen und Meilensteine lassen sich über den Zeitstrahl öffnen.'); return; }
+    try {
+      SZ.rand(frei());
+      SZ.start($('leinwand'), $('marken'), {
+        wahl: id => { pausiere(); waehle(id, {}); },
+        schweben: (id, x, y) => zeigeTipp(id ? tippFuer(id) : null, x, y),
+        eingriff: () => { pausiere(); if (!Z.erkundet) { Z.erkundet = true; zeigeAuftakt(); } }
+      });
+      Z.drei = true; messe(); document.body.dataset.drei = 'an';
+      requestAnimationFrame(() => requestAnimationFrame(() => $('laden').classList.add('weg')));
+    } catch (e) {
+      console.error(e); ersatz('Die 3D-Ansicht ließ sich nicht starten (WebGL nicht verfügbar). Stationen und Meilensteine lassen sich über den Zeitstrahl öffnen.');
+    }
+    nachAnker();
+    const hot = window.claude && window.claude.hot;                  // Zustand über eine Neuveröffentlichung hinweg behalten
+    if (hot) { try { hot.snapshot(() => ({ a: Z.ansicht, w: Z.wahl })); hot.ready(d => { if (d && d.a) { if (d.w) waehle(d.w, {}); else wechsle(d.a); } }); } catch (e) { /* optional */ } }
+  }
+  const schriften = document.fonts && document.fonts.load ? Promise.all(['600 20px "Barlow Condensed"', '500 20px "Barlow"', '400 20px "Old Standard TT"', 'italic 400 20px "Old Standard TT"'].map(f => document.fonts.load(f).catch(() => 0))) : Promise.resolve();
+  Promise.race([schriften, new Promise(r => setTimeout(r, 1800))]).then(() => requestAnimationFrame(() => { passePhasen(); starte(); }));
+})();
+</script>
+</body>
+</html>
