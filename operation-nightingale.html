@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Operation Nightingale</title>
+<meta name="claude:search" content="A single-player espionage escape room game set in a locked office in Tehran at night. The player clicks objects in an illustrated room or types commands to solve linked puzzles before a 45-minute clock or the alert level ends the mission. Dark oxblood room with lamplight and turquoise accents. A point-and-click text adventure.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Vazirmatn:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1c0d12;--pan:#2b151c;--line:#5b323c;--ink:#f6e9dc;--dim:#cfb3a8;--tq:#5fd0c3;--red:#ff6a55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.55 Vazirmatn,system-ui,sans-serif;overflow-x:clip}
+h1{font:700 clamp(25px,3.4vw,36px)/1.05 "Reem Kufi",Vazirmatn,sans-serif;margin:0}
+h2{font:700 17px/1.2 "Reem Kufi",Vazirmatn,sans-serif;margin:0 0 8px;color:var(--ink)}
+button,input{font:inherit;font-size:16px;color:inherit;min-height:44px;border-radius:6px;border:1px solid var(--line);background:#3a1d26;padding:6px 14px}
+button{cursor:pointer}button:hover{border-color:var(--tq)}
+input{background:#150a0e;width:100%}
+:focus-visible{outline:3px solid var(--tq);outline-offset:2px}
+.go{background:var(--tq);color:#10211f;font-weight:700;border-color:var(--tq)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 34px;align-items:center;justify-content:space-between;padding:14px max(16px,2vw);background:#120709}
+.hud{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:center}
+#time{font:700 32px/1 "Reem Kufi",sans-serif;font-variant-numeric:tabular-nums}
+#time.low{color:var(--red)}
+.al{display:flex;gap:4px;align-items:center}.al i{width:24px;height:10px;background:#4a2730;border-radius:2px}
+.al b{margin-left:6px}.al i.on{background:var(--tq)}.al.e i.on{background:#f3b75a}.al.c i.on{background:var(--red)}
+</style>
+<header><h1>Operation Nightingale</h1>
+<div class="hud" aria-live="polite"><div><span id="time">45:00</span> left</div><div class="al" id="al"><i></i><i></i><i></i><b></b></div></div></header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:0 max(16px,2vw) 24px;max-width:1500px;margin:auto}
+#stage{margin:0 calc(-1*max(16px,2vw));background:#3b141d;position:relative}
+#pan{overflow-x:auto}#scene{display:block;width:100%;min-width:640px}
+#scene [data-o]{cursor:pointer;outline:none}
+#scene text.l{font:600 16px Vazirmatn,sans-serif;fill:#f6e9dc;text-anchor:middle;paint-order:stroke;stroke:#220b11;stroke-width:4px;pointer-events:none}
+#scene [data-o]:hover text.l,#scene [data-o]:focus-visible text.l{fill:#5fd0c3;font-size:19px}
+#led{animation:bl 1.3s steps(2) infinite}@keyframes bl{50%{opacity:.15}}
+#view{padding:16px max(16px,2vw) 20px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-content:start}
+#view .pic svg{display:block;width:100%;max-height:410px;border-radius:6px;background:#2a0f16}
+#view p{margin:0;max-width:68ch}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row input{width:170px;flex:0 1 200px}
+.paper{background:#efe0c2;color:#2b1a12;padding:18px 22px;border-radius:3px;max-width:480px;font-size:18px;transform:rotate(-.6deg)}
+.paper table{border-collapse:collapse;margin:8px 0}.paper td,.paper th{width:44px;height:38px;text-align:center;border:1px solid #a58a68;font-weight:700}.paper th{border:0;color:#a3271f}
+.plate{background:#aeb4b0;color:#15191a;border:2px solid #6c7472;border-radius:5px;padding:16px 22px;max-width:500px;font-weight:600;white-space:pre-line}
+.crt{background:#07201f;color:#7fe6d6;border:14px solid #b9ad99;border-radius:16px;padding:18px;max-width:620px}
+.crt input{border-color:#2d6d66;background:#031413}
+.crt button{background:#0c3531;border-color:#2d6d66}
+@media(min-width:1050px){main{grid-template-columns:minmax(0,1fr) 370px;grid-template-rows:auto 1fr}#stage{margin-right:0}#logbox{grid-column:2;grid-row:1/3;padding-top:16px}#log{height:min(68vh,740px)!important}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gw" x2="0" y2="1"><stop stop-color="#4b1823"/><stop offset="1" stop-color="#762a34"/></linearGradient>
+<linearGradient id="gf" x2="0" y2="1"><stop stop-color="#5a3024"/><stop offset="1" stop-color="#2d1512"/></linearGradient>
+<linearGradient id="gd" x2="0" y2="1"><stop stop-color="#a45f38"/><stop offset="1" stop-color="#673420"/></linearGradient>
+<linearGradient id="gb" x2="1"><stop stop-color="#f1c873"/><stop offset="1" stop-color="#9b6429"/></linearGradient>
+<linearGradient id="gm" x2="0" y2="1"><stop stop-color="#87c6cc"/><stop offset="1" stop-color="#2e6470"/></linearGradient>
+<radialGradient id="gl"><stop stop-color="#ffdc94" stop-opacity=".62"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
+<pattern id="pr" width="44" height="26" patternUnits="userSpaceOnUse"><path d="M22 2 40 13 22 24 4 13Z" fill="none" stroke="#e7c98d" stroke-width="2"/><circle cx="22" cy="13" r="4" fill="#d6503f"/></pattern>
+</defs></svg>
+<main>
+<section id="stage"><div id="pan"><svg id="scene" viewBox="0 0 1000 560" role="group" aria-label="The locked office"></svg></div><div id="view" hidden></div></section>
+
+<style>
+#logbox{order:0}#log{height:300px;overflow-y:auto;background:var(--pan);border-radius:8px;padding:14px 16px}
+#log p{margin:0 0 12px;white-space:pre-line}#log p.c{color:var(--tq);font-weight:600;margin-bottom:3px}#log p.w{color:#ffab9c}
+#cmd button{flex:none}#cmd{display:flex;gap:8px;margin-top:10px}
+#low{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+#inv{display:flex;flex-wrap:wrap;gap:8px}#inv button[aria-pressed=true]{background:var(--tq);color:#10211f;font-weight:700}
+#clues{margin:0;padding:0;list-style:none}#clues li{padding:7px 0;border-top:1px solid var(--line)}
+.dim{color:var(--dim);font-size:15px;margin:8px 0 0}
+</style>
+<section id="logbox"><h2>Field log</h2><div id="log" role="log" tabindex="0"></div>
+<form id="cmd"><input id="line" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type an action" placeholder="Type an action"><button class="go">Act</button></form>
+<div class="row" style="margin-top:8px"><button id="hint">Hint, costs 3 min</button><button id="restart">Restart</button></div></section>
+<section id="low"><div><h2>Inventory</h2><div id="inv"></div><p class="dim">Select an item to hold it, then choose an object or another item to use it on.</p></div>
+<div><h2>Known clues</h2><ul id="clues"></ul></div>
+<div><h2>How it runs</h2><p class="dim" style="margin:0">First looks and actions cost 2 to 3 minutes. Brute force costs 5 and makes noise. Looking again at something you have already searched is free. A work of fiction.</p></div></section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const N={door:'Door',coat:'Coat stand',tea:'Tea table',painting:'Painting',window:'Shutters',ac:'AC unit',desk:'Desk',phone:'Landline',terminal:'Terminal',shelf:'Bookshelf',rug:'Persian rug',safe:'Wall safe',hatch:'Floor hatch'};
+const I={film:['Exposed film','A thumb-sized film cartridge. Fourteen frames of the manifest, undeveloped. Bare metal and felt light-trap: it keeps out light, and nothing else.'],
+opener:['Letter opener','Damascus steel, narrow and stiff. A gift from someone who wanted something.'],
+uv:['UV penlight','The kind customs officers use on banknotes. Fresh battery.'],
+note:['Handwritten note','Good paper, fountain pen.'],card:['Cipher card','Laminated and worn at the edges from use.'],
+handle:['Steel T-handle','A heavy square-ended key, long as your forearm. Smells of machine oil and river mud.'],
+caddy:['Tea caddy','Tin, with a rubber gasket and a wire clamp. Empty now, apart from the smell of cardamom.']};
+const RX={hatch:/hatch|trapdoor|plate/,safe:/\bsafe\b|keypad/,painting:/paint|portrait|picture|roses?\b|nightingale|canvas/,terminal:/terminal|computer|screen|keyboard/,phone:/phone|landline|\btape\b|message|handset|receiver/,rug:/\brug\b|carpet/,ac:/\bac\b|\ba\/c\b|air.?con|vent\b|grille/,tea:/\btea\b|samovar|tray|caddy|\btin\b/,shelf:/shel(f|ves)|books?\b/,window:/window|shutter/,coat:/coat|boots?|stand\b/,door:/door|biometric|scanner/,desk:/desk|drawer|false bottom/};
+const IX={film:/film|cartridge|photos?\b|data/,opener:/opener|knife|blade/,uv:/\buv\b|ultraviolet|flashlight|penlight|torch|black.?light/,note:/\bnote\b/,card:/\bcard\b|cipher|grid/,handle:/handle|\bkey\b/,caddy:/caddy|\btin\b/};
+const fresh=()=>({t:45,n:0,inv:['film'],seen:{},clues:[],log:[],f:{},hold:null,view:null,end:null,last:'',h:{}});
+let S=fresh();
+const alert=()=>S.n>=4?2:S.n>=2?1:0;
+
+/* ---------- drawing ---------- */
+const PB=[['#fff6e6',[[0,-46],[-19,-18],[18,-10]]],['#d8322f',[[0,-60],[-22,-42],[22,-42],[-24,-14],[1,-29],[24,-12],[0,-1]]],['#f2b632',[[0,-54],[-21,-30],[20,-28],[-13,-3],[15,-2]]],['#ee8fa6',[[-10,-42],[13,-15]]]];
+const DOT=[3,1,4,2];
+const bloom=(x,y,c)=>`<g transform="translate(${x} ${y})"><circle r="9.5" fill="${c}" stroke="#3a1a16" stroke-width="1.2"/><path d="M-5 1a5 5 0 0 1 10 0M-3 3a3 3 0 0 0 6-2" fill="none" stroke="#3a1a16" stroke-width="1.1"/></g>`;
+const art=uv=>`<rect width="400" height="240" fill="#e9d2a0"/><rect x="9" y="9" width="382" height="222" fill="none" stroke="#a5342c" stroke-width="3"/>
+<path d="M12 204Q200 184 388 204V228H12Z" fill="#7d8a4c"/>
+${PB.map(([c,b],i)=>`<g transform="translate(${62+i*92} 150)"><path d="M0 52C-4 20 4 0 0-60M0 30-24-20M0 30 24-20" stroke="#4c5a2c" stroke-width="4" fill="none"/><ellipse cy="-18" rx="37" ry="50" fill="#5f7a3d"/><path d="M-30-6q8-12 14 0M12-44q9-10 14 1M-26-38q6-10 12-2" stroke="#40592a" stroke-width="3" fill="none"/>${b.map(p=>bloom(p[0],p[1],c)).join('')}</g>`).join('')}
+<g transform="translate(200 44)"><path d="M-62 22Q0 8 62 22" stroke="#6a432a" stroke-width="5" fill="none"/><path d="M-26 8Q-10-22 14-14 22-24 30-14L40-11 30-7Q24 14 0 14L-34 20Z" fill="#8c5a34" stroke="#3a1a16"/><path d="M-14 4Q0-8 12 2 0 12-14 4Z" fill="#5d3620"/><circle cx="26" cy="-13" r="2" fill="#190b08"/></g>
+${uv?`<rect width="400" height="240" fill="#1f0a55" opacity=".62"/>${DOT.map((n,i)=>Array.from({length:n},(_,k)=>`<circle cx="${62+i*92-(n-1)*7+k*14}" cy="216" r="5" fill="#c9ff6b"/>`).join('')).join('')}`:''}`;
+const g=(o,l,x,y,b)=>`<g data-o="${o}" tabindex="0" role="button" aria-label="${N[o]}">${b}<text class="l" x="${x}" y="${y}">${l}</text></g>`;
+function room(){const f=S.f,cut=f.f3;return `<g id="room"><rect width="1000" height="400" fill="url(#gw)"/>
+<g stroke="#8e3b43" stroke-width="2" opacity=".45">${[170,480,665,860].map(x=>`<path d="M${x} 40V372"/>`).join('')}</g>
+<path d="M0 0H1000V26H0Z" fill="#30101a"/><path d="M0 372H1000V396H0Z" fill="#3c1620"/><path d="M0 396H1000V560H0Z" fill="url(#gf)"/>
+<g stroke="#23100e" stroke-width="2" opacity=".6"><path d="M0 430H1000M0 476H1000M0 528H1000"/></g>
+<path d="M500 250 660 250 800 560H380Z" fill="#7fc4c9" opacity=".08"/>
+${g('door','Door',96,92,`<path d="M36 104H156V396H36Z" fill="#2a100c"/><path d="M44 112H148V396H44Z" fill="url(#gd)"/><path d="M56 128H136V236H56ZM56 256H136V376H56Z" fill="none" stroke="#4d2415" stroke-width="5"/><rect x="118" y="240" width="22" height="34" rx="3" fill="#1b1b1e"/><circle cx="129" cy="251" r="5" fill="#ff4b38" id="led"/><path d="M123 264h12" stroke="#777" stroke-width="3"/>`)}
+${g('coat','Coat stand',208,160,`<path d="M208 172V402M184 414 208 392 232 414" stroke="#2f1610" stroke-width="7" fill="none"/><path d="M208 184Q182 190 180 214L174 350H240L236 214Q234 190 208 184Z" fill="#27303a"/><path d="M208 184V350M208 190 194 216M208 190 222 216" stroke="#141a21" stroke-width="3"/><path d="M180 366h16v32h14v14h-30ZM214 366h16v32h14v14h-30Z" fill="#405042"/><path d="M180 384h16M214 384h16" stroke="#b39a72" stroke-width="4"/>`)}
+${g('tea','Tea table',300,300,`<path d="M254 372H348L342 384H260Z" fill="url(#gd)"/><path d="M268 384 262 446M334 384 340 446" stroke="#5a2c1b" stroke-width="7"/><path d="M276 366h30l-4-12q14-20-4-34h-14q-18 14-4 34Z" fill="url(#gb)"/><path d="M284 318h14v-8h-14Z" fill="#8a5a28"/><path d="M304 342h9v8" stroke="#c18a3d" stroke-width="4" fill="none"/>${f.caddy?'':'<rect x="318" y="342" width="22" height="30" rx="3" fill="#2c8d88"/><rect x="316" y="338" width="26" height="8" rx="2" fill="#d9b160"/>'}`)}
+${S.seen.painting?g('safe','Safe',404,192,`<rect x="360" y="96" width="88" height="78" rx="4" fill="#4e5559" stroke="#1c2023" stroke-width="4"/>${f.safe?'<rect x="368" y="104" width="72" height="62" fill="#101214"/>':'<circle cx="390" cy="135" r="16" fill="#969d9f" stroke="#24282a" stroke-width="3"/><path d="M390 122v26M377 135h26" stroke="#24282a" stroke-width="3"/><rect x="416" y="114" width="22" height="42" fill="#17282a"/><path d="M420 122h14M420 131h14M420 140h14" stroke="#5fd0c3" stroke-width="3"/>'}`):''}
+${g('painting','Painting',S.seen.painting?312:366,S.seen.painting?240:236,`<g transform="${S.seen.painting?'translate(286 80) scale(.14 .56)':'translate(270 82) scale(.48 .55)'}"><rect x="-16" y="-14" width="432" height="268" fill="url(#gb)"/>${art(0)}</g>`)}
+${g('window','Shutters',580,74,`<rect x="500" y="84" width="160" height="156" fill="#2a100c"/><rect x="510" y="94" width="66" height="136" fill="url(#gm)"/><rect x="584" y="94" width="66" height="136" fill="url(#gm)"/>${[0,1,2,3,4,5,6,7,8].map(i=>`<path d="M510 ${94+i*15.5}h66v10h-66ZM584 ${94+i*15.5}h66v10h-66Z" fill="#6b3522"/>`).join('')}`)}
+${g('ac','AC unit',772,142,`<rect x="694" y="62" width="156" height="56" rx="8" fill="#ddd3c1"/><path d="M694 96H850V110Q850 118 842 118H702Q694 118 694 110Z" fill="#a99e8c"/><path d="M706 102H838M706 109H838" stroke="#5d564b" stroke-width="3"/><circle cx="834" cy="78" r="4" fill="${cut?'#5b544a':'#36b3a5'}"/><rect x="706" y="72" width="26" height="12" fill="#c8a24d"/>`)}
+${g('shelf','Bookshelf',924,150,`<path d="M868 162H982V440H868Z" fill="#3d1c13"/>${[0,1,2,3].map(r=>`<path d="M876 ${172+r*66}H974V${230+r*66}H876Z" fill="#200d0a"/>${Array.from({length:7},(_,i)=>{const h=36+((i*7+r*11)%17);return `<rect x="${879+i*13}" y="${230+r*66-h}" width="11" height="${h}" fill="${['#a83a32','#2c8d88','#d1a04b','#6e3044','#c9b594'][(i*3+r)%5]}"/>`}).join('')}`).join('')}`)}
+${f.rug?g('hatch','Floor hatch',520,552,`<path d="M430 462H610L632 532H408Z" fill="${f.open?'#050303':'#666d6b'}" stroke="#1b1d1d" stroke-width="5"/>${f.open?'<path d="M480 466V530M556 466V530M480 482H556M478 502H558M476 522H560" stroke="#8c928f" stroke-width="5"/>':'<rect x="508" y="486" width="24" height="16" fill="#141616"/><rect x="560" y="474" width="36" height="14" fill="#b9beb9"/>'}`)+g('rug','Rug, rolled',806,540,`<path d="M690 470 876 500Q892 512 878 524L684 496Q672 482 690 470Z" fill="#23716f"/><path d="M690 470Q676 482 684 496" stroke="#e7c98d" stroke-width="5" fill="none"/>`)
+:g('rug','Persian rug',520,552,`<path d="M306 454H744L800 536H250Z" fill="#a82e33"/><path d="M322 460H728L774 530H276Z" fill="#1f6d6c"/><path d="M322 460H728L774 530H276Z" fill="url(#pr)"/><path d="M250 536H800" stroke="#e7c98d" stroke-width="5" stroke-dasharray="4 4"/><path d="M744 454 716 456 752 466Z" fill="#e0c58f"/>`)}
+${g('desk','Desk',560,418,`<path d="M384 446 792 446 776 458H398Z" fill="#160908" opacity=".5"/><path d="M372 324H790L800 340H362Z" fill="#c47a48"/><path d="M376 340H786V446H376Z" fill="url(#gd)"/><path d="M388 350H502V384H388ZM388 392H502V438H388ZM662 350H776V384H662ZM662 392H776V438H662Z" fill="none" stroke="#4d2415" stroke-width="4"/><path d="M436 367h18M436 415h18M710 367h18M710 415h18" stroke="#e8bd68" stroke-width="5"/><path d="M546 316v-54M528 322h36" stroke="#c18a3d" stroke-width="7"/><path d="M518 266Q546 222 574 266Z" fill="#ffdc94"/><path d="M580 325h50l6 7h-60Z" fill="#efe0c2"/>`)}
+${g('phone','Landline',450,286,`<path d="M412 326 420 304H480L488 326Z" fill="#221c20"/><path d="M408 306Q408 292 422 294H478Q492 292 492 306L478 308V302H422V308Z" fill="#0f0c0e"/><circle cx="476" cy="317" r="4" fill="#ff6a55"/><path d="M432 312h26M430 319h26" stroke="#b9ad99" stroke-width="3" stroke-dasharray="5 4"/>`)}
+${g('terminal','Terminal',708,226,`<path d="M654 234H762V312H654Z" fill="#b9ad99"/><rect x="664" y="243" width="88" height="58" rx="5" fill="#07302e"/><path d="M672 256h${f.login?62:34}M672 267h${f.login?50:20}M672 278h${f.login?58:8}" stroke="#6fe0d0" stroke-width="4"/><path d="M690 312H726V324H690ZM648 322H768L774 332H642Z" fill="#8f836f"/>`)}
+<ellipse cx="546" cy="290" rx="240" ry="190" fill="url(#gl)" pointer-events="none"/>
+</g>`}
+const crop={door:'20 80 270 320',coat:'120 160 180 262',tea:'210 290 180 162',window:'470 70 220 190',ac:'670 40 204 112',desk:'340 210 480 252',phone:'390 270 122 72',shelf:'850 140 150 306',rug:'230 380 600 176',hatch:'380 440 280 116'};
+const E=(t,h)=>`<${t}>${h}</${t}>`;
+const noteTxt='<div class="paper">The nightingale does not read as we read.<br>Darkness gives you her order.<br>Then count what she sings to.</div>';
+const cardT=()=>{const k='NIGHTALEBCDFKMOPQRSUVWXYZ';return `<div class="paper"><b>Row, then column</b><table><tr><th></th>${[1,2,3,4,5].map(i=>E('th',i)).join('')}</tr>${[0,1,2,3,4].map(r=>`<tr><th>${r+1}</th>${[...k.slice(r*5,r*5+5)].map(c=>E('td',c)).join('')}</tr>`).join('')}</table>No J.</div>`};
+function pic(v){
+ if(v==='painting')return `<div class="pic"><svg viewBox="0 0 400 240" role="img" aria-label="Four rose bushes, left to right: white with 3 blooms, red with 7, yellow with 5, pink with 2.${S.f.uv?' Under UV, glowing dots beneath them: white 3 dots, red 1, yellow 4, pink 2.':''} A nightingale perches above.">${art(S.f.uv)}</svg></div>`;
+ if(v==='note')return noteTxt; if(v==='card')return cardT();
+ if(v==='terminal')return S.f.login?`<div class="crt"><b>Annex B, power distribution</b><p style="margin:8px 0 12px">Isolate a feed. No descriptions on file: see equipment plates.</p><div class="row">${[2,3,5,8].map(n=>`<button data-c="cut feed ${n}">Feed ${n}: ${S.f['f'+n]?'isolated':'live'}</button>`).join('')}</div></div>`:`<div class="crt"><b>Annex B, local console</b><p style="margin:8px 0 12px">No network. Password changes with each call. Six letters.</p><form class="row" data-p="type "><input id="pw" maxlength="12" autocomplete="off" aria-label="Terminal password"><button>Log in</button></form></div>`;
+ if(v==='safe')return `<div class="pic"><svg viewBox="340 80 128 104">${use}</svg></div>`+(S.f.safe?'':`<form class="row" data-p="safe "><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Four-digit safe code" placeholder="4 digits"><button>Enter</button></form>`);
+ let x='';
+ if(v==='ac')x=`<div class="plate">Split unit, office 4
+Supply: feed 3
+Same circuit: shaft motion sensor</div>`;
+ if(v==='hatch')x=S.f.open?'<div class="row"><button class="go" data-c="climb down">Climb down</button></div>':`<div class="plate">Service shaft to storm drain
+Magnetic interlock: feed 8
+Shaft is motion-monitored on a separate feed
+Open with square key only</div>`;
+ if(v==='phone')x='<div class="paper"><b>Message tape, a woman’s voice, in pairs</b><br>14, 35, 35, 41, 35, 23</div>';
+ return crop[v]?`<div class="pic"><svg viewBox="${crop[v]}">${use}</svg></div>`+x:x;
+}
+const use='<use href="#room"/>';
+
+/* ---------- engine ---------- */
+const say=(t,c='')=>{S.log.push([t,c]);if(c!=='c')S.last=t};
+const clue=t=>{if(!S.clues.includes(t))S.clues.push(t)};
+const get=i=>{if(!S.inv.includes(i))S.inv.push(i)};
+const has=i=>S.inv.includes(i);
+function spend(m,n=0){const a=S.t,b=alert();S.t=Math.max(0,S.t-m);S.n+=n;
+ if(S.n>=4)return finish('lose','The corridor lights snap to full. Boots, a shouted order, the bark of a cutting torch being lit. They are not waiting for the sweep any more. The door comes in before you can cross the room.');
+ if(S.t<=0)return finish('lose','The lock releases with a polite chime. Four men, rifles already level. One of them reaches past you and switches off the lamp.');
+ if(alert()>b)say('Somewhere above you a radio crackles, and is answered. They know something is wrong on this floor.','w');
+ for(const [k,t] of [[30,'Beyond the shutters a motorbike whines down the avenue and fades. Under the door, a shadow passes and does not stop.'],[15,'A lift motor starts in the core of the building. Fifteen minutes, less.'],[6,'Voices in the corridor now. Someone is laughing. Someone is counting keys.']])if(a>k&&S.t<=k)say(t,'w');}
+function finish(k,t){S.end=k;S.view='end';say(t,k==='win'?'':'w')}
+const look={
+door:[2,'Steel under the walnut veneer. The biometric panel shows one steady instruction in red: hold for security. No screws on this side, no keyhole, no seam worth a blade. The way out is not the way in.'],
+coat:[2,'A good wool overcoat, pockets empty. Beneath it, a pair of rubber boots no procurement director should own. They are still damp, and a line of silt runs around them near the top.',()=>clue('Boots: damp, silt line near the top')],
+tea:[2,'The samovar ticks as it cools. Two glasses, one with lipstick. The leaves are kept in a tin caddy with a rubber gasket and a wire clamp. You tip them out quietly and keep the tin.',()=>{S.f.caddy=1;get('caddy')}],
+painting:[2,'Gol o bolbol, roses and nightingale, the old Qajar subject. Four rose bushes, no two alike. The frame is hinged on its left side. Behind it: a wall safe with a four-digit keypad.',()=>clue('Painting: four rose bushes, each different')],
+safe:[0,'A compact steel safe, four-digit keypad. The keys are evenly worn. No help there.'],
+window:[2,'Welded shutters. Through the slats: a courtyard, a guard dog asleep, a searchlight that never does. Four floors of traffic noise from the avenue beyond. Nobody leaves this way.'],
+ac:[2,'It hums a half-tone flat and drips into a saucer. Under the casing, a riveted equipment plate.',()=>clue('AC plate: feed 3, shared with shaft motion sensor')],
+desk:[2,'Walnut, leather-topped, squared away by a tidy man. You pocket a letter opener. The top drawer holds stationery, but it is wrong: a hand deep outside, half that inside. The base does not move under your fingers.',()=>{get('opener');clue('Desk drawer: shallower inside than out')}],
+phone:[2,'An encrypted landline with a message tape. The light blinks once every second. You press the button with a knuckle. No greeting, just a woman reading numbers in pairs, then the click of a receiver.',()=>clue('Phone tape: 14, 35, 35, 41, 35, 23')],
+terminal:[2,'An old console with no network cable and no ports. The cursor blinks after a request for a password. A line above it says the password changes with each call.',()=>clue('Terminal: six letters, changes with each call')],
+shelf:[2,'Metallurgy, tender law, three shelves of export catalogues. One book has been read for love: Attar, The Conference of the Birds. The ribbon lies where the birds choose their guide.',()=>clue('Bookshelf: Attar, marked where the birds choose a guide')],
+rug:[3,'A Kashan, too fine for a floor with this much dust. One corner is curled from being lifted. You roll it back. Set into the boards is a steel hatch with a square socket, and an engraved plate. Cold air breathes from the seam, and with it the smell of water.',()=>{S.f.rug=1;clue('Hatch plate: interlock on feed 8, sensor on another feed, square key')}],
+hatch:[0,'']};
+function inspect(o){
+ if(o==='safe'&&!S.seen.painting)return say('You see no safe. Not from here.');
+ if(o==='hatch'&&!S.f.rug)return say('You see no hatch in this room.');
+ if(o==='rug'&&S.f.rug)o='hatch';
+ S.view=o;
+ if(o==='hatch')return say(S.f.open?'The hatch stands open. Iron rungs go down into the sound of fast water. It would reach your chest.':'Steel hatch, square socket, engraved plate. '+(S.f.f8?'The magnet has let go.':'A magnet holds it hard shut.'));
+ if(o==='safe'&&S.f.safe)return say('The safe is open, and empty.');
+ const [m,t,fn]=look[o];
+ if(S.seen[o])return say(o==='desk'&&S.f.pry?'The false bottom lies prised open. Nothing left inside.':o==='tea'?'Two glasses, a cooling samovar, a heap of leaves.':o==='terminal'&&S.f.login?'The power board waits for an instruction.':t);
+ S.seen[o]=1;say(t);fn&&fn();if(m)spend(m);
+}
+function safe(c){
+ if(!S.seen.painting)return say('A code needs something to open. You have not found one yet.');
+ S.view='safe';if(S.f.safe)return say('It is already open.');
+ if(c.length!==4)return say('The keypad takes four digits.');
+ if(c==='7235'){S.f.safe=1;get('handle');get('card');say('Four soft tones, and the bolt slides. Inside there is no money, only tools of the trade: a heavy steel T-handle, and a laminated card printed with a grid of letters.');clue('Cipher card: letter grid, row then column');return spend(2)}
+ say('A flat double tone. The keypad holds you out while it thinks about reporting it.','w');spend(5,1)}
+function login(w){
+ S.view='terminal';S.seen.terminal=1;if(S.f.login)return say('You are already logged in.');
+ if(w==='hoopoe'){S.f.login=1;say('The screen clears. No files, no messages. It is a switchboard: four power feeds, all live, none described.');clue('Terminal: can isolate feeds 2, 3, 5, 8');return spend(2)}
+ say('Access denied. The machine logs the attempt with a small, satisfied click.','w');spend(5,1)}
+function feed(n){
+ S.view='terminal';if(!S.f.login)return say('The console wants a password first.');
+ if(![2,3,5,8].includes(n))return say('No such feed on the board.');
+ if(S.f['f'+n])return say('That feed is already isolated.');
+ S.f['f'+n]=1;
+ if(n===3){say('The AC shudders and stops. In the silence you can hear your own watch.');clue('Feed 3 isolated');return spend(2)}
+ if(n===8){say('From the floor, a heavy clunk, felt through your shoes more than heard.');clue('Feed 8 isolated');return spend(2)}
+ say(n===2?'The line of light under the door goes out. A voice in the corridor says, very clearly, what was that?':'The panel by the door begins to flash faster. You have cut something that was supervised.','w');spend(2,2)}
+function useOn(a,b){
+ if(!has(a))return say('You are not carrying that.');
+ const p=[a,b].sort().join();
+ if(p==='caddy,film'){if(S.f.dry)return say('The film is already sealed in the caddy.');S.f.dry=1;S.view=null;S.inv=S.inv.filter(i=>i!=='film');say('You drop the cartridge into the tin, press the lid onto its gasket and snap the clamp. Nothing rattles.');return spend(2)}
+ if(a==='opener'&&b==='desk'){S.view='desk';if(!S.seen.desk)return inspect('desk');if(S.f.pry)return say('You have already had that open.');S.f.pry=1;get('uv');get('note');say('The blade finds a seam at the back and the base lifts like a lid. Underneath, a UV penlight and a folded note.');clue('Note: darkness gives the order, then count');return spend(3)}
+ if(a==='uv'&&b==='painting'){if(!S.seen.painting)inspect('painting');if(S.end)return;S.view='painting';if(S.f.uv)return say('The marks still glow under the lamp.');S.f.uv=1;say('You kill the desk lamp and sweep the violet beam across the canvas. Along the foot of the garden, small dots wake up and burn.');clue('Painting under UV: dots beneath each bush');return spend(2)}
+ if(a==='handle'&&(b==='hatch'||b==='rug')&&S.f.rug){S.view='hatch';if(S.f.open)return say('It is already open.');
+  if(!S.f.f8){say('The key seats perfectly and turns nothing. The magnet has several hundred kilos on you.');return spend(2)}
+  S.f.open=1;say('The handle bites, turns a quarter, and the hatch rises on greased hinges. Iron rungs, darkness, the roar of the storm drain. The water down there is chest-high and quick.');clue('Shaft: chest-high water below');return spend(3)}
+ if(a==='uv'){say('Nothing fluoresces.');return}
+ if(N[b])return inspect(b);
+ say('Those have nothing to say to each other.')}
+function down(){
+ if(!S.f.rug)return say('Down where? The floor looks solid.');
+ if(!S.f.open){S.view='hatch';return say('The hatch is shut.')}
+ const w=!S.f.dry,p=!S.f.f3;
+ if(!w&&!p)return finish('win','You pull the hatch closed over your head and let the water take you. Forty minutes later a taxi with its light off is waiting behind the flower market. In the safe house a technician opens a tea tin, holds a strip of negatives to the bulb, and counts under her breath. Fourteen. All sharp.');
+ finish('part',(p?'Halfway down the shaft a red eye blinks awake beside your shoulder. By the time you reach the outfall there are dogs on the embankment, and every crossing out of the city is closing. You get out, barely, with a burned identity and half the service hunting you. ':'You close the hatch and let the current carry you out, unseen. ')+(w?'When you open your fist in the safe house, the cartridge weeps brown water onto the table. Fourteen frames of nothing.':'But the tin is dry, and so is what is in it.'))}
+function hint(){
+ const f=S.f;let k,t;
+ if(!S.seen.desk)[k,t]=['a','Your instructor used to say: begin where a man keeps his hands all day.'];
+ else if(!f.pry)[k,t]=['b','Six centimetres of missing drawer is not bad carpentry. And you are already carrying something thin.'];
+ else if(!f.uv)[k,t]=['c','The note speaks of a singer, and of darkness. There is one singer in this room, and you have brought the right kind of dark.'];
+ else if(!f.safe)[k,t]=['d','The dots tell you which comes first, second, third, fourth. They do not tell you what to count. The note does.'];
+ else if(!S.seen.phone)[k,t]=['e','You have a key for reading numbers. Someone has left numbers blinking for you.'];
+ else if(!f.login)[k,t]=['f','Each pair is an address: which row, which column. And consider what changes with each call.'];
+ else if(!f.rug)[k,t]=['g','That handle was not made for anything standing up. Where does this room hide its dust?'];
+ else if(!S.seen.ac)[k,t]=['h','Equipment plates, the console says. You have read one of them. Something else in here hums.'];
+ else if(!f.f3)[k,t]=['i','Think about what is watching the shaft, and what it shares its power with.'];
+ else if(!f.f8)[k,t]=['j','The plate in the floor names what is holding it shut.'];
+ else if(!f.dry)[k,t]=['k','Smell the air from that seam again. Then think about what you are carrying, and what it is not proof against.'];
+ else [k,t]=['l','Nothing left here to solve. Go.'];
+ say(t);if(!S.h[k]){S.h[k]=1;spend(3)}}
+function brute(o){say(({door:'You put your shoulder to it. The steel does not notice. The corridor might.',window:'The weld holds. The shutter booms like a drum over the courtyard, and the dog lifts its head.',safe:'You hammer at the hinge side. It rings.'})[o]||'You use force. It makes a great deal of noise and no progress.','w');spend(5,2)}
+function run(raw){
+ raw=raw.trim();if(!raw||S.end)return;const s=raw.toLowerCase().replace(/[.!?,"]/g,'');
+ say(raw,'c');act(s);S.hold=null;draw();if(S.view)show()}
+function show(){const b=$('stage').getBoundingClientRect();if(b.bottom<120||b.top>innerHeight-120)$('stage').scrollIntoView()}
+function act(s){
+ if(/\bhint\b/.test(s))return hint();
+ if(/^(help|commands)/.test(s))return say('Speak plainly: inspect desk, use opener on door, enter 0000 on safe, type a word on terminal, combine two items. Or point at things.');
+ if(/^(i|inv|inventory)$/.test(s))return say('You are carrying: '+S.inv.map(i=>I[i][0].toLowerCase()).join(', ')+'.');
+ if(/^(look|look around|room|back)$/.test(s)){S.view=null;return say('One lamp, one locked door, and the hum of the AC. You can see: '+Object.keys(look).filter(o=>o!=='safe'&&o!=='hatch').map(o=>N[o].toLowerCase()).join(', ')+'.')}
+ if(/climb|descend|go down|escape|\bexit\b|jump|(enter|go|get|into).*(hatch|shaft|drain)/.test(s))return down();
+ let m;
+ const obs=Object.keys(RX).filter(o=>RX[o].test(s)),its=Object.keys(IX).filter(i=>IX[i].test(s)&&has(i));
+ if((m=s.match(/(?:feed|circuit)s?\s*(\d)/)||s.match(/^(?:cut|isolate|kill|disable|switch off|turn off)\s+(\d)$/)))return feed(+m[1]);
+ if((m=s.match(/\d[\d ]*/))&&!obs.includes('terminal')){const c=m[0].replace(/ /g,'');if(obs.includes('safe')||c.length===4)return safe(c)}
+ if(/\b(force|smash|break|kick|shoot|ram|bash|hit)\b/.test(s))return brute(obs[0]);
+ if((m=s.match(/^(?:enter|type|input|login|log in|password)\s+(?:password\s+|as\s+|with\s+)?([a-z0-9]+)/))&&!Object.values(RX).some(r=>r.test(m[1])))return login(m[1]);
+ if(s==='hoopoe')return login(s);
+ if(its.length>1)return useOn(its[0],its[1]);
+ const ob=obs.find(o=>!(o==='tea'&&its[0]==='caddy'));
+ if(its.length&&ob)return useOn(its[0],ob);
+ if(its.length){S.view=its[0];return say(I[its[0]][1])}
+ if(ob==='desk'&&/pry|prise|lift|cut|false bottom|remove/.test(s)&&has('opener'))return useOn('opener','desk');
+ if(ob==='hatch'&&/open|unlock|turn|lift/.test(s)&&has('handle')&&S.f.rug)return useOn('handle','hatch');
+ if(ob)return inspect(ob);
+ if(/\bwait\b/.test(s)){say('You stand still and listen. The building listens back.');return spend(2)}
+ say('That gets you nowhere. Name something in the room, or something you are carrying.')}
+
+/* ---------- interface ---------- */
+const T=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+function draw(){
+ $('time').textContent=String(S.t).padStart(2,'0')+':00';$('time').className=S.t<=15?'low':'';
+ const a=alert(),al=$('al');al.className='al '+['','e','c'][a];[...al.querySelectorAll('i')].forEach((e,i)=>e.classList.toggle('on',i<=a));al.querySelector('b').textContent='Alert '+['low','elevated','critical'][a];
+ $('scene').innerHTML=room();
+ $('log').replaceChildren(...S.log.map(([t,c])=>T('p',t,c)));$('log').scrollTop=S.log.length>1?1e6:0;
+ $('inv').replaceChildren(...S.inv.map(i=>{const b=T('button',i==='caddy'&&S.f.dry?'Tea caddy, film sealed inside':I[i][0]);b.dataset.i=i;b.setAttribute('aria-pressed',S.hold===i);return b}));
+ $('clues').replaceChildren(...(S.clues.length?S.clues:['Nothing yet.']).map(c=>T('li',c)));
+ const v=S.view,V=$('view');$('pan').hidden=!!v;V.hidden=!v;
+ $('line').disabled=!!S.end;$('hint').disabled=!!S.end;
+ if(v){const end=v==='end';
+  V.innerHTML=(end?'':'<div class="row"><button class="go" data-back>Back to the room</button></div>')+`<h1 id="vt"></h1>`+(end?'':pic(v))+'<p id="vp"></p>'+(end?'<div class="row"><button class="go" data-again>Play again</button></div>':'');
+  $('vt').textContent=end?{win:'Extraction complete',part:'Out, at a cost',lose:'Operation lost'}[S.end]:N[v]||I[v][0];$('vp').textContent=S.last}
+}
+function begin(){S=fresh();say('Tehran, a government annex, fourth floor. The last frame clicks, you palm the cartridge, and behind you the door seals itself with a sound like a held breath. No siren. Just a red light on the panel, and forty-five minutes until the night sweep opens it from the other side.\n\nThe office smells of cardamom tea and floor wax. The AC hums. Street noise leaks through the shutters. A desk lamp burns over a landline with a blinking light and an old terminal. There is a painting, a bookshelf, a tea table, a coat stand, and a Persian rug better than the room deserves.\n\nYour move.');draw()}
+const pick=o=>{if(S.end)return;const h=S.hold;h?run(`use ${({uv:'uv',opener:'opener',film:'film',card:'card',note:'note',handle:'handle',caddy:'caddy'})[h]} on ${o}`):run('inspect '+({ac:'ac',shelf:'bookshelf'}[o]||o));};
+$('scene').addEventListener('click',e=>{const t=e.target.closest('[data-o]');t&&pick(t.dataset.o)});
+$('scene').addEventListener('keydown',e=>{const t=e.target.closest('[data-o]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(t.dataset.o)}});
+$('view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('back' in b.dataset){S.view=null;draw()}else if('again' in b.dataset)begin();else if(b.dataset.c)run(b.dataset.c)});
+$('view').addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=f.querySelector('input').value.trim();if(v)run(f.dataset.p+v)});
+$('inv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||S.end)return;const i=b.dataset.i;
+ if(S.hold&&S.hold!==i){run(`combine ${S.hold} and ${i}`);return}
+ if(S.hold===i){S.hold=null;return draw()}
+ S.hold=i;if(i==='note'||i==='card')S.view=i;S.last=I[i][1];draw();if(S.view===i)show()});
+$('cmd').addEventListener('submit',e=>{e.preventDefault();const v=$('line').value;$('line').value='';run(v)});
+$('hint').addEventListener('click',()=>run('hint'));$('restart').addEventListener('click',begin);
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+const boot=d=>{if(d&&d.log){S=d;draw()}else begin()};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
