@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teheran oder nie</title>
+<meta name="claude:search" content="Ein humorvolles Point-and-Click-Escape-Room-Spiel auf Deutsch im Stil einer Agentenparodie. Man klickt Objekte in einem gezeichneten Vorzimmer an, kombiniert Gadgets im Inventar, löst ein Kabelrätsel, einen Zahlencode und ein Pager-Rätsel und flieht durch den Lüftungsschacht. Dunkle Kontrollraum-Oberfläche mit Radar, Tarnungs-Barometer, Funkprotokoll und Hinweis-Button. Auch bekannt als Spionage-Adventure oder Rätselspiel im Browser.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Plan: Kontrollpult. Szene links gross, Instrumente rechts, Funk + Inventar darunter. Ein Thema, bewusst dunkel. */
+:root{color-scheme:dark;--bg:#0b1418;--panel:#12222a;--line:#27434e;--ink:#d6e6e2;--dim:#7f9aa0;--amber:#f2b33d;--teal:#3fd0c0;--red:#ff5d4d;--ok:#7fe08a;
+--disp:"Chakra Petch","Trebuchet MS",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--mono)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+h1,h2,h3{font-family:var(--disp);margin:0;text-wrap:balance}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px}
+.label{font:600 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+@keyframes blink{50%{opacity:.25}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:14px 16px 28px;display:grid;gap:12px}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+header h1{font-size:26px;letter-spacing:.04em;color:var(--amber)}
+header p{margin:0;color:var(--dim);font-size:13px}
+.stages{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.stages li{border:1px solid var(--line);border-radius:3px;padding:4px 9px;font-size:12px;color:var(--dim)}
+.stages li.done{border-color:var(--ok);color:var(--ok)}
+.stages li.done::before{content:"✓ "}
+</style>
+<div class="wrap">
+<header>
+  <div>
+    <h1>TEHERAN ODER NIE</h1>
+    <p>Agent Eli Minator · Raum 1: Vorzimmer des Kontrollzentrums</p>
+  </div>
+  <ol class="stages" aria-label="Missionsstufen">
+    <li id="st1">1 Zugang</li><li id="st2">2 Sabotage</li><li id="st3">3 Abgang</li>
+  </ol>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px}
+.scene{padding:0;overflow:hidden;position:relative}
+.scene svg{display:block;width:100%;height:auto}
+.hs{cursor:pointer;outline:none}
+.hs:hover .glow,.hs:focus-visible .glow{stroke:var(--amber);stroke-width:3;opacity:1}
+.glow{fill:transparent;stroke:transparent;opacity:0;rx:6}
+.caption{border-top:1px solid var(--line);padding:8px 12px;min-height:38px;font-size:13px;color:var(--amber)}
+.caption b{color:var(--ink);font-weight:500}
+.side{display:grid;gap:12px;align-content:start}
+.radar svg{display:block;width:100%;max-width:200px;margin:0 auto}
+.sweep{transform-origin:100px 100px;animation:spin 4s linear infinite}
+.tgt{animation:blink 1.2s infinite}
+.tgt.out{animation:none;fill:#4d6168}
+.targets{list-style:none;margin:8px 0 0;padding:0;font-size:12.5px;display:grid;gap:4px}
+.targets li::before{content:"● ";color:var(--red)}
+.targets li.out{color:var(--dim);text-decoration:line-through}
+.targets li.out::before{color:#4d6168}
+.baro-track{height:16px;border:1px solid var(--line);border-radius:3px;background:#0a1114;overflow:hidden}
+.baro-fill{height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--amber) 55%,var(--red));transition:width .4s}
+.baro-row{display:flex;justify-content:space-between;font-size:12.5px;margin-top:6px}
+.baro-row strong{font-variant-numeric:tabular-nums}
+.hint{width:100%;background:#1b3038;border:1px solid var(--teal);color:var(--teal);border-radius:4px;padding:10px;font-weight:600}
+.hint:hover{background:#21404a}
+.hint small{display:block;font-weight:400;color:var(--dim)}
+@media (max-width:860px){.main{grid-template-columns:1fr}.side{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+.cam-led{animation:blink 1s infinite}
+.rack-led{animation:blink .7s infinite}
+.rotor{transform-origin:350px 318px}
+.rotor.on{animation:spin .35s linear infinite}
+</style>
+<div class="main">
+  <section class="panel scene" aria-label="Raum">
+    <svg viewBox="0 0 1000 560" role="group" aria-label="Vorzimmer mit anklickbaren Objekten">
+      <rect width="1000" height="390" fill="#17303a"/>
+      <rect y="390" width="1000" height="170" fill="#0f1d22"/>
+      <g stroke="#1f3d48" stroke-width="1"><path d="M0 130H1000M0 260H1000M200 0V390M620 0V390M790 0V390"/></g>
+      <rect y="384" width="1000" height="8" fill="#27434e"/>
+
+      <!-- Kamera -->
+      <g class="hs" data-o="kamera" tabindex="0" role="button" aria-label="Überwachungskamera">
+        <path d="M40 40h30v14H40z" fill="#3a5560"/><path d="M62 54l34 22" stroke="#3a5560" stroke-width="6"/>
+        <rect x="84" y="64" width="56" height="30" rx="4" fill="#22363e" stroke="#4d6b76"/>
+        <circle cx="128" cy="79" r="9" fill="#0a1114" stroke="#4d6b76"/>
+        <circle id="camLed" class="cam-led" cx="96" cy="72" r="4" fill="#ff5d4d"/>
+        <rect class="glow" x="34" y="34" width="114" height="68"/>
+      </g>
+
+      <!-- Poster -->
+      <g class="hs" data-o="poster" tabindex="0" role="button" aria-label="Poster an der Wand">
+        <rect x="240" y="120" width="130" height="150" fill="#e8dcc0"/>
+        <rect x="252" y="132" width="106" height="70" fill="#b9a67a"/>
+        <circle cx="305" cy="160" r="18" fill="#e8dcc0"/><text x="305" y="167" text-anchor="middle" font-size="20" font-family="Chakra Petch,sans-serif" fill="#7a6a44">?</text>
+        <text x="305" y="222" text-anchor="middle" font-size="10" font-family="Chakra Petch,sans-serif" font-weight="700" fill="#3b3320">MITARBEITER</text>
+        <text x="305" y="236" text-anchor="middle" font-size="10" font-family="Chakra Petch,sans-serif" font-weight="700" fill="#3b3320">DES MONATS</text>
+        <text x="305" y="254" text-anchor="middle" font-size="8" font-family="IBM Plex Mono,monospace" fill="#3b3320">[geschwärzt]</text>
+        <rect class="glow" x="234" y="114" width="142" height="162"/>
+      </g>
+
+      <!-- Tür -->
+      <g class="hs" data-o="tuer" tabindex="0" role="button" aria-label="Tür zum Kontrollzentrum">
+        <rect x="432" y="96" width="136" height="290" fill="#0f1d22"/>
+        <rect x="440" y="104" width="120" height="282" fill="#2c4853" stroke="#4d6b76"/>
+        <rect x="456" y="124" width="88" height="34" fill="#0a1114"/>
+        <text x="500" y="139" text-anchor="middle" font-size="9" font-family="Chakra Petch,sans-serif" font-weight="700" fill="#f2b33d">KONTROLLZENTRUM</text>
+        <text x="500" y="151" text-anchor="middle" font-size="7" font-family="IBM Plex Mono,monospace" fill="#7f9aa0">nur für Befugte</text>
+        <circle cx="548" cy="250" r="6" fill="#7f9aa0"/>
+        <rect class="glow" x="428" y="92" width="144" height="298"/>
+      </g>
+
+      <!-- Samowar / Teekocher -->
+      <g class="hs" data-o="tee" tabindex="0" role="button" aria-label="Teekocher">
+        <rect x="100" y="330" width="130" height="10" fill="#4a3b2a"/><path d="M112 340v46M218 340v46" stroke="#4a3b2a" stroke-width="8"/>
+        <path d="M140 330c-14-30-14-64 4-84h42c18 20 18 54 4 84z" fill="#c9993a" stroke="#8a6820" stroke-width="2"/>
+        <rect x="150" y="232" width="30" height="14" rx="3" fill="#8a6820"/><circle cx="165" cy="226" r="7" fill="#c9993a"/>
+        <path d="M190 300h18v10" stroke="#8a6820" stroke-width="5" fill="none"/>
+        <rect x="152" y="282" width="26" height="12" fill="#0a1114"/><text x="165" y="291" text-anchor="middle" font-size="8" font-family="IBM Plex Mono,monospace" fill="#f2b33d">1979</text>
+        <g id="steam" stroke="#b9cfd0" stroke-width="2" fill="none" opacity=".6"><path d="M158 214c-6-10 6-14 0-24M172 214c-6-10 6-14 0-24"/></g>
+        <rect x="208" y="316" width="18" height="14" fill="#7a4b3a"/>
+        <rect class="glow" x="96" y="184" width="138" height="204"/>
+      </g>
+
+      <!-- Zentrifuge -->
+      <g class="hs" data-o="zentrifuge" tabindex="0" role="button" aria-label="Zentrifuge">
+        <rect x="296" y="350" width="108" height="36" fill="#22363e" stroke="#4d6b76"/>
+        <rect x="304" y="286" width="92" height="64" rx="8" fill="#9fb4b8" stroke="#5c757c" stroke-width="2"/>
+        <circle cx="350" cy="318" r="24" fill="#0a1114" stroke="#5c757c" stroke-width="2"/>
+        <g id="rotor" class="rotor"><path d="M350 298v40M330 318h40" stroke="#3fd0c0" stroke-width="4"/></g>
+        <rect x="312" y="358" width="40" height="10" fill="#0a1114"/><text id="zDisp" x="332" y="366" text-anchor="middle" font-size="7" font-family="IBM Plex Mono,monospace" fill="#ff5d4d">GESPERRT</text>
+        <circle cx="384" cy="364" r="6" fill="#f2b33d"/>
+        <rect class="glow" x="290" y="280" width="120" height="110"/>
+      </g>
+
+      <!-- Pflanze -->
+      <g class="hs" data-o="pflanze" tabindex="0" role="button" aria-label="Topfpflanze">
+        <path d="M586 386l-6-40h44l-6 40z" fill="#8a5a3c"/>
+        <path d="M602 346c-30-30-28-60-10-78 6 22 14 40 10 78zM602 346c26-34 26-60 12-86-10 24-16 46-12 86zM602 346c-2-40 0-70 0-96" fill="#2f7d55" stroke="#1e5a3b" stroke-width="2"/>
+        <rect class="glow" x="566" y="244" width="72" height="146"/>
+      </g>
+
+      <!-- Server-Rack -->
+      <g class="hs" data-o="rack" tabindex="0" role="button" aria-label="Server-Rack">
+        <rect x="656" y="150" width="116" height="236" fill="#0a1114" stroke="#4d6b76" stroke-width="2"/>
+        <g fill="#1b2d34" stroke="#27434e"><rect x="664" y="160" width="100" height="26"/><rect x="664" y="192" width="100" height="26"/><rect x="664" y="224" width="100" height="26"/><rect x="664" y="256" width="100" height="26"/><rect x="664" y="288" width="100" height="26"/></g>
+        <g id="rackLeds" class="rack-led" fill="#ff5d4d"><circle cx="674" cy="173" r="3"/><circle cx="674" cy="205" r="3"/><circle cx="674" cy="237" r="3"/><circle cx="674" cy="269" r="3"/><circle cx="674" cy="301" r="3"/></g>
+        <rect x="690" y="328" width="48" height="40" fill="#22363e" stroke="#4d6b76"/><rect x="700" y="344" width="28" height="5" fill="#f2b33d"/>
+        <rect class="glow" x="650" y="144" width="128" height="246"/>
+      </g>
+
+      <!-- Lüftungsschacht -->
+      <g class="hs" data-o="schacht" tabindex="0" role="button" aria-label="Lüftungsschacht">
+        <rect x="824" y="46" width="130" height="80" fill="#0a1114" stroke="#4d6b76" stroke-width="3"/>
+        <g id="grate" stroke="#6f8a92" stroke-width="5"><path d="M830 62h118M830 78h118M830 94h118M830 110h118"/></g>
+        <g fill="#7f9aa0"><circle cx="830" cy="52" r="3"/><circle cx="948" cy="52" r="3"/><circle cx="830" cy="120" r="3"/><circle cx="948" cy="120" r="3"/></g>
+        <rect class="glow" x="818" y="40" width="142" height="92"/>
+      </g>
+
+      <!-- Pager-Terminal -->
+      <g class="hs" data-o="pager" tabindex="0" role="button" aria-label="Pager-Terminal">
+        <rect x="800" y="320" width="170" height="12" fill="#4a3b2a"/><path d="M812 332v54M958 332v54" stroke="#4a3b2a" stroke-width="8"/>
+        <rect x="826" y="236" width="118" height="78" rx="6" fill="#22363e" stroke="#4d6b76" stroke-width="2"/>
+        <rect x="836" y="246" width="98" height="46" fill="#0a1114"/>
+        <text id="pDisp" x="885" y="273" text-anchor="middle" font-size="10" font-family="IBM Plex Mono,monospace" fill="#ff5d4d">KEIN NETZ</text>
+        <g fill="#7f9aa0"><rect x="840" y="298" width="10" height="8"/><rect x="856" y="298" width="10" height="8"/><rect x="872" y="298" width="10" height="8"/></g>
+        <rect x="874" y="314" width="22" height="6" fill="#22363e"/>
+        <rect class="glow" x="796" y="230" width="178" height="160"/>
+      </g>
+
+      <!-- Teppich -->
+      <g class="hs" data-o="teppich" tabindex="0" role="button" aria-label="Perserteppich">
+        <path d="M290 430h420l50 100H240z" fill="#8c2f39" stroke="#d9a441" stroke-width="4"/>
+        <path d="M330 450h340l30 60H300z" fill="none" stroke="#d9a441" stroke-width="2"/>
+        <path d="M500 458l40 22-40 22-40-22z" fill="#d9a441"/><path d="M500 468l20 12-20 12-20-12z" fill="#2c4853"/>
+        <path id="fold" d="M240 530l40-56 44 56z" fill="#5e1f27" stroke="#d9a441" stroke-width="2" opacity="0"/>
+        <path class="glow" d="M290 430h420l50 100H240z"/>
+      </g>
+    </svg>
+    <div class="caption" id="caption" aria-live="polite"><b>Klick auf ein Objekt.</b> Mit gewähltem Gadget wendest du es darauf an.</div>
+  </section>
+
+  <aside class="side">
+    <section class="panel radar">
+      <div class="label">Radar · Kontrollzentrum</div>
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="96" fill="#0a1114" stroke="#27434e"/>
+        <g fill="none" stroke="#1f3d48"><circle cx="100" cy="100" r="64"/><circle cx="100" cy="100" r="32"/><path d="M4 100h192M100 4v192"/></g>
+        <path class="sweep" d="M100 100L100 4A96 96 0 0 1 168 32z" fill="#3fd0c0" opacity=".18"/>
+        <circle id="t1" class="tgt" cx="74" cy="58" r="6" fill="#ff5d4d"/>
+        <circle id="t2" class="tgt" cx="128" cy="70" r="6" fill="#ff5d4d"/>
+        <circle id="t3" class="tgt" cx="104" cy="38" r="6" fill="#ff5d4d"/>
+        <circle cx="100" cy="158" r="6" fill="#7fe08a"/><text x="112" y="162" font-size="10" font-family="IBM Plex Mono,monospace" fill="#7fe08a">Eli</text>
+      </svg>
+      <ul class="targets">
+        <li id="l1">Oberst Ali Bi (hat immer eins)</li>
+        <li id="l2">General Reza Vierung (sitzt fest im Drehsessel)</li>
+        <li id="l3">Major Kian Ahnung (wovon auch immer)</li>
+      </ul>
+    </section>
+    <section class="panel">
+      <div class="label">Tarnungs-Barometer</div>
+      <div class="baro-track" role="progressbar" aria-label="Aufdeckungsrisiko" aria-valuemin="0" aria-valuemax="100" id="baro"><div class="baro-fill" id="baroFill"></div></div>
+      <div class="baro-row"><span id="baroTxt">Unsichtbar wie ein Tarifvertrag</span><strong id="baroNum">0 %</strong></div>
+    </section>
+    <button class="hint" id="hintBtn" type="button">Funkspruch ans Hauptquartier<small>Hinweis holen · kostet 5 % Tarnung</small></button>
+  </aside>
+</div>
+
+<style>
+.low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:860px){.low{grid-template-columns:1fr}}
+.log{height:190px;overflow-y:auto;font-size:13.5px;display:flex;flex-direction:column;gap:6px}
+.log p{margin:0;padding-left:10px;border-left:2px solid var(--line);color:var(--dim)}
+.log p:last-child{color:var(--ink);border-color:var(--amber)}
+.log p.hq{border-color:var(--teal);color:var(--teal)}
+.log p.bad{border-color:var(--red)}
+.log p.good{border-color:var(--ok)}
+.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.item{background:#0e1b20;border:1px solid var(--line);border-radius:4px;padding:8px;text-align:left;font-size:12px;line-height:1.3;min-height:64px;display:flex;flex-direction:column;gap:4px}
+.item i{font-style:normal;font:700 11px var(--disp);color:var(--bg);background:var(--amber);border-radius:2px;padding:1px 5px;align-self:flex-start}
+.item:hover{border-color:var(--amber)}
+.item[aria-pressed="true"]{border-color:var(--amber);background:#2a2412;box-shadow:inset 0 0 0 1px var(--amber)}
+.invhelp{font-size:12px;color:var(--dim);margin:8px 0 0}
+</style>
+<div class="low">
+  <section class="panel">
+    <div class="label">Funkprotokoll</div>
+    <div class="log" id="log" aria-live="polite"></div>
+  </section>
+  <section class="panel">
+    <div class="label">Inventar</div>
+    <div class="inv" id="inv"></div>
+    <p class="invhelp" id="invhelp">Gadget anklicken, dann ein zweites Gadget (kombinieren) oder ein Objekt im Raum (benutzen).</p>
+  </section>
+</div>
+</div>
+
+<style>
+.veil{position:fixed;inset:0;background:rgba(5,10,12,.82);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.veil.on{display:flex}
+.dlg{background:var(--panel);border:1px solid var(--amber);border-radius:6px;max-width:560px;width:100%;max-height:92%;overflow:auto;padding:18px;display:grid;gap:12px}
+.dlg h2{color:var(--amber);font-size:21px}
+.dlg p{margin:0}
+.btn{background:var(--amber);color:#1a1405;border:0;border-radius:4px;padding:9px 14px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.note{background:#e8dcc0;color:#2b2414;padding:12px;border-radius:3px;font-size:13.5px}
+.wires{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px}
+.wire,.port{border:1px solid var(--line);background:#0e1b20;border-radius:4px;padding:9px;text-align:left;display:flex;align-items:center;gap:8px}
+.wire[aria-pressed="true"]{border-color:var(--amber)}
+.dot{width:14px;height:14px;border-radius:50%;border:1px solid #0008;flex:none;background:#33474e}
+.keys{display:grid;grid-template-columns:repeat(3,56px);gap:6px}
+.keys button{height:44px;background:#0e1b20;border:1px solid var(--line);border-radius:4px;font-size:17px}
+.disp{background:#0a1114;border:1px solid var(--line);padding:8px 12px;font-size:24px;letter-spacing:.3em;color:var(--teal);min-height:50px;width:180px;font-variant-numeric:tabular-nums}
+.msg{background:#0a1114;border-left:3px solid var(--teal);padding:8px 10px;font-size:13px}
+.opt{display:block;width:100%;text-align:left;background:#0e1b20;border:1px solid var(--line);border-radius:4px;padding:9px}
+.opt:hover,.wire:hover,.port:hover,.keys button:hover{border-color:var(--amber)}
+.fb{color:var(--red);min-height:1.4em;font-size:13px}
+</style>
+<div class="veil" id="veil"><div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const ITEMS={
+  hummus:{n:"Hummus-Sprengknete",t:"HU",d:"Cremig, nahrhaft, brisant. Laut Labor „mit einer Note von Kreuzkümmel und Kollateralnutzen“. Ohne Zünder allerdings nur eine Vorspeise."},
+  daempfer:{n:"Schall-und-Rauch-Dämpfer",t:"SR",d:"Schluckt Lärm und Qualm gleichermaßen. Der Name ist ausnahmsweise nicht nur Schall und Rauch."},
+  tropfen:{n:"Sandmann-Konzentrat",t:"ZZ",d:"Drei Tropfen, und selbst ein Wachhund träumt von Steuererklärungen. Wirkt nur im Aufguss, pur schwimmt es verräterisch obenauf."},
+  schleife:{n:"Selfie-Schleife",t:"SS",d:"USB-Stick, der einer Kamera ihr eigenes Standbild in Dauerschleife zeigt. Die Kamera hält sich danach für sehr aufmerksam."},
+  karte:{n:"Hausmeister-Schlüsselkarte",t:"SK",d:"Gehört laut Aufdruck „Herrn Farhad Meister, Facility“. Der Mann hat überall Zutritt und nirgends Ruhe."},
+  notiz:{n:"Kabelplan vom Teppichboden",t:"KP",d:"Zettel des Hausmeisters. Anklicken und auf ein Objekt anwenden bringt nichts, lesen schon."},
+  zuender:{n:"Kichererbsen-Zünder",t:"KZ",d:"Sieht aus wie eine Kichererbse, lacht aber zuletzt. Braucht etwas Explosives zum Reinstecken."},
+  beutel:{n:"Teebeutel „Persischer Morgen“",t:"TB",d:"Schwarztee, völlig harmlos. Genau das ist das Problem."},
+  scharf:{n:"Scharfer Hummus",t:"H!",d:"Sprengknete mit Zünder. Jetzt ist der Dip wirklich scharf. Leider auch laut wie eine Blaskapelle im Treppenhaus."},
+  fluester:{n:"Flüster-Hummus",t:"FH",d:"Scharfer Hummus mit Dämpfer. Macht „pfft“ statt „bumm“. Die leiseste Vorspeise der Geheimdienstgeschichte."},
+  nachttee:{n:"Tee „Mission: Einschlafbar“",t:"MT",d:"Teebeutel mit Sandmann-Konzentrat. Zieht drei Minuten, wirkt drei Stunden."}
+};
+const START=["hummus","daempfer","tropfen","schleife"];
+let S, timer=null;
+const fresh=()=>({started:false,over:false,risk:0,hints:0,inv:[...START],sel:null,f:{},log:[]});
+
+function say(t,k){S.log.push([t,k||""]);if(S.log.length>40)S.log.shift();drawLog()}
+function drawLog(){const l=$("log");l.innerHTML="";S.log.forEach(([t,k])=>{const p=document.createElement("p");p.textContent=t;if(k)p.className=k;l.appendChild(p)});l.scrollTop=l.scrollHeight}
+function risk(n){if(S.over)return;S.risk=Math.max(0,Math.min(100,S.risk+n));drawBaro();if(S.risk>=100)lose()}
+function drawBaro(){const r=S.risk;$("baroFill").style.width=r+"%";$("baroNum").textContent=r+" %";$("baro").setAttribute("aria-valuenow",r);
+  $("baroTxt").textContent=r<25?"Unsichtbar wie ein Tarifvertrag":r<50?"Leicht verdächtig, wie Gratis-WLAN":r<75?"Die Tarnung hat Laufmaschen":"Man winkt dir bereits zu"}
+function give(id){if(!S.inv.includes(id))S.inv.push(id);drawInv()}
+function take(id){S.inv=S.inv.filter(x=>x!==id);if(S.sel===id)S.sel=null;drawInv()}
+function drawInv(){const b=$("inv");b.innerHTML="";S.inv.forEach(id=>{const it=ITEMS[id],e=document.createElement("button");e.type="button";e.className="item";e.setAttribute("aria-pressed",S.sel===id);e.innerHTML="<i>"+it.t+"</i>"+it.n;e.onclick=()=>pick(id);b.appendChild(e)});
+  $("invhelp").textContent=S.sel?"Gewählt: "+ITEMS[S.sel].n+". Jetzt ein zweites Gadget oder ein Objekt anklicken. Nochmal klicken legt es zurück.":"Gadget anklicken, dann ein zweites Gadget (kombinieren) oder ein Objekt im Raum (benutzen)."}
+
+function pick(id){
+  if(S.over)return;
+  if(id==="notiz"){S.sel=null;drawInv();return showNote()}
+  if(!S.sel){S.sel=id;say(ITEMS[id].n+": "+ITEMS[id].d);return drawInv()}
+  if(S.sel===id){S.sel=null;return drawInv()}
+  const a=S.sel,pair=[a,id].sort().join("+");S.sel=null;
+  if(pair==="hummus+zuender"){take("hummus");take("zuender");give("scharf");say("Du drückst den Kichererbsen-Zünder in die Sprengknete. Scharfer Hummus! Jetzt hat der Dip Biss.","good")}
+  else if(pair==="daempfer+scharf"){take("scharf");take("daempfer");give("fluester");say("Dämpfer drauf: Flüster-Hummus. Explosiv, aber diskret, wie ein gutes Gerücht.","good")}
+  else if(pair==="beutel+tropfen"){take("beutel");take("tropfen");give("nachttee");say("Drei Tropfen Sandmann auf den Teebeutel. Tee „Mission: Einschlafbar“ ist fertig. Abwarten und Tee wirken lassen.","good")}
+  else if(pair==="daempfer+hummus")say("Gedämpfter Hummus ohne Zünder ist bloß ein sehr leiser Dip. Dir fehlt noch der zündende Gedanke.")
+  else if(pair==="hummus+tropfen")say("Schlaf-Hummus? Das Hauptquartier hat das 1987 getestet. Die Testperson schlief ein, bevor sie ihn essen konnte.")
+  else say("Das passt zusammen wie Tarnkappe und Warnweste. Andere Kombination, Agent.");
+  drawInv()
+}
+
+/* ---------- Objekte ---------- */
+const NAMES={kamera:"Überwachungskamera",poster:"Poster",tuer:"Tür zum Kontrollzentrum",tee:"Teekocher",zentrifuge:"Zentrifuge",pflanze:"Topfpflanze",rack:"Server-Rack",schacht:"Lüftungsschacht",pager:"Pager-Terminal",teppich:"Perserteppich"};
+const all3=()=>S.f.tea&&S.f.cent&&S.f.pager;
+function act(o){
+  if(S.over||!S.started)return;
+  const it=S.sel,f=S.f;S.sel=null;drawInv();
+  const nope=()=>say(ITEMS[it].n+" an "+NAMES[o]+"? Kreativ. Falsch, aber kreativ.");
+  switch(o){
+  case "kamera":
+    if(it==="schleife"){if(f.cam)return say("Die Kamera schaut bereits ihre eigene Wiederholung. Wie das Vorabendprogramm.");f.cam=1;say("Selfie-Schleife eingestöpselt. Die Kamera bewundert jetzt ein leeres Vorzimmer in Dauerschleife. Du bist offiziell nie hier gewesen.","good")}
+    else if(it==="daempfer")say("Der Dämpfer dämpft Schall und Rauch, aber keine Neugier. Die Kamera braucht etwas zum Anschauen.");
+    else if(it)nope();
+    else say(f.cam?"Die Kamera starrt zufrieden auf ihr Standbild. Endlich jemand, der mit sich im Reinen ist.":"Eine Kamera mit rotem Blinklicht. Sie sieht alles, und mit jeder Sekunde sieht sie mehr von dir. Ihr fehlt eindeutig Ablenkung.");
+    break;
+  case "poster":
+    if(it)return nope();
+    say("„Mitarbeiter des Monats“. Foto geschwärzt, Name geschwärzt, Monat geschwärzt. Immerhin weiß hier jeder, dass er es gewesen sein könnte.");break;
+  case "tuer":
+    if(it==="karte")return say("Die Karte würde passen. Dahinter sitzen allerdings drei Kommandeure. Du bist Agent, kein Staubsaugervertreter.");
+    if(it)return nope();
+    say(all3()?"Hinter der Tür herrscht Ruhe. Einer schnarcht, einer dreht sich, einer fehlt. Zeit für einen Abgang durch die oberen Etagen.":"„Zutritt nur für Befugte.“ Hinter der Tür hörst du drei Stimmen streiten, wer den Tee holt. Reingehen wäre ein Karriereende mit Ansage.");break;
+  case "teppich":
+    if(it)return nope();
+    if(!f.carpet){f.carpet=1;give("karte");give("notiz");say("Du lupfst den Perserteppich. Darunter wurde nichts gekehrt außer einer Schlüsselkarte und einem Zettel des Hausmeisters. Der Teppich bleibt am Boden, du nicht.","good")}
+    else say("Ein prächtiger Perserteppich. Er kann nicht fliegen, du hast gefragt. Darunter ist jetzt wirklich nichts mehr.");break;
+  case "pflanze":
+    if(it)return nope();
+    if(!f.plant){f.plant=1;give("zuender");say("In der Blumenerde steckt dein toter Briefkasten: ein Kichererbsen-Zünder. Die Pflanze selbst ist eure Wanze und spielt dir ihre Aufnahme vor: „…Major Ahnung lässt alles stehen und liegen, sobald es irgendwo Gratis-Baklava gibt.“ Eine Pflanze mit Wurzeln im Milieu.","good")}
+    else say("Die Büropflanze. Seit drei Jahren eure beste Quelle im Haus: hört alles, sagt nichts, braucht kaum Wasser.");break;
+  case "tee":
+    if(it==="nachttee"){take("nachttee");f.tea=1;say("Der Beutel versinkt im Samowar. Kurz darauf ruft jemand „Tee ist fertig!“, dann klirrt eine Tasse, dann schnarcht Oberst Ali Bi. Für die nächsten drei Stunden hat er ein wasserdichtes Alibi.","good");return done2()}
+    if(it==="tropfen")return say("Pur hineinkippen? Das Konzentrat schwimmt obenauf wie ein schlechtes Gewissen. Es braucht einen Träger. Etwas mit Beutel.");
+    if(it==="beutel")return say("Ein harmloser Tee für den Oberst. Sehr aufmerksam. Du bist aber Agent, kein Barista.");
+    if(it==="hummus"||it==="scharf"||it==="fluester")return say("Hummus im Tee. Es gibt Grenzen, Eli, und die hier ist kulinarisch.");
+    if(it)return nope();
+    if(!f.teaSeen){f.teaSeen=1;give("beutel");say("Ein Samowar mit Messingplakette: „Baujahr 1979“. Er versorgt das Kontrollzentrum per Leitung mit Tee, der Oberst trinkt stündlich. Aus der Dose daneben leihst du dir einen Teebeutel. Dauerleihgabe.","good")}
+    else say(f.tea?"Der Samowar blubbert unschuldig. Er war es nicht. Er war nur das Werkzeug.":"Der Samowar, „Baujahr 1979“. Der Oberst trinkt stündlich daraus. Wer hier den Tee kontrolliert, kontrolliert den Oberst.");break;
+  case "rack":
+    if(f.rack)return say(it?"Das Rack läuft bereits für dich. Mehr Loyalität kannst du von Hardware nicht verlangen.":"Alle LEDs grün. Das Rack schnurrt und verrät dir alles. Zentrifuge und Pager hängen jetzt an deinem Tropf.");
+    if(it==="karte"||(!it&&f.rackUnlocked)){f.rackUnlocked=1;return openWires()}
+    if(it==="scharf"||it==="fluester"||it==="hummus")return say("Den Server sprengen? Dann sind Zentrifuge und Pager auch tot. Du willst ihn umdrehen, nicht umbringen.");
+    if(it)return nope();
+    say("Ein Server-Rack hinter einer Wartungsklappe mit Kartenleser. Darüber laufen Zentrifuge und Pager. Ohne passende Karte bleibt das Rack so verschlossen wie ein Pressesprecher.");break;
+  case "zentrifuge":
+    if(f.cent)return say("Die Zentrifuge dreht fröhlich im Schleudergang. Irgendwo dahinter dreht sich ein General mit.");
+    if(it&&it!=="karte")return nope();
+    if(!f.rack)return say("Tischzentrifuge, Modell „Derwisch 3000“. Anzeige: GESPERRT. Die Steuerung läuft über das Server-Rack. Ein Kabel führt durch die Wand zum Drehsessel des Generals. Interessante Haustechnik.");
+    openCent();break;
+  case "pager":
+    if(f.pager)return say("Pager-Terminal: „1 Nachricht zugestellt, 1 Major unterwegs.“ Effizienter war Bürokommunikation nie.");
+    if(it)return nope();
+    if(!f.rack)return say("Das Pager-Terminal zeigt „KEIN NETZ“. Es hängt am Server-Rack. Solange das nicht mitspielt, piept hier gar nichts.");
+    openPager();break;
+  case "schacht":
+    if(it==="fluester"){if(!all3())return say("Der Fluchtweg läuft dir nicht weg, die Kommandeure schon. Erst die Arbeit, dann das Entkommen: Noch sind nicht alle drei außer Gefecht.");take("fluester");f.vent=1;draw();return win()}
+    if(it==="scharf"){risk(8);return say("Du hältst gerade noch inne. Ungedämpft knallt das wie eine Hochzeitsgesellschaft. Erst den Lärm wegkombinieren. (+8 % Risiko fürs laute Nachdenken)","bad")}
+    if(it==="hummus")return say("Du schmierst probeweise Hummus ans Gitter. Ohne Zünder ist das Sabotage an einer Vorspeise.");
+    if(it==="daempfer")return say("Ein sehr leises Gitter. Leider immer noch ein Gitter.");
+    if(it)return nope();
+    say("Ein Lüftungsschacht, groß genug für einen Agenten mit Normalfigur und gesundem Selbstbild. Vier Schrauben, ein massives Gitter. Mit Gewalt ginge es, nur bitte nicht hörbar.");break;
+  }
+  draw()
+}
+function done2(){draw();if(all3()&&!S.f.told){S.f.told=1;say("HQ: Alle drei Zielpersonen außer Gefecht, keiner hat einen Kratzer, nur der Stolz hat gelitten. Jetzt raus da. Der Schacht wartet.","hq")}}
+
+/* ---------- Dialoge ---------- */
+function open(html){$("dlg").innerHTML=html;$("veil").classList.add("on");const b=$("dlg").querySelector("button");if(b)b.focus()}
+function close(){$("veil").classList.remove("on")}
+function showNote(){open('<h2 id="dlgT">Kabelplan vom Teppichboden</h2><div class="note">Merkhilfe für mich (F. Meister, Facility), weil sich das ja sonst keiner merkt:<br><br>• <b>Rot</b> ist heiß, wie der Tee.<br>• <b>Grün</b> geht gern schleudern.<br>• <b>Blau</b> macht den ganzen Tag piep.<br>• <b>Gelb</b> will an die frische Luft.<br><br>PS: Karte NICHT wieder unter den Teppich legen!!</div><div class="row"><button class="btn" id="x">Einstecken</button></div>');$("x").onclick=close}
+
+const WC={rot:"#ff5d4d",gruen:"#7fe08a",blau:"#5aa9ff",gelb:"#f2d23d"},WN={rot:"Rot",gruen:"Grün",blau:"Blau",gelb:"Gelb"};
+const PORTS={P:"Port P · Pager",L:"Port L · Lüftung",T:"Port T · Teeküche",Z:"Port Z · Zentrifuge"},WOK={rot:"T",gruen:"Z",blau:"P",gelb:"L"};
+let wsel=null,wmap={};
+function openWires(){wsel=null;wmap={};
+  let h='<h2 id="dlgT">Server-Rack: Patchfeld</h2><p>Die Karte piept, die Klappe schwingt auf. Vier lose Kabel, vier Ports. Erst Kabel, dann Port anklicken.</p><div class="wires">';
+  const ks=Object.keys(WC),ps=Object.keys(PORTS);
+  for(let i=0;i<4;i++){h+='<button class="wire" data-w="'+ks[i]+'" aria-pressed="false"><span class="dot" style="background:'+WC[ks[i]]+'"></span>Kabel '+WN[ks[i]]+'</button><button class="port" data-p="'+ps[i]+'"><span class="dot"></span><span>'+PORTS[ps[i]]+'</span></button>'}
+  h+='</div><p class="fb" id="fb"></p><div class="row"><button class="btn" id="go">Strom drauf</button><button class="btn ghost" id="x">Klappe zu</button></div>';
+  open(h);$("x").onclick=close;
+  $("dlg").querySelectorAll(".wire").forEach(b=>b.onclick=()=>{wsel=b.dataset.w;paintW()});
+  $("dlg").querySelectorAll(".port").forEach(b=>b.onclick=()=>{if(!wsel)return $("fb").textContent="Erst ein Kabel in die Hand nehmen.";for(const k in wmap)if(wmap[k]===b.dataset.p)delete wmap[k];wmap[wsel]=b.dataset.p;wsel=null;paintW()});
+  $("go").onclick=()=>{if(Object.keys(wmap).length<4)return $("fb").textContent="Es baumeln noch Kabel herum. Ordnung ist das halbe Agentenleben.";
+    if(Object.keys(WOK).every(k=>wmap[k]===WOK[k])){S.f.rack=1;close();take("karte");say("Alle LEDs springen auf Grün. Das Rack gehört jetzt dir: Zentrifuge entsperrt, Pager am Netz. Du hast soeben den kürzesten Draht zur Führungsebene.","good");draw()}
+    else{risk(5);$("fb").textContent="Es knistert, eine Sicherung seufzt. Falsch gesteckt. (+5 % Risiko) Der Hausmeister hatte doch eine Merkhilfe…"}}
+}
+function paintW(){$("dlg").querySelectorAll(".wire").forEach(b=>b.setAttribute("aria-pressed",b.dataset.w===wsel));
+  $("dlg").querySelectorAll(".port").forEach(b=>{const k=Object.keys(wmap).find(k=>wmap[k]===b.dataset.p);b.querySelector(".dot").style.background=k?WC[k]:"";b.lastChild.textContent=PORTS[b.dataset.p]+(k?" ← "+WN[k]:"")});$("fb").textContent=""}
+
+function openCent(){let code="";
+  open('<h2 id="dlgT">Zentrifuge „Derwisch 3000“</h2><p>Programm: <b>Schleudergang 1337 U/min</b>, gekoppelt mit dem Drehsessel des Generals. Fehlt nur der Wartungs-PIN.</p><div class="disp" id="cd" aria-live="polite"></div><div class="keys" id="keys"></div><p class="fb" id="fb"></p><div class="row"><button class="btn ghost" id="x">Abbrechen</button></div>');
+  const k=$("keys");["1","2","3","4","5","6","7","8","9","C","0","OK"].forEach(c=>{const b=document.createElement("button");b.type="button";b.textContent=c;b.onclick=()=>{
+    if(c==="C")code="";else if(c==="OK"){if(code==="9791"){S.f.cent=1;close();say("Die Zentrifuge heult auf, der Drehsessel nebenan auch. General Reza Vierung absolviert 1337 Umdrehungen pro Minute und reserviert sich anschließend einen Platz auf dem Fußboden. Diagnose: akuter Zentrifugen-Schwindel.","good");return done2()}
+      risk(6);$("fb").textContent="PIN abgelehnt. Die Zentrifuge piept beleidigt. (+6 % Risiko)";code=""}
+    else if(code.length<4)code+=c;$("cd").textContent=code};k.appendChild(b)});
+  $("x").onclick=close}
+
+function openPager(){
+  open('<h2 id="dlgT">Pager-Terminal</h2><p>Posteingang (1):</p><div class="msg">VON: Facility · AN: alle<br>Neuer Wartungs-PIN der Zentrifuge = Baujahr unseres Samowars, rückwärts. Bitte nicht wieder auf einen Zettel schreiben. Danke. Meister.</div><p>Rundruf an die Pager im Kontrollzentrum senden:</p><div style="display:grid;gap:6px"><button class="opt" data-m="a">„FEUERALARM! Alle sofort ins Vorzimmer!“</button><button class="opt" data-m="b">„Gratis-Baklava in der Kantine. Nur solange der Vorrat reicht.“</button><button class="opt" data-m="c">„Hier spricht der Mossad. Bitte nicht erschrecken.“</button></div><p class="fb" id="fb"></p><div class="row"><button class="btn ghost" id="x">Terminal schließen</button></div>');
+  $("x").onclick=close;
+  $("dlg").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const m=b.dataset.m;
+    if(m==="b"){S.f.pager=1;close();say("Piep. Schritte, eine Tür, noch eine Tür. Major Kian Ahnung sprintet Richtung Kantine, deren Türschloss das Rack hinter ihm verriegelt. Baklava gibt es dort keine. Er hat mal wieder keine Ahnung.","good");return done2()}
+    if(m==="a"){risk(12);$("fb").textContent="Du löschst die Nachricht im letzten Moment. Alle drei in DEIN Vorzimmer rufen? Kühner Plan, Eli. (+12 % Risiko)"}
+    else{risk(18);$("fb").textContent="Dein Daumen schwebt über Senden. Ehrlichkeit ist eine Tugend, aber keine Tarnung. (+18 % Risiko)"}})}
+
+/* ---------- Hinweise ---------- */
+function hint(){if(S.over||!S.started)return;const f=S.f,h=S.inv.includes.bind(S.inv);let t;
+  if(!f.cam)t="Die Kamera treibt dein Risiko hoch. Gib ihr was zu glotzen: die Selfie-Schleife.";
+  else if(!f.carpet)t="Unter Teppiche wird traditionell viel gekehrt. Schau nach.";
+  else if(!f.rack)t=f.rackUnlocked?"Lies den Zettel im Inventar: heiß, schleudern, piep, frische Luft. Vier Kabel, vier Ports.":"Die Hausmeisterkarte öffnet das Server-Rack. Karte wählen, Rack anklicken.";
+  else if(!f.tea)t=!f.teaSeen?"Der Oberst trinkt stündlich Tee. Sieh dir den Teekocher an.":h("nachttee")?"Der Spezialtee gehört in den Samowar, nicht in dein Inventar.":"Teebeutel plus Sandmann-Konzentrat ergibt ein Getränk mit Wirkung.";
+  else if(!f.cent)t="Der PIN steht im Pager-Posteingang als Rätsel, die Jahreszahl auf dem Samowar. Rückwärts denken, vorwärts tippen.";
+  else if(!f.pager)t=f.plant?"Die Pflanze hat es dir gesagt: Der Major folgt dem Gebäck. Pager-Terminal.":"Die Topfpflanze weiß etwas über den Major. Hör sie ab.";
+  else if(!f.plant)t="Für den Abgang fehlt dir der Zünder. Schau in die Topfpflanze.";
+  else if(h("fluester"))t="Flüster-Hummus wählen, Lüftungsschacht anklicken, Abgang.";
+  else if(h("scharf"))t="Scharfer Hummus ist zu laut. Kombiniere ihn mit dem Schall-und-Rauch-Dämpfer.";
+  else t="Hummus-Sprengknete plus Kichererbsen-Zünder. Danach dämpfen, dann ans Gitter.";
+  S.hints++;say("HQ: "+t+" Ende. Und Eli: Die Leitung kostet pro Minute.","hq");risk(5)}
+
+/* ---------- Anzeige ---------- */
+function draw(){const f=S.f;
+  $("camLed").setAttribute("fill",f.cam?"#7fe08a":"#ff5d4d");$("camLed").style.animation=f.cam?"none":"";
+  $("fold").setAttribute("opacity",f.carpet?1:0);
+  $("rackLeds").setAttribute("fill",f.rack?"#7fe08a":"#ff5d4d");
+  $("zDisp").textContent=f.cent?"1337 U/min":f.rack?"PIN?":"GESPERRT";$("zDisp").setAttribute("fill",f.rack?"#7fe08a":"#ff5d4d");
+  $("rotor").classList.toggle("on",!!f.cent);
+  $("pDisp").textContent=f.pager?"GESENDET":f.rack?"1 NACHRICHT":"KEIN NETZ";$("pDisp").setAttribute("fill",f.rack?"#7fe08a":"#ff5d4d");
+  $("steam").setAttribute("stroke",f.tea?"#b58cff":"#b9cfd0");
+  $("grate").setAttribute("opacity",f.vent?0:1);
+  [["tea",1],["cent",2],["pager",3]].forEach(([k,i])=>{$("t"+i).classList.toggle("out",!!f[k]);$("l"+i).classList.toggle("out",!!f[k])});
+  $("st1").classList.toggle("done",!!(f.cam&&f.rack));$("st2").classList.toggle("done",!!all3());$("st3").classList.toggle("done",!!f.vent);
+  drawBaro();drawInv()}
+
+function tick(){if(S.started&&!S.over&&!S.f.cam&&!$("veil").classList.contains("on"))risk(1)}
+function intro(){open('<h2 id="dlgT">Operation „Teheran oder nie“</h2><p>Agent <b>Eli Minator</b>, Sie stehen im Vorzimmer eines streng geheimen Kontrollzentrums. Hinter der Tür: drei Kommandeure. Ihr Auftrag: alle drei außer Gefecht setzen, ohne dass jemand zu Schaden kommt außer deren Terminkalender, und anschließend unbemerkt verschwinden.</p><p>Ihre Ausrüstung stammt aus der Abteilung für Feinkost und Feinmechanik. Die Kamera hat Sie bereits im Blick, also trödeln Sie nicht.</p><p style="color:var(--dim);font-size:12.5px">Frei erfundene Agentenparodie. Alle Personen und Ereignisse sind fiktiv, das Gebäck auch.</p><div class="row"><button class="btn" id="x">Mission antreten</button></div>');
+  $("x").onclick=()=>{close();S.started=true;say("HQ: Eli, Sie sind drin. Drei Zielpersonen, null Aufsehen. Und denken Sie dran: Wer zuletzt lacht, hat die Kamera abgeschaltet.","hq")}}
+function lose(){S.over=true;open('<h2 id="dlgT">Enttarnt</h2><p>Die Tür geht auf. Drei Kommandeure mustern dich. Du sagst „Ich bin der neue Praktikant“, was exakt so gut funktioniert, wie es klingt.</p><p>Das Hauptquartier vermerkt in deiner Akte: „Hat sich bemüht.“</p><div class="row"><button class="btn" id="x">Neuer Versuch, gleiche Legende</button></div>');$("x").onclick=restart}
+function win(){S.over=true;const r=S.risk,h=S.hints;const rank=r<30&&h===0?"Doppel-Null-Problemo":r<60?"Agent mit Lizenz zum Schmunzeln":"Knapp vorbei ist auch entkommen";
+  say("Pfft. Das Gitter fällt dir lautlos in die Arme. Du verschwindest im Schacht.","good");
+  open('<h2 id="dlgT">Mission erfüllt</h2><p>Der Flüster-Hummus macht „pfft“, das Gitter gibt nach, und du gleitest in den Lüftungsschacht. Hinter dir: ein schnarchender Oberst, ein schwindeliger General und ein Major vor einer leeren Kantinentheke. Niemand verletzt, alle blamiert.</p><p>Aufdeckungsrisiko: <b>'+r+' %</b> · Funksprüche: <b>'+h+'</b><br>Einstufung: <b style="color:var(--amber)">'+rank+'</b></p><p style="color:var(--dim)">Fortsetzung folgt in Raum 2: Der Schacht führt leider nicht nach draußen, sondern ins Kontrollzentrum.</p><div class="row"><button class="btn" id="x">Noch einmal spielen</button></div>');$("x").onclick=restart}
+function restart(){close();S=fresh();draw();drawLog();$("caption").innerHTML="<b>Klick auf ein Objekt.</b> Mit gewähltem Gadget wendest du es darauf an.";intro()}
+
+function start(d){S=d&&d.inv?d:fresh();S.sel=null;
+  document.querySelectorAll(".hs").forEach(g=>{const o=g.dataset.o;
+    g.addEventListener("click",()=>act(o));
+    g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();act(o)}});
+    const cap=()=>{$("caption").innerHTML="<b>"+NAMES[o]+"</b>"+(S.sel?" · benutzen mit: "+ITEMS[S.sel].n:" · ansehen")};
+    g.addEventListener("mouseenter",cap);g.addEventListener("focus",cap)});
+  $("hintBtn").onclick=hint;
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.started&&!S.over)close()});
+  draw();drawLog();
+  if(S.over){restart()}else if(!S.started)intro();
+  timer=setInterval(tick,5000);
+  window.claude?.hot?.snapshot?.(()=>S)}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
